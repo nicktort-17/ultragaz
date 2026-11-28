@@ -1,5 +1,5 @@
 # Подготовка модели Генерального директора (Tripo GLB) для игры.
-#   blender -b --factory-startup -P blender/director_prep.py -- <in.glb> <out.glb> [--tris 70000] [--render dir]
+#   blender -b --factory-startup -P blender/director_prep.py -- <in.glb> <out.glb> [--tris 0] [--render dir]
 # 1) слияние швов развёртки, 2) децимация до бюджета, 3) нарезка на части с шарнирами:
 #    CEO_body (корпус), CEO_head (горлышко-голова, шарнир у основания шеи),
 #    CEO_armL (левая рука — пушка из банок, +X), CEO_armR (правая — открывашка, -X), шарниры в плечах,
@@ -11,7 +11,7 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = argv[0], argv[1]
 def opt(n, d=None, c=str): return c(argv[argv.index(n) + 1]) if n in argv else d
-TRIS = opt('--tris', 70000, int); RDIR = opt('--render')
+TRIS = opt('--tris', 0, int)  # 0 — без децимации (она тянет текстуру); RDIR = opt('--render')
 
 # границы нарезки (в метрах исходной модели: ширина 1.0, высота 0.92)
 NECK_Z = 0.715          # выше — голова
