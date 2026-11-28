@@ -8,10 +8,12 @@
 import os, sys, json, subprocess, tempfile
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')); from ugenv import *
 
-if len(sys.argv) < 2 or not sys.argv[1].lower().endswith(('.glb', '.gltf')):
+if len(sys.argv) < 2 or not sys.argv[1].lower().endswith(('.glb', '.gltf', '.json')):
     sys.exit(__doc__ or 'usage: glb_check.py model.glb [--tris N] [--out clean.glb] [--render views.png]')
 if not BLENDER: sys.exit('Blender не найден — задай UG_BLENDER')
 src = os.path.abspath(sys.argv[1]); rest = sys.argv[2:]
+if src.lower().endswith('.json'):  # models/*.json — это glTF с данными внутри; Blender узнаёт его только по расширению
+    import shutil; t = os.path.join(tempfile.mkdtemp(prefix='ugj_'), os.path.basename(src)[:-5] + '.gltf'); shutil.copy(src, t); src = t
 sheet = None
 if '--render' in rest:
     i = rest.index('--render'); sheet = os.path.abspath(rest[i + 1]); rdir = tempfile.mkdtemp(prefix='ugr_'); rest[i + 1] = rdir
@@ -36,12 +38,13 @@ def show(s):
                               (u['stretch4'] > .5, 'сильно (>4×) на %.1f%%' % u['stretch4']),
                               (u['degenerate'] > .5, 'размазанные полосы (UV без площади) %.1f%%' % u['degenerate']),
                               (u['blurry'] > 5, 'мыльные пятна (плотность < ½ медианы) %.1f%%' % u['blurry'])) if m]
-        print('   развёртка: >2× %.1f%%, >4× %.1f%%, без площади %.1f%%, мыльных %.1f%%; ~%d px текстуры на высоту модели%s'
+        print('   развёртка: >2× %.1f%%, >4× %.1f%%, без площади %.1f%%, мыльных %.1f%%; ~%d px текстуры на высоту модели%s%s'
               % (u['stretch2'], u['stretch4'], u['degenerate'], u['blurry'], u['density'] * h * px,
+                 ' (+ заливка одним цветом %.1f%%: крышки/шарниры)' % u['fill'] if u.get('fill') else '',
                  '  <-- ' + '; '.join(bad) if bad else '  ок'))
     objs=sorted(s['objects'],key=lambda o:-o['tris'])
     if len(objs)>12:print('   (показаны 12 крупнейших из %d объектов; дыры всего: %d открытых рёбер)'%(len(objs),sum(o['boundary'] for o in objs)))
-    for o in objs[:12]:
+    for o in objs[:12] + [o for o in objs[12:] if o['boundary'] or o['nonmanifold']]:
         warn = []
         if o['boundary']: warn.append('дыры: %d открытых рёбер' % o['boundary'])
         if o['nonmanifold'] - o['boundary'] > 0: warn.append('non-manifold: %d' % (o['nonmanifold'] - o['boundary']))

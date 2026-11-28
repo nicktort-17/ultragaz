@@ -5306,6 +5306,21 @@ function dirFx(n){if(n[0]===1&&typeof carousel!=='undefined'&&carousel)dirSmashC
 // раскол объекта на куски по типу геометрии: высокий цилиндр — секции по высоте, широкое кольцо — четвертинки,
 // тор — 8 дуг, длинный брус — куски ~7 м, мелочь — целиком. Возвращает новые меши в мировых координатах (userData.rest: как лечь)
 const _dM=new THREE.Matrix4(),_dM2=new THREE.Matrix4();
+// обломок не должен просвечивать: у четвертинки цилиндра открыты две радиальные грани, у дуги тора — торцы трубы.
+// dirCapGeo дописывает к геометрии треугольники tris ([a,b,c,наружу]) с правильной ориентацией; UV — плоская проекция.
+function dirCapGeo(geo,tris){const g=geo.index?geo.toNonIndexed():geo,P=Array.from(g.attributes.position.array),N=Array.from(g.attributes.normal.array),
+  U=g.attributes.uv?Array.from(g.attributes.uv.array):new Array(P.length/3*2).fill(0),n0=P.length/3,e1=new V3(),e2=new V3(),n=new V3(),t1=new V3(),t2=new V3();
+ for(const[a,b,c,o]of tris){n.crossVectors(e1.subVectors(b,a),e2.subVectors(c,a));const t=n.dot(o)<0?[a,c,b]:[a,b,c];n.copy(o).normalize();
+  t1.set(Math.abs(n.y)<.9?0:1,Math.abs(n.y)<.9?1:0,0).cross(n).normalize();t2.crossVectors(n,t1);
+  for(const v of t){P.push(v.x,v.y,v.z);N.push(n.x,n.y,n.z);U.push(v.dot(t1)*.5,v.dot(t2)*.5)}}
+ const r=new THREE.BufferGeometry();r.setAttribute('position',new THREE.Float32BufferAttribute(P,3));r.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));
+ r.setAttribute('uv',new THREE.Float32BufferAttribute(U,2));if(g.groups.length){for(const q of g.groups)r.addGroup(q.start,q.count,q.materialIndex);r.addGroup(n0,P.length/3-n0,0)}return r}
+function dirSector(rt,rb,h,seg,th0,dth,open){const g=new THREE.CylinderGeometry(rt,rb,h,seg,1,open,th0,dth);if(dth>=Math.PI*2-1e-6)return g;
+ const tris=[],side=(th,s)=>{const sn=Math.sin(th),cs=Math.cos(th),o=new V3(-cs*s,0,sn*s),a=new V3(0,-h/2,0),b=new V3(rb*sn,-h/2,rb*cs),c=new V3(rt*sn,h/2,rt*cs),d=new V3(0,h/2,0);
+  tris.push([a,b,c,o],[a,c,d,o])};side(th0,1);side(th0+dth,-1);return dirCapGeo(g,tris)}
+function dirTorusArc(R,tube,rs,ts,arc){const g=new THREE.TorusGeometry(R,tube,rs,ts,arc),tris=[],cap=(u,s)=>{const cu=Math.cos(u),su=Math.sin(u),c=new V3(R*cu,R*su,0),o=new V3(su*s,-cu*s,0);
+  const pt=j=>{const v=j/rs*Math.PI*2;return new V3((R+tube*Math.cos(v))*cu,(R+tube*Math.cos(v))*su,tube*Math.sin(v))};for(let j=0;j<rs;j++)tris.push([c,pt(j),pt(j+1),o])};
+ cap(0,1);cap(arc,-1);return dirCapGeo(g,tris)}
 function dirShatter(obj){obj.updateMatrixWorld(true);const res=[];
  const put=(geo,mat,local,rest,src)=>{geo=geo.clone();geo.computeBoundingBox();const c=geo.boundingBox.getCenter(new V3());geo.translate(-c.x,-c.y,-c.z);  // центр куска — в его геометрии, а не в центре карусели
   const m=new THREE.Mesh(geo,mat);_dM.copy(src.matrixWorld).multiply(local).multiply(new THREE.Matrix4().makeTranslation(c.x,c.y,c.z));_dM.decompose(m.position,m.quaternion,m.scale);m.castShadow=true;m.userData.rest=rest;res.push(m)};
@@ -5313,8 +5328,8 @@ function dirShatter(obj){obj.updateMatrixWorld(true);const res=[];
   if(g.type==='CylinderGeometry'){const rt=pa.radiusTop,rb=pa.radiusBottom,h=pa.height,rs=pa.radialSegments||12,R=Math.max(rt,rb);
    const nq=R>2.4?4:1,nh=Math.max(1,Math.round(h/2.2));
    for(let j=0;j<nh;j++){const y0=-h/2+j*h/nh,y1=y0+h/nh,r0=rb+(rt-rb)*(y0+h/2)/h,r1=rb+(rt-rb)*(y1+h/2)/h;
-    for(let q=0;q<nq;q++)put(new THREE.CylinderGeometry(r1,r0,h/nh,Math.max(6,Math.round(rs/nq)),1,pa.openEnded,q*Math.PI*2/nq,Math.PI*2/nq),mat,_dM2.makeTranslation(0,(y0+y1)/2,0),R>2.4?'flat':'lie',src)}}
-  else if(g.type==='TorusGeometry'&&(pa.arc||Math.PI*2)>Math.PI&&pa.radius>3){for(let q=0;q<8;q++)put(new THREE.TorusGeometry(pa.radius,pa.tube,6,10,Math.PI/4),mat,_dM2.makeRotationZ(q*Math.PI/4),'flat',src)}
+    for(let q=0;q<nq;q++)put(dirSector(r1,r0,h/nh,Math.max(6,Math.round(rs/nq)),q*Math.PI*2/nq,Math.PI*2/nq,pa.openEnded),mat,_dM2.makeTranslation(0,(y0+y1)/2,0),R>2.4?'flat':'lie',src)}}
+  else if(g.type==='TorusGeometry'&&(pa.arc||Math.PI*2)>Math.PI&&pa.radius>3){for(let q=0;q<8;q++)put(dirTorusArc(pa.radius,pa.tube,6,10,Math.PI/4),mat,_dM2.makeRotationZ(q*Math.PI/4),'flat',src)}
   else if(g.type==='BoxGeometry'){const d=[pa.width,pa.height,pa.depth],ax=d.indexOf(Math.max(...d)),L=d[ax];
    if(L>8){const n=Math.ceil(L/7);for(let j=0;j<n;j++){const dd=d.slice();dd[ax]=L/n;const off=[0,0,0];off[ax]=-L/2+(j+.5)*L/n;
      put(new THREE.BoxGeometry(dd[0],dd[1],dd[2]),mat,_dM2.makeTranslation(off[0],off[1],off[2]),'flat',src)}}

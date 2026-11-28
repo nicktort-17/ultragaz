@@ -11,7 +11,8 @@ from mathutils import Vector
 argv = sys.argv[sys.argv.index('--') + 1:]
 SRC, OUT = argv[0], argv[1]
 def opt(n, d=None, c=str): return c(argv[argv.index(n) + 1]) if n in argv else d
-TRIS = opt('--tris', 0, int)  # 0 — без децимации (она тянет текстуру); RDIR = opt('--render')
+TRIS = opt('--tris', 0, int)  # 0 — без децимации (она тянет текстуру)
+RDIR = opt('--render')
 
 # границы нарезки (в метрах исходной модели: ширина 1.0, высота 0.92)
 NECK_Z = 0.715          # выше — голова
@@ -49,11 +50,71 @@ def part_of(c):
     return 'CEO_body'
 groups = {}
 for p in src.data.polygons: groups.setdefault(part_of(p.center), []).append(p.index)
+
+# 3а. срезы не должны просвечивать: каждый разрез закрываем крышкой (с обеих сторон — у корпуса и у части),
+# а в плечах и шее корпусу добавляем шар-шарнир — когда рука/голова поворачивается, в щели виден он, а не фон.
+# Материал один на часть (игра ждёт один меш на узел), поэтому крышки и шары берут UV тёмной точки текстуры.
+_base = next((i for i in bpy.data.images if 'base' in i.name.lower() and 'normal' not in i.name.lower()), None)
+_LUM = None
+if _base and _base.size[0]:
+    import numpy as np
+    _sm = _base.copy(); _sm.scale(256, 256); _px = np.empty(256 * 256 * 4, np.float32); _sm.pixels.foreach_get(_px)
+    _LUM = (_px.reshape(256, 256, 4)[:, :, :3] @ np.array([.3, .59, .11], np.float32)); bpy.data.images.remove(_sm)
+# одна тёмная точка развёртки на все крышки и шарниры: тёмная (10–20-й перцентиль среди текселей, которые реально
+# использует модель — тёмная ткань костюма) и ровная по соседству (иначе мипмапы подмешают соседний цвет)
+JOINT_UV = None
+if _LUM is not None:
+    _uv = np.empty(len(src.data.loops) * 2, np.float32); src.data.uv_layers.active.data.foreach_get('uv', _uv)
+    _ij = np.unique((np.clip((_uv.reshape(-1, 2)[:, ::-1] % 1) * 256, 0, 255)).astype(int), axis=0)   # (строка=v, столбец=u)
+    _l = _LUM[_ij[:, 0], _ij[:, 1]]; lo, hi = np.percentile(_l, 10), np.percentile(_l, 20)
+    _P = np.pad(_LUM, 2, mode='edge'); _sd = np.zeros_like(_LUM)
+    _win = np.stack([_P[2 + dy:258 + dy, 2 + dx:258 + dx] for dy in range(-2, 3) for dx in range(-2, 3)]); _sd = _win.std(axis=0)
+    _c = _ij[(_l >= lo) & (_l <= hi)]; _k = _c[np.argmin(_sd[_c[:, 0], _c[:, 1]])]
+    JOINT_UV = Vector(((_k[1] + .5) / 256, (_k[0] + .5) / 256))
+    print('JOINT_UV', tuple(round(x, 4) for x in JOINT_UV), 'lum %.3f sd %.4f' % (_LUM[_k[0], _k[1]], _sd[_k[0], _k[1]]))
+def edge_loops(bm):
+    seen = set(); out = []
+    for e in bm.edges:
+        if not e.is_boundary or e in seen: continue
+        st = [e]; seen.add(e); comp = []
+        while st:
+            c = st.pop(); comp.append(c)
+            for v in c.verts:
+                for f in v.link_edges:
+                    if f.is_boundary and f not in seen: seen.add(f); st.append(f)
+        out.append(comp)
+    return out
+CAPS = {}   # имя части → [(центр среза, медианный радиус, UV тёмной точки)]
+def cap_holes(bm, name):
+    uvl = bm.loops.layers.uv.active
+    for comp in edge_loops(bm):
+        if len(comp) < 3: continue
+        vs = {v for e in comp for v in e.verts}
+        cen = sum((v.co for v in vs), Vector()) / len(vs); rs = sorted((v.co - cen).length for v in vs)
+        cuv = JOINT_UV if JOINT_UV is not None else comp[0].link_loops[0][uvl].uv.copy()
+        res = bmesh.ops.holes_fill(bm, edges=comp, sides=0)
+        pk = bmesh.ops.poke(bm, faces=res['faces'])     # веер от центра — неплоский зубчатый срез закрывается без перехлёстов
+        for f in pk['faces']:
+            for l in f.loops: l[uvl].uv = cuv
+        CAPS.setdefault(name, []).append((cen, rs[len(rs) // 2], cuv))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+def add_ball(bm, cen, r, cuv):
+    uvl = bm.loops.layers.uv.active
+    res = bmesh.ops.create_icosphere(bm, subdivisions=3, radius=r, matrix=__import__('mathutils').Matrix.Translation(cen))
+    vs = set(res['verts']); fs = {f for v in vs for f in v.link_faces}
+    for f in fs:
+        for l in f.loops: l[uvl].uv = cuv
+
 parts = {}
 for name, idx in groups.items():
     o = src.copy(); o.data = src.data.copy(); o.name = o.data.name = name; bpy.context.scene.collection.objects.link(o)
     keep = set(idx); bm = bmesh.new(); bm.from_mesh(o.data); bm.faces.ensure_lookup_table()
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.index not in keep], context='FACES')
+    cap_holes(bm, name)
+    if name == 'CEO_body':  # шары-шарниры: плечи — по центру среза, шея — чуть ниже (наружу торчит лишь купол)
+        for cen, r, cuv in CAPS[name]:
+            neck = cen.z > NECK_Z - .02
+            add_ball(bm, cen - Vector((0, 0, .02)) if neck else cen, r * (.9 if neck else .95), cuv)
     bm.to_mesh(o.data); bm.free()
     # шарнир: сдвигаем вершины так, чтобы начало координат объекта было в точке шарнира
     pv = Vector(PIV[name]); o.data.transform(__import__('mathutils').Matrix.Translation(-pv)); o.location = pv

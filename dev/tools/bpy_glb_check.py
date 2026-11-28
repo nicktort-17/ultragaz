@@ -17,7 +17,10 @@ def tri_count(o):
     return sum(len(p.vertices) - 2 for p in o.data.polygons)
 
 def analyze(o):
-    bm = bmesh.new(); bm.from_mesh(o.data); bm.edges.ensure_lookup_table()
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    # glTF режет вершины по швам UV и плоским нормалям — без сварки по позиции любое ребро выглядит «открытым»
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5 * max(max(o.dimensions), 1e-3))
+    bm.edges.ensure_lookup_table()
     nonman = sum(1 for e in bm.edges if len(e.link_faces) != 2)
     boundary = sum(1 for e in bm.edges if len(e.link_faces) == 1)
     # связные куски
@@ -47,7 +50,7 @@ def uv_stats(objs):
     #  плотность = 1/sqrt(s1*s2) (UV на метр); участки с плотностью < 0.5 медианы — «мыльные» пятна;
     #  degenerate — треугольник есть, а площади в UV почти нет (полоса размазанного цвета).
     import numpy as np
-    A, ST, DEN = [], [], []
+    A, ST, DEN, FL = [], [], [], []
     for o in objs:
         me = o.data
         if not me.uv_layers: continue
@@ -65,22 +68,25 @@ def uv_stats(objs):
         U = np.stack([q1 - q0, q2 - q0], axis=2)                  # n×2×2
         a3 = .5 * np.linalg.norm(np.cross(p1 - p0, p2 - p0), axis=1)
         det = U[:, 0, 0] * U[:, 1, 1] - U[:, 0, 1] * U[:, 1, 0]
-        ok = np.abs(det) > 1e-12
+        # заливка одним цветом (все 3 UV в одной точке — крышки срезов, шарниры) — не растяжение, считаем отдельно
+        fill = np.maximum(np.abs(U).max(axis=(1, 2)), 0) < 1e-7
+        ok = (np.abs(det) > 1e-12) & ~fill
         s1 = np.full(n, np.inf); s2 = np.zeros(n)
         if ok.any():
             Ui = np.linalg.inv(U[ok]); J = E[ok] @ Ui             # n×3×2
             sv = np.linalg.svd(J, compute_uv=False); s1[ok] = sv[:, 0]; s2[ok] = sv[:, 1]
         st = np.where(s2 > 1e-12, s1 / np.maximum(s2, 1e-12), np.inf)
         den = np.where(ok & (s1 * s2 > 0), 1 / np.sqrt(np.maximum(s1 * s2, 1e-30)), 0)
-        A.append(a3); ST.append(st); DEN.append(den)
+        A.append(a3); ST.append(st); DEN.append(den); FL.append(fill)
     if not A: return None
-    a = np.concatenate(A); st = np.concatenate(ST); den = np.concatenate(DEN); tot = a.sum() or 1
+    a = np.concatenate(A); st = np.concatenate(ST); den = np.concatenate(DEN); fl = np.concatenate(FL)
+    fillp = 100 * float(a[fl].sum()) / (a.sum() or 1); a = a[~fl]; st = st[~fl]; den = den[~fl]; tot = a.sum() or 1
     good = den > 0
     order = np.argsort(den[good]); cw = np.cumsum(a[good][order])
     med = float(den[good][order][np.searchsorted(cw, cw[-1] / 2)]) if good.any() else 0
     pct = lambda m: round(100 * float(a[m].sum()) / tot, 2)
     return dict(stretch2=pct(st > 2), stretch4=pct(st > 4), degenerate=pct(~good),
-                blurry=pct(good & (den < .5 * med)), density=round(med, 2))
+                blurry=pct(good & (den < .5 * med)), density=round(med, 2), fill=round(fillp, 2))
 
 def report(stage):
     mn, mx = bbox()
