@@ -152,7 +152,8 @@ function buildGirlP(o){const S=o.scale||1,root=new THREE.Group(),J={},mats=[];co
  const G={g:root,J,mats,kind:o.kind,pose:'stand',ex:null,blinkT:2+Math.random()*3,bubble:null,bubT:0,t:Math.random()*9};setFace(G,o.kind==='alt'?'smirk':'scared');return G}
 /* ---------- модели девушек из Blender (girls.py): гладкое тело на скелете, одежда, волосы прядями ---------- */
 let GIRL_T={};
-function loadGirls(){if(!THREE.GLTFLoader)return;for(const k of['alt','beach']){if(GIRL_T[k])continue;GIRL_T[k]='load';
+let TANK_T=null;function loadTankModel(){if(TANK_T||!THREE.GLTFLoader)return;TANK_T='load';ugModel('models/money_tank.json',gl=>{gl.scene.updateMatrixWorld(true);TANK_T=gl.scene},undefined,()=>{TANK_T=null})}
+function loadGirls(){if(!THREE.GLTFLoader)return;loadTankModel();for(const k of['alt','beach']){if(GIRL_T[k])continue;GIRL_T[k]='load';
  ugModel(k==='alt'?'models/altushka.json':'models/girl_'+k+'.json',gl=>{gl.scene.updateMatrixWorld(true);GIRL_T[k]=gl.scene},undefined,()=>{GIRL_T[k]=null})}
  if(!GIRL_T.uzi){GIRL_T.uzi='load';ugModel('models/alt_uzi.json',gl=>{GIRL_T.uzi=gl.scene},undefined,()=>{GIRL_T.uzi=null})}}
 function strandTex(){if(GT.strand)return GT.strand;const t=cTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);let sd=5;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
@@ -322,7 +323,17 @@ function stadium(L,R,n){const pts=[],c=L/2-R;for(let i=0;i<=n;i++){const a=-Math
 function trackBand(L,R,W){const pts=stadium(L,R,10),P=[],UV=[],N=[],I=[];let u=0;for(let i=0;i<pts.length;i++){const [z,y]=pts[i];if(i)u+=Math.hypot(z-pts[i-1][0],y-pts[i-1][1]);const nz=z-Math.sign(z)*Math.min(Math.abs(z),L/2-R),ny=y-R,nl=Math.hypot(nz,ny)||1;
   for(const x of[-W/2,W/2]){P.push(x,y,z);UV.push(u/.6,x>0?1:0);N.push(0,ny/nl,nz/nl)}if(i){const a=(i-1)*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('normal',new THREE.Float32BufferAttribute(N,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(UV,2));g.setIndex(I);return g}
-function buildTank(){const b=beerMats(),T={},g=new THREE.Group();T.g=g;const E={envMap:ENV};
+/* танк из модели Tripo (models/money_tank.json, blender/tank_prep.py): узлы TankHull/TankTurret/TankGun + пустышки */
+function buildTankX(TP){const T={};TP.updateMatrixWorld(true);const N=n=>TP.getObjectByName(n);
+ const g=TP.clone(true);T.g=g;const ENVT={envMap:ENV,envMapIntensity:.6};
+ g.traverse(o=>{if(o.isMesh){o.castShadow=true;const mt=o.material.clone();if(mt.map){mt.map.encoding=THREE.LinearEncoding;mt.map.anisotropy=8}
+  mt.envMap=ENV;mt.envMapIntensity=.6;mt.metalness=Math.min(mt.metalness,.4);mt.needsUpdate=true;o.material=mt}});
+ const get=n=>g.getObjectByName(n);
+ T.tur=get('TankTurret');T.gun=get('TankGun');T.muzzle=get('TankMuzzle');T.mg=get('TankMG');T.laser=get('TankLaser');T.keg=get('KegPoint');T.seat=get('TankSeat');
+ T.kegGlowM=new THREE.MeshBasicMaterial({color:0xffb020});   // свечение кега — код меняет цвет; отдельного меша у модели нет
+ T.exh=[new V3(-.95,1.75,-2.5),new V3(.95,1.75,-2.5)];T.flag=null;T.treads=null;T.model=1;
+ g.updateMatrixWorld(true);return T}
+function buildTank(){if(TANK_T&&TANK_T!=='load')return buildTankX(TANK_T);const b=beerMats(),T={},g=new THREE.Group();T.g=g;const E={envMap:ENV};
  const camo=b.moneyT.clone();camo.needsUpdate=true;camo.repeat.set(.45,.45);const camoM=new THREE.MeshStandardMaterial({map:camo,color:0xb8d8a8,roughness:.6,metalness:.15,...E,envMapIntensity:.3});
  const dark=new THREE.MeshStandardMaterial({color:0x26282c,roughness:.5,metalness:.5,...E}),chrome=b.chrome,gold=b.gold;
  const put=(par,geo,mat,x,y,z,rx,ry,rz)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x||0,y||0,z||0);m.rotation.set(rx||0,ry||0,rz||0);m.castShadow=true;par.add(m);return m};
@@ -522,13 +533,13 @@ function altAnim(e,dt){const A=e.g.userData.alt;if(!A||!L3)return;if(!A.girl.mod
  const near=()=>{let b=null,bd=1e9;for(const c of targets()){const d=Math.hypot(c.pos.x-e.pos.x,c.pos.z-e.pos.z);if(d<bd){bd=d;b=c}}return b};
  if(ph===1||(ph===2&&!A.wreck)){
   const ob=A.ob,ny=e.g.rotation.y;ob.dx=e.pos.x-ob.x;ob.dz=e.pos.z-ob.z;ob.dyaw=angD(ny,ob.yaw);ob.x=e.pos.x;ob.z=e.pos.z;ob.yaw=ny;
-  const fw=Math.sin(ny)*ob.dx+Math.cos(ny)*ob.dz,turn=ob.dyaw;T_.treads.offset.x-=fw*.9;
+  const fw=Math.sin(ny)*ob.dx+Math.cos(ny)*ob.dz,turn=ob.dyaw;if(T_.treads)T_.treads.offset.x-=fw*.9;
   if(e.remote){const c=near();if(c){const want=Math.atan2(c.pos.x-e.pos.x,c.pos.z-e.pos.z)-ny,d=angD(want,T_.tur.rotation.y);T_.tur.rotation.y+=Math.sign(d)*Math.min(Math.abs(d),1.6*dt)}}else{T_.tur.rotation.y=e.tyaw;T_.gun.rotation.x=-(e.gel||0)}
   A.kick=Math.max(0,(A.kick||0)-dt);T_.gun.position.z=1.15-A.kick*.9;
   T_.kegGlowM.color.setHex(ac===16?(Math.sin(A.acT*24)>0?0xffffff:0xff3a1a):0xffb020);
   if(ac===16&&Math.random()<dt*20){T_.keg.getWorldPosition(_aw);puff(_aw,2,0xffffff,3,.4,-2)}
   {const ex=ac===14||ac===15?.9:Math.abs(fw)>.01?.35:.12;if(Math.random()<dt*30*ex)for(const p of T_.exh){_aw.copy(p).applyMatrix4(T_.g.matrixWorld);puff(_aw,1,ac===15?0x2a2a2a:0x8a8a8a,1.2,.8,-3)}}
-  {const pa=T_.flag.geometry.attributes.position,b=T_.flagBase;for(let i=0;i<pa.count;i++){const x=b[i*3];pa.setZ(i,Math.sin(e.t2=(e.t2||0)+0)*0+Math.sin(T*7-x*5)*.08*x)}pa.needsUpdate=true}
+  if(T_.flag){const pa=T_.flag.geometry.attributes.position,b=T_.flagBase;for(let i=0;i<pa.count;i++){const x=b[i*3];pa.setZ(i,Math.sin(e.t2=(e.t2||0)+0)*0+Math.sin(T*7-x*5)*.08*x)}pa.needsUpdate=true}
   // лазерный прицел
   let lz=L3.altFx.laser;if(ac===11){if(!lz){lz=new THREE.Group();const c=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1,6).translate(0,.5,0),new THREE.MeshBasicMaterial({color:0xff2040,transparent:true,opacity:.85,blending:THREE.AdditiveBlending,depthWrite:false}));lz.add(c);
     const d=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),new THREE.MeshBasicMaterial({color:0xff4060,transparent:true,opacity:.9,blending:THREE.AdditiveBlending,depthWrite:false}));lz.add(d);lz.userData={c,d};scene.add(lz);L3.altFx.laser=lz}
