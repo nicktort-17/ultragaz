@@ -13,6 +13,7 @@
 - `dev/parts/` — исходники крупных подсистем и патч-скрипты, которыми они вклеиваются в `index.html`:
   - `story.js` — двери/шлюзы, ход уровней; `island.js`, `isle_terrain.js`, `isle_veg.js`, `isle_props.js` — остров L4; `pep.js` — босс Пепсштейн; `beer_*.js` — L3 и т.д.
   - `patch_isle.py`, `patch_story.py`, `patch_pep.py`, … — вырезают регион-маркер в `index.html` и вставляют свежий код из соответствующих `.js`. Они идемпотентны.
+  - `debug_room.js` + `patch_debug.py` — дебаг-комната аркады и панель тестера (ник `torch`; ` / F7 — панель, F8 — стоп-время, F9 — телепорт). Тест — `dev/tools/dbgroom.py`.
   - `director.js` + `patch_director.py` — модель Генерального директора из Tripo (визор-лицо, двигатели, нимб, анимации, бурлящий резервуар по HP); модель готовит `blender/director_prep.py`.
   - `patch_style.py` (метр стиля «бутылка»), `patch_capdial.py` (циферблат крышечек на Шипучке), `patch_blue.py` (синие враги острова) — правят `index.html` напрямую.
   - `NOTES.md` — журнал изменений и устройство систем. Читать перед крупной правкой.
@@ -27,6 +28,7 @@
 `INDEX` = `index.html` в корне, `PARTS`/`TOOLS` = `dev/parts`/`dev/tools`, `MODELS` = `models/`, `SRV` = `dev/.srv` (тестовая копия), `OUT` = `dev/out` (скриншоты, листы `pt/`, `tour/`; в .gitignore), `CHROME` — установленный Chrome, `BLENDER` — blender.exe (сейчас Steam-версия 5.3 на D:), `TMP` — системный temp (вывод Blender-скриптов).
 `ugenv` также ставит `open()` по умолчанию в UTF-8 без перевода строк (на Windows иначе cp1251 и `\r\n`). `.gitattributes` держит LF в рабочей копии — патчи ищут якоря с `\n`.
 Нужно: Python 3.12 + `pip install playwright` (браузер не качать — берётся установленный Chrome). three.js по умолчанию грузится с CDN (нужен интернет); для офлайна — `npm i three@0.128.0` в `dev/tools` (подхватится сам).
+Параллельные сессии — каждая на своём порту (`UG_PORT=8766` и т.д.), иначе тесты попадут в чужую `dev/.srv`.
 `UG_GPU=1` — рендер на видеокарте вместо swiftshader, `UG_HEADED=1` — видимое окно браузера.
 
 Запуск тестов (из корня репозитория):
@@ -39,11 +41,11 @@ python tour.py sweep.json ../out/tour/sweep.jpg 640
 Рабочий порядок: правишь `dev/parts/*.js` → `python dev/parts/patch_*.py` → `prep2.py` → тесты/скриншоты → коммит.
 Проверить патч, не трогая игру: `UG_INDEX=<копия> python dev/parts/patch_x.py`, затем сравнить с `index.html`.
 
-Патчи, которые правят `index.html` напрямую (`patch_blue/style/capdial`), могут менять код внутри регионов STORY/BEER/ISLE/PEP/GZ. После такой правки перенеси её в соответствующий `.js`, иначе следующий `patch_story`/`patch_beer` её сотрёт. Проверка: каждый `patch_*.py`, запущенный на копии `index.html`, должен дать файл байт в байт (сейчас так для всех восьми).
+Патчи, которые правят `index.html` напрямую (`patch_blue/style/capdial`), могут менять код внутри регионов STORY/BEER/ISLE/PEP/GZ. После такой правки перенеси её в соответствующий `.js`, иначе следующий `patch_story`/`patch_beer` её сотрёт. Проверка: каждый `patch_*.py`, запущенный на копии `index.html`, должен дать файл байт в байт (сейчас так для всех десяти, вместе с director и debug).
 
 ## Параллельные сессии
 Работа разделена по сессиям Claude: «3D модели» (персонажи/модели через `/gen-model`, `pipeline/`, `models/`, `blender/`, модули персонажей) и «Уровни» (карты, механики, отладка — в своей git-копии/worktree). Правила:
-- Перед каждым push: `git pull --rebase origin main`. Если конфликт в `index.html` — не сливать руками: взять свою версию исходников (`dev/parts/*.js`), затем перезапустить все `patch_*.py` по порядку (story, beer, isle, gz, pep, blue, style, capdial, director, …) — `index.html` целиком собирается из исходников. Конфликты в `dev/parts/*.js` решать по смыслу.
+- Перед каждым push: `git pull --rebase origin main`. Если конфликт в `index.html` — не сливать руками: взять свою версию исходников (`dev/parts/*.js`), затем перезапустить все `patch_*.py` по порядку (story, beer, isle, gz, pep, blue, style, capdial, director, debug, …) — `index.html` целиком собирается из исходников. Конфликты в `dev/parts/*.js` решать по смыслу.
 - Не трогать чужие зоны без нужды: модели/риги — сессия моделей; уровни и общая логика — сессия уровней. Общие файлы (`index.html`, `NOTES.md`, `CLAUDE.md`) — короткими коммитами.
 
 ## Правила проекта
