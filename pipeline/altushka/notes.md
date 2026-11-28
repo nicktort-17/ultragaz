@@ -75,3 +75,8 @@
 - Нормали сглаженные (плоская заливка раздувала GLB 13 → 29 МБ при неразличимом виде). Итог: tripo/altushka_rigged.glb 14.2 МБ, tripo/altushka_rig.blend.
 - Проверка: tripo/rig_stress-01.png (Blender, 6 поз), tripo/rig_close-01.png (суставы крупно), tripo/rig_three-01.png (three.js r128, dev/tools/altrig.py — кости крутятся в движке).
 - Дальше (не сделано): пальцы, анимации (Mixamo/свои), импорт в models/ и замена girl_alt в L3, крепление узи к кисти.
+
+## В игре (по просьбе пользователя: «добавь кости пальцев… и переноси её в игру, на своё место»)
+- Риг v2: рост 1.75 (как girl_alt), пальцы — по 3 фаланги + кончик (5 пальцев × 2 руки), новая поза покоя (руки вниз, ноги прямые) запечена после привязки. 52 кости. tripo/rig_stress-02.png.
+- Узи: blender/altushka_uzi_prep.py — 13 944 треуг., длина 0.28, ствол +Z, начало на рукояти, текстуры 1024 → models/alt_uzi.json (4.2 МБ).
+- models/altushka.json (18.9 МБ), подключение — dev/parts/beer_chars.js buildGirlX (см. dev/parts/NOTES.md). Проверка: dev/tools/altgirl.py.

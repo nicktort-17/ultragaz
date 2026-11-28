@@ -153,7 +153,8 @@ function buildGirlP(o){const S=o.scale||1,root=new THREE.Group(),J={},mats=[];co
 /* ---------- модели девушек из Blender (girls.py): гладкое тело на скелете, одежда, волосы прядями ---------- */
 let GIRL_T={};
 function loadGirls(){if(!THREE.GLTFLoader)return;for(const k of['alt','beach']){if(GIRL_T[k])continue;GIRL_T[k]='load';
- ugModel('models/girl_'+k+'.json',gl=>{gl.scene.updateMatrixWorld(true);GIRL_T[k]=gl.scene},undefined,()=>{GIRL_T[k]=null})}}
+ ugModel(k==='alt'?'models/altushka.json':'models/girl_'+k+'.json',gl=>{gl.scene.updateMatrixWorld(true);GIRL_T[k]=gl.scene},undefined,()=>{GIRL_T[k]=null})}
+ if(!GIRL_T.uzi){GIRL_T.uzi='load';ugModel('models/alt_uzi.json',gl=>{GIRL_T.uzi=gl.scene},undefined,()=>{GIRL_T.uzi=null})}}
 function strandTex(){if(GT.strand)return GT.strand;const t=cTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);let sd=5;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
   for(let i=0;i<340;i++){const x=rn()*w;g.strokeStyle=rn()<.55?`rgba(0,0,0,${.08+rn()*.18})`:`rgba(255,255,255,${.1+rn()*.2})`;g.lineWidth=.8+rn()*2.2;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+rn()*4-2,h*.4,x+rn()*4-2,h*.7,x+rn()*5-2.5,h);g.stroke()}
   const sh=g.createLinearGradient(0,0,0,h);sh.addColorStop(0,'rgba(0,0,0,.25)');sh.addColorStop(.12,'rgba(255,255,255,0)');sh.addColorStop(.2,'rgba(255,255,255,.4)');sh.addColorStop(.3,'rgba(255,255,255,0)');sh.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=sh;g.fillRect(0,0,w,h)});
@@ -171,7 +172,7 @@ function girlUV(geo,how){if(geo.userData.uv===how)return;const p=geo.attributes.
   else if(how==='denim'){u=(.5+Math.atan2(x,z)/TAU)*2.2;v=y*3}
   uv[i*2]=u;uv[i*2+1]=v}
  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.userData.uv=how}
-function buildGirl(o){const T_=GIRL_T[o.kind];return T_&&T_!=='load'?buildGirlM(o,T_):buildGirlP(o)}
+function buildGirl(o){const T_=GIRL_T[o.kind];return T_&&T_!=='load'?(T_.getObjectByName('mixamorigHips')?buildGirlX(o,T_):buildGirlM(o,T_)):buildGirlP(o)}
 function buildGirlM(o,TP){const S=o.scale||1,root=new THREE.Group(),J={},mats=[],alt=o.kind==='alt';const ENVO={envMap:ENV,envMapIntensity:.35};
  // суставы — по костям шаблона, без поворотов: позы из GPOSE ложатся как раньше
  const bones={};TP.traverse(b=>{if(b.isBone)bones[b.name]=b});const wp=n=>bones[n].getWorldPosition(new V3());
@@ -217,6 +218,45 @@ function buildGirlM(o,TP){const S=o.scale||1,root=new THREE.Group(),J={},mats=[]
  root.scale.setScalar(S);root.updateMatrixWorld(true);
  const SK=new THREE.Skeleton(BN.map(n=>J[n]));for(const sm of sms)sm.bind(SK,sm.matrixWorld)
  const G={g:root,J,mats,kind:o.kind,pose:'stand',ex:null,blinkT:2+Math.random()*3,bubble:null,bubT:0,t:Math.random()*9,model:1};setFace(G,alt?'smirk':'scared');return G}
+/* Альтушка из Tripo (models/altushka.json, blender/altushka_rig.py): один меш на скелете Mixamo (52 кости, с пальцами),
+   поза покоя как у прежней girl_alt (руки вниз, ноги прямые, таз ≈0.91). Переходник даёт те же суставы, что ждут
+   GPOSE/girlPose (lSh, lEl, lWr, lHip, lKn, spine, neck, head, lF/rF…): группы в точках костей без поворотов.
+   Пальцы: girlPose крутит J.lF[i].rotation.x (один сустав на палец) — это «рычаг», угол раздаётся на 3 фаланги
+   (girlFingers); фаланги сидят в рамке, повёрнутой так, чтобы +X был осью сгиба к ладони (ладонь смотрит к бедру). */
+const GX_MAP={hips:'Hips',spine:'Spine',neck:'Neck',head:'Head',lSh:'LeftArm',lEl:'LeftForeArm',lWr:'LeftHand',rSh:'RightArm',rEl:'RightForeArm',rWr:'RightHand',
+ lHip:'LeftUpLeg',lKn:'LeftLeg',rHip:'RightUpLeg',rKn:'RightLeg'},GX_F=['Index','Middle','Ring','Pinky','Thumb'],GX_FK=[.5,.55,.4];
+function buildGirlX(o,TP){const S=o.scale||1,root=new THREE.Group(),J={},alt=o.kind==='alt';TP.updateMatrixWorld(true);
+ const bones={};TP.traverse(b=>{if(b.isBone)bones[b.name]=b});const BN=Object.keys(bones),wp=n=>bones[n].getWorldPosition(new V3());
+ // три.js: вверх +Y, перед +Z, левая сторона +X; кисть висит пальцами вниз, ладонь к бедру, большой палец спереди.
+ // Сгиб к ладони: левые пальцы — вокруг -Z, правые — вокруг +Z, большой — вокруг +X (к остальным пальцам).
+ const FR={};
+ const mk=n=>{if(J[n])return J[n];const b=bones[n],pn=b.parent&&b.parent.isBone?b.parent.name:null,par=pn?mk(pn):root,g=new THREE.Group();g.name='g_'+n;
+  const p=wp(n);if(pn)p.sub(wp(pn));const m=/^mixamorig(Left|Right)Hand(Index|Middle|Ring|Pinky|Thumb)(\d)$/.exec(n);
+  if(m&&m[3]==='1'){const fr=new THREE.Group();fr.position.copy(p);if(m[2]!=='Thumb')fr.rotation.y=m[1]==='Left'?Math.PI/2:-Math.PI/2;
+   par.add(fr);FR[m[1]+m[2]]=fr;fr.add(g)}                                      // фаланга 1 — в начале рамки
+  else if(m){p.applyQuaternion(FR[m[1]+m[2]].quaternion.clone().invert());g.position.copy(p);par.add(g)}  // 2, 3 — смещения в осях рамки
+  else{g.position.copy(p);par.add(g)}return J[n]=g};
+ for(const n of BN)mk(n);J.root=root;
+ for(const k in GX_MAP)J[k]=J['mixamorig'+GX_MAP[k]];
+ // волосы и лицо — часть меша/текстуры; заглушки для hairDyn/setFace
+ const gp=(par,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);par.add(g);return g};
+ J.hairC=gp(J.head,0,.1,0);J.back=gp(J.hairC,0,0,-.1);J.back2=gp(J.back,0,-.15,0);J.lockL=gp(J.hairC,.09,0,.03);J.lockR=gp(J.hairC,-.09,0,.03);J.locks=[J.lockL,J.lockR];
+ J.faceM={map:null,emissiveMap:null,needsUpdate:false};
+ const fseg=[];for(const [side,S_] of[['l','Left'],['r','Right']]){J[side+'F']=GX_F.map(f=>{const lever=new THREE.Object3D();const ch=[1,2,3].map(i=>J['mixamorig'+S_+'Hand'+f+i]).filter(Boolean);fseg.push([lever,ch]);return lever})}
+ // материал Tripo: цвет — как есть (рендер в линейном цвете, см. director.js), металл умеренный
+ const an=renderer.capabilities.getMaxAnisotropy(),mats=[];let sm=null;
+ TP.traverse(m=>{if(!m.isSkinnedMesh||sm)return;const mt=m.material.clone();if(mt.map)mt.map.encoding=THREE.LinearEncoding;
+  for(const k of['map','normalMap','roughnessMap','metalnessMap'])if(mt[k]){mt[k].anisotropy=an;mt[k].needsUpdate=true}
+  mt.metalness=.35;mt.envMap=ENV;mt.envMapIntensity=.8;mt.skinning=true;mt.needsUpdate=true;mats.push(mt);
+  const geo=m.geometry;if(!geo.userData.remap){const own=m.skeleton.bones.map(b=>BN.indexOf(b.name)),si=geo.attributes.skinIndex;for(let i=0;i<si.array.length;i++)si.array[i]=Math.max(0,own[si.array[i]]);si.needsUpdate=true;geo.userData.remap=1}
+  sm=new THREE.SkinnedMesh(geo,mt);sm.castShadow=true;sm.frustumCulled=false;root.add(sm)});
+ root.scale.setScalar(S);root.updateMatrixWorld(true);
+ if(sm)sm.bind(new THREE.Skeleton(BN.map(n=>J[n])),sm.matrixWorld);
+ // узи «Сладкая пуля» в правой руке: ствол вдоль пальцев (в позе прицеливания — вперёд), верх — к большому пальцу
+ const U=GIRL_T.uzi;if(alt&&U&&U!=='load'){const u=U.clone(true);u.traverse(x=>{if(x.isMesh){x.castShadow=true;const mt=x.material;if(mt.map)mt.map.encoding=THREE.LinearEncoding;mt.envMap=ENV;mt.metalness=Math.min(mt.metalness,.5);mt.needsUpdate=true}});
+  u.rotation.x=Math.PI/2;u.position.set(.022,-.075,.012);J.rWr.add(u);J.uzi=u}
+ const G={g:root,J,mats,kind:o.kind,pose:'stand',ex:null,blinkT:1e9,bubble:null,bubT:0,t:Math.random()*9,model:2,fseg};return G}
+function girlFingers(G){if(!G.fseg)return;for(const [lv,ch] of G.fseg){const a=lv.rotation.x;ch.forEach((j,i)=>j.rotation.x=a*GX_FK[i])}}
 const BEACH_O={kind:'beach',skin:'#f2c8a6',hair:'#e9c158',streak:null,soft:'#fff2c0',scale:1.08};
 function setFace(G,ex){if(G.ex===ex)return;G.ex=ex;const t=faceTex(G.kind,ex);G.J.faceM.map=t;G.J.faceM.emissiveMap=t;G.J.faceM.needsUpdate=true}
 /* плавное приведение к позе; extra — добавки поверх (качание, взмахи) */
@@ -254,6 +294,7 @@ function girlPose(G,name,dt,extra){const P_=GPOSE[name]||GPOSE.stand,k=Math.min(
   for(const n of['spine','neck','head'])jspring(J[n],T[n],dt,9,.82);
   hairDyn(G,dt,ex)}
  for(const [side,key] of[['l','fl'],['r','fr']]){const f=FING[P_[key]||'relax'];J[side+'F'].forEach((j,i)=>{if(i<4)j.rotation.x+=(f[i]-j.rotation.x)*k;else j.rotation.x+=(f[4]*.6-j.rotation.x)*k})}
+ girlFingers(G);
  // моргание
  if(G.ex==='smirk'||G.ex==='scared'||G.ex==='angry'||G.ex==='blink'||G.ex==='determined'){G.blinkT-=dt;if(G.blinkT<0&&G.ex!=='blink'){G.preB=G.ex;setFace(G,'blink')}if(G.blinkT<-.12){G.blinkT=2+Math.random()*3.5;if(G.preB)setFace(G,G.preB);G.preB=null}}
  if(G.bubble){G.bubT-=dt;G.bubble.visible=G.bubT>0;if(G.bubT>0){const s=Math.min(1,(3-G.bubT)*8,G.bubT*4);G.bubble.material.opacity=Math.min(1,s);G.bubble.scale.set(G.bw*s,G.bh*s,1)}}}
@@ -474,7 +515,8 @@ function altOnAc(e,A,ac){const s=ALT_SAY[ac];if(s){say(A.girl,s[0],2.4);setFace(
 function altNukeMark(e){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.strokeStyle='#ffcf1a';g.lineWidth=14;g.beginPath();g.arc(128,128,118,0,7);g.stroke();g.fillStyle='rgba(255,207,26,.22)';g.fill();
  g.fillStyle='#ffcf1a';for(let k=0;k<3;k++){g.beginPath();g.moveTo(128,128);g.arc(128,128,80,-Math.PI/2+k*2.094-.5,-Math.PI/2+k*2.094+.5);g.closePath();g.fill()}g.fillStyle='#111';g.beginPath();g.arc(128,128,22,0,7);g.fill();
  const m=new THREE.Mesh(new THREE.PlaneGeometry(16,16).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));m.position.set(e.pos.x,.08,e.pos.z);m.renderOrder=3;scene.add(m);L3.altFx.nuke=m}
-function altAnim(e,dt){const A=e.g.userData.alt;if(!A||!L3)return;const ac=e.ac||10,ph=Math.floor(ac/10)||1;if(ph>=2&&A.tm)for(const m of A.tm)m.emissive.setHex(0);if(L3.hatch)L3.hatch.want=ph===2&&A.acT>.2&&A.acT<4.5?1:0;if(ac!==A.ac){A.ac=ac;A.acT=0;altOnAc(e,A,ac)}A.acT+=dt;const T_=A.tank,G=A.girl;L3.altFx=L3.altFx||{};
+function altAnim(e,dt){const A=e.g.userData.alt;if(!A||!L3)return;if(!A.girl.model&&GIRL_T.uzi!=='load')A.girl=girlSwap(A.girl,ALT_O);  // модель Tripo догрузилась позже босса — подменяем на лету
+ const ac=e.ac||10,ph=Math.floor(ac/10)||1;if(ph>=2&&A.tm)for(const m of A.tm)m.emissive.setHex(0);if(L3.hatch)L3.hatch.want=ph===2&&A.acT>.2&&A.acT<4.5?1:0;if(ac!==A.ac){A.ac=ac;A.acT=0;altOnAc(e,A,ac)}A.acT+=dt;const T_=A.tank,G=A.girl;L3.altFx=L3.altFx||{};
  // оценка скорости по смещению (одинаково у хоста и клиентов)
  if(A.lp){_av.subVectors(e.pos,A.lp).divideScalar(Math.max(dt,1e-3));if(_av.lengthSq()<4000)A.vs.lerp(_av,Math.min(1,dt*6))}else A.lp=new V3();A.lp.copy(e.pos);
  const near=()=>{let b=null,bd=1e9;for(const c of targets()){const d=Math.hypot(c.pos.x-e.pos.x,c.pos.z-e.pos.z);if(d<bd){bd=d;b=c}}return b};
