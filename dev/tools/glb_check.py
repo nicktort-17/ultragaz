@@ -1,6 +1,7 @@
 # Проверка/чистка GLB (например, из Tripo) в Blender без интерфейса.
 #   python dev/tools/glb_check.py model.glb                       — только отчёт
-#   python dev/tools/glb_check.py model.glb --tris 40000 --out clean.glb   — чистка + децимация до бюджета
+#   python dev/tools/glb_check.py model.glb --out clean.glb                — чистка (без децимации)
+#   ... --tris 100000  — + децимация до N (тянет текстуру! только ≤ 1.3×, сравни строку «развёртка» до/после)
 #   ... --render views.png                                        — лист 4 ракурсов (front/left/back/right)
 #   --minpart 0.004 — куски меньше этой доли граней объекта считаются мусором и удаляются (только с --out)
 # Отчёт: треугольники, меши, материалы, текстуры, размеры, дыры (non-manifold/boundary рёбра), число кусков.
@@ -26,6 +27,18 @@ R = json.load(open(rep)); os.remove(rep)
 def show(s):
     print('== %s: %d треуг., мешей %d, материалов %d, размер %s м' % (s['stage'], s['tris'], s['meshes'], s['materials'], s['size']))
     for im in s['images']: print('   текстура %-28s %dx%d%s' % (im['name'][:28], im['size'][0], im['size'][1], '  <-- мелкая, будет мыло' if max(im['size']) < 1024 else ''))
+    u = s.get('uv')
+    if not s['images']: print('   развёртка: текстур-картинок нет (цвета материалов) — не проверяется')
+    elif not u: print('   развёртка: НЕТ UV — текстура не ляжет')
+    else:
+        px = max([max(im['size']) for im in s['images']] or [0]); h = max(s['size']) or 1
+        bad = [c for m, c in ((u['stretch2'] > 6, 'растянуто >2× на %.1f%% площади' % u['stretch2']),
+                              (u['stretch4'] > .5, 'сильно (>4×) на %.1f%%' % u['stretch4']),
+                              (u['degenerate'] > .5, 'размазанные полосы (UV без площади) %.1f%%' % u['degenerate']),
+                              (u['blurry'] > 5, 'мыльные пятна (плотность < ½ медианы) %.1f%%' % u['blurry'])) if m]
+        print('   развёртка: >2× %.1f%%, >4× %.1f%%, без площади %.1f%%, мыльных %.1f%%; ~%d px текстуры на высоту модели%s'
+              % (u['stretch2'], u['stretch4'], u['degenerate'], u['blurry'], u['density'] * h * px,
+                 '  <-- ' + '; '.join(bad) if bad else '  ок'))
     objs=sorted(s['objects'],key=lambda o:-o['tris'])
     if len(objs)>12:print('   (показаны 12 крупнейших из %d объектов; дыры всего: %d открытых рёбер)'%(len(objs),sum(o['boundary'] for o in objs)))
     for o in objs[:12]:
@@ -36,6 +49,11 @@ def show(s):
         print('   %-24s %7d треуг.  %s' % (o['name'][:24], o['tris'], '; '.join(warn) or 'ок'))
 show(R['before'])
 if 'after' in R: show(R['after']); print('записано:', rest[rest.index('--out') + 1])
+if 'after' in R and R['before']['images'] and R['before'].get('uv') and R['after'].get('uv'):
+    b, f = R['before']['uv'], R['after']['uv']
+    if f['stretch2'] > b['stretch2'] * 1.25 + .5 or f['stretch4'] > b['stretch4'] * 1.25 + .2:
+        print('!! после чистки текстура тянется сильнее: >2× %.1f%% → %.1f%%, >4× %.1f%% → %.1f%% — уменьши децимацию или задай полигоны в Tripo'
+              % (b['stretch2'], f['stretch2'], b['stretch4'], f['stretch4']))
 if sheet:
     from PIL import Image, ImageDraw
     ims = [Image.open(os.path.join(rdir, n + '.png')).convert('RGB') for n in ('front', 'left', 'back', 'right')]

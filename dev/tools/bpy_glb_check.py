@@ -41,12 +41,53 @@ def bbox():
             w = o.matrix_world @ Vector(c); mn = Vector(map(min, mn, w)); mx = Vector(map(max, mx, w))
     return mn, mx
 
+def uv_stats(objs):
+    # Растяжение текстуры по треугольникам: якобиан UV→3D, сингулярные числа s1 ≥ s2 (метры на единицу UV).
+    #  stretch = s1/s2 — анизотропия (текстура тянется в одну сторону); >2 — заметно, >4 — сильно;
+    #  плотность = 1/sqrt(s1*s2) (UV на метр); участки с плотностью < 0.5 медианы — «мыльные» пятна;
+    #  degenerate — треугольник есть, а площади в UV почти нет (полоса размазанного цвета).
+    import numpy as np
+    A, ST, DEN = [], [], []
+    for o in objs:
+        me = o.data
+        if not me.uv_layers: continue
+        me.calc_loop_triangles()
+        n = len(me.loop_triangles)
+        if not n: continue
+        co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
+        M = np.array(o.matrix_world)[:3, :3]; co = co @ M.T
+        uv = np.empty(len(me.loops) * 2); me.uv_layers.active.data.foreach_get('uv', uv); uv = uv.reshape(-1, 2)
+        tv = np.empty(n * 3, dtype=np.int64); me.loop_triangles.foreach_get('vertices', tv); tv = tv.reshape(-1, 3)
+        tl = np.empty(n * 3, dtype=np.int64); me.loop_triangles.foreach_get('loops', tl); tl = tl.reshape(-1, 3)
+        p0, p1, p2 = co[tv[:, 0]], co[tv[:, 1]], co[tv[:, 2]]
+        q0, q1, q2 = uv[tl[:, 0]], uv[tl[:, 1]], uv[tl[:, 2]]
+        E = np.stack([p1 - p0, p2 - p0], axis=2)                  # n×3×2
+        U = np.stack([q1 - q0, q2 - q0], axis=2)                  # n×2×2
+        a3 = .5 * np.linalg.norm(np.cross(p1 - p0, p2 - p0), axis=1)
+        det = U[:, 0, 0] * U[:, 1, 1] - U[:, 0, 1] * U[:, 1, 0]
+        ok = np.abs(det) > 1e-12
+        s1 = np.full(n, np.inf); s2 = np.zeros(n)
+        if ok.any():
+            Ui = np.linalg.inv(U[ok]); J = E[ok] @ Ui             # n×3×2
+            sv = np.linalg.svd(J, compute_uv=False); s1[ok] = sv[:, 0]; s2[ok] = sv[:, 1]
+        st = np.where(s2 > 1e-12, s1 / np.maximum(s2, 1e-12), np.inf)
+        den = np.where(ok & (s1 * s2 > 0), 1 / np.sqrt(np.maximum(s1 * s2, 1e-30)), 0)
+        A.append(a3); ST.append(st); DEN.append(den)
+    if not A: return None
+    a = np.concatenate(A); st = np.concatenate(ST); den = np.concatenate(DEN); tot = a.sum() or 1
+    good = den > 0
+    order = np.argsort(den[good]); cw = np.cumsum(a[good][order])
+    med = float(den[good][order][np.searchsorted(cw, cw[-1] / 2)]) if good.any() else 0
+    pct = lambda m: round(100 * float(a[m].sum()) / tot, 2)
+    return dict(stretch2=pct(st > 2), stretch4=pct(st > 4), degenerate=pct(~good),
+                blurry=pct(good & (den < .5 * med)), density=round(med, 2))
+
 def report(stage):
     mn, mx = bbox()
     return dict(stage=stage, tris=sum(tri_count(o) for o in meshes), meshes=len(meshes),
                 materials=len({m.name for o in meshes for m in o.data.materials if m}),
                 images=[dict(name=i.name, size=list(i.size)) for i in bpy.data.images if i.size[0]],
-                size=[round(v, 3) for v in (mx - mn)],
+                size=[round(v, 3) for v in (mx - mn)], uv=uv_stats(meshes),
                 objects=[dict(name=o.name, tris=tri_count(o), **analyze(o)) for o in meshes])
 
 R = {'before': report('before')}
