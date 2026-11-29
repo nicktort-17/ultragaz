@@ -15,6 +15,7 @@ GIRL, RDIR = opt('--girl'), opt('--render')
 V2 = '--v2' in argv   # дизайн 2: башня садится прямо на погон корпуса, кег низкий — без опоры и сжатия кега
 LEN = 5.4          # длина корпуса, м (как у прежнего танка)
 GUN_LEN = 2.5      # длина ствола, м
+if '--v2' in sys.argv: LEN, GUN_LEN = 4.86, 2.25   # дизайн 2 ×0.9: ширина 3.8 м, как у прежнего танка
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 
@@ -115,7 +116,7 @@ for s in np.arange(S_MAX, S_MIN - 1e-6, -.05):
 if best is None: best = (S_MIN, SHIFT_MAX, R)
 S, shift, R = best
 if V2:
-    S, shift = 2.5, 0.0; R = float(np.sqrt(t[:, 0] ** 2 + t[:, 1] ** 2).max()) * S; RAISE = float(opt('--lift', 0))
+    S, shift = 2.25, 0.0; R = float(np.sqrt(t[:, 0] ** 2 + t[:, 1] ** 2).max()) * S; RAISE = float(opt('--lift', 0))
 tur.data.transform(Matrix.Scale(S, 4))
 pivot = Vector((0, ring_y - shift, ring_top - .02 + RAISE))
 # опора башни: восьмигранник из тёмного металла (закрытый), стоит на погоне корпуса
@@ -138,8 +139,12 @@ ped = bpy.data.objects.new('TankPedestal', me); bpy.context.scene.collection.obj
 if V2:                                   # вместо опоры — низкое тёмное кольцо под башней, только если она приподнята (--lift)
     bpy.data.objects.remove(ped); ped = None
     if RAISE > 0:
-        bm = bmesh.new(); prism(bm, .90, .90, -RAISE - .06, .06); me = bpy.data.meshes.new('TankPedestal'); bm.to_mesh(me); bm.free()
-        me.materials.append(flat_mat('TankMetalV2', (.018, .012, .014), .5, .5))
+        bm = bmesh.new(); prism(bm, .93, .90, -RAISE - .06, .06); n0 = len(bm.faces)
+        prism(bm, .945, .935, -RAISE * .72, -RAISE * .30); bm.faces.ensure_lookup_table()      # красная полоса
+        for f in list(bm.faces)[n0:]: f.material_index = 1
+        me = bpy.data.meshes.new('TankPedestal'); bm.to_mesh(me); bm.free()
+        me.materials.append(flat_mat('TankMetalV2', (.075, .052, .060), .45, .5))
+        me.materials.append(flat_mat('TankBandV2', (.36, .006, .022), .15, .55))
         ped = bpy.data.objects.new('TankPedestal', me); bpy.context.scene.collection.objects.link(ped)
 t = verts(tur)
 # крепление ствола: передняя площадка по центру
@@ -188,33 +193,16 @@ can.parent = tur; can.location = mount
 empty('KegPoint', hull, Vector((0, float(keg_c[1]), float(keg_c[2]))))
 empty('TankMuzzle', can, Vector((0, -GUN_LEN - .05, 0)))
 empty('TankMG', tur, mg); empty('TankLaser', tur, laser)
-seat = empty('TankSeat', tur, hatch + Vector((0, 0, -1.5 if V2 else -1.22)))   # v2: по пояс в люке
+seat = empty('TankSeat', tur, hatch + Vector((0, 0, -1.38 if V2 else -1.22)))   # v2: по пояс в люке
 bpy.context.view_layer.update()
 
 # проверка: башня не заходит в кег ни при каком повороте
 clear = (keg_front - pivot.y) - R
 gun_bottom = pivot.z + mount.z - float(np.abs(verts(can)[:, 2]).max()); gun_clear = gun_bottom - H
-if V2:   # честная проверка: пересечения ствола и башни с корпусом при полном обороте
-    from mathutils.bvhtree import BVHTree
-    def tree(o):
-        M = o.matrix_world; return BVHTree.FromPolygons([M @ v.co for v in o.data.vertices], [list(p.vertices) for p in o.data.polygons])
-    th_ = tree(hull); hits = {}; tur.rotation_mode = 'XYZ'
-    for yaw in range(0, 360, 10):
-        tur.rotation_euler = (0, 0, math.radians(yaw)); bpy.context.view_layer.update()
-        a, b = len(tree(can).overlap(th_)), len(tree(tur).overlap(th_))
-        if a or b: hits[yaw] = [a, b]
-    M = can.matrix_world; tur.rotation_euler = (0, 0, math.pi); bpy.context.view_layer.update()
-    gap = []
-    for v in can.data.vertices:
-        w = can.matrix_world @ v.co
-        ok, loc, *_ = hull.ray_cast(Vector((w.x, w.y, w.z + .001)), Vector((0, 0, -1)))
-        if ok: gap.append(w.z - loc.z)
-    tur.rotation_euler = (0, 0, 0); bpy.context.view_layer.update()
-    print('V2', json.dumps(dict(ring_top=round(ring_top, 3), ring_y=round(ring_y, 3), ring_d=round(ring_d, 3), keg_front=round(keg_front, 3), keg_top=round(H, 3),
-                                gun_gap_back=round(min(gap), 3) if gap else None, overlaps_yaw_gun_turret=hits)))
+if V2: exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'tank_rig.py'), encoding='utf-8').read(), 'tank_rig.py', 'exec'))
 
 bpy.ops.object.select_all(action='SELECT')
-bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=90, export_apply=False)
+bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=90, export_apply=False, export_extras=True)
 info = dict(hull_size=[round(float(v), 2) for v in (c.max(0) - c.min(0))], deck=round(deck, 3), ring_y=round(ring_y, 3), ring_top=round(ring_top, 3),
             keg_front=round(keg_front, 3), turret_scale=round(S, 2), turret_shift=round(shift, 3), turret_reach=round(R, 3), keg_clearance=round(clear, 3), keg_top=round(H, 3), gun_over_keg=round(gun_clear, 3),
             mount=[round(v, 3) for v in mount], mg=[round(v, 3) for v in mg], hatch=[round(v, 3) for v in hatch],
