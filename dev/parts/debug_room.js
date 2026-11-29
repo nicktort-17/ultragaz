@@ -7,7 +7,7 @@
 const DBR={open:false,stop:false,k:1,noclip:false,hud:true,cols:false,n:1,at:'aim',colM:null,colKey:'',fN:0,fT:0,fps:0,ms:0,calls:0,tris:0,hudT:0,ui:null,hd:null};
 const DBR_W={x0:-70,x1:70,z0:-150,z1:30};
 const DBR_NAMES={vend:'Автомат',can:'Банка',drone:'Дрон',golem:'Голем',keto:'Кетональщик',jelly:'Медуза',banan:'Бананини',bambun:'Бамбун',
- boss:'Ген. директор',queen:'Карамельная Царица',alt:'Альтушка',pep:'Пепсштейн'};
+ boss:'Ген. директор',queen:'Карамельная Царица',alt:'Альтушка',pep:'Пепсштейн',broker:'Брокер',ticker:'Тикер',collector:'Коллектор',bull:'Бык',bear:'Медведь'};
 // боссы, привязанные к своей арене: «здесь» — экспериментально (ИИ ждёт геометрию своего уровня)
 const DBR_ARENA={queen:'ИИ живёт в резервуаре L2 — здесь только под полом',alt:'ездит по петле палубы L3 — здесь по той же петле',pep:'стоит на платформе храма L4 (0, 9, −129) — здесь висит в воздухе'};
 function dbrOpen(){return DBR.open}
