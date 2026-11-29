@@ -150,7 +150,9 @@ rot = dirv.rotation_difference(Vector((0, -1, 0))).to_matrix().to_4x4()
 k = GUN_LEN / (hi[ax] - lo[ax])
 can.data.transform(Matrix.Translation((0, -GUN_LEN / 2, 0)) @ Matrix.Scale(k, 4) @ rot @ tr)
 
-textures(hull, 4096, 2048); textures(tur, 2048, 1024); textures(can, 1024, 512)
+if '--flat-gun' in argv:                                       # процедурный ствол (tank_cannon.py) — гранёный
+    for p in can.data.polygons: p.use_smooth = False
+textures(hull, 4096, 2048); textures(tur, 2048, 1024); textures(can, 2048, 1024)
 col = bpy.context.scene.collection
 def empty(name, parent, loc):
     e = bpy.data.objects.new(name, None); col.objects.link(e); e.parent = parent; e.location = loc; return e
