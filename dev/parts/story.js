@@ -520,7 +520,7 @@ const LEVELS=[
     sp:[[5.9,2.8,-91.7],[14.3,2.8,-100.1],[14.3,2.8,-111.9],[5.9,2.8,-120.3],[-5.9,2.8,-120.3],[-14.3,2.8,-111.9],[-14.3,2.8,-100.1],[-5.9,2.8,-91.7]],waves:[{queen:1}],
     rein:[{at:.7,w:{jelly:2}},{at:.35,w:{jelly:3}}]}]}];
 const lvIdx=id=>LEVELS.findIndex(l=>l.id===id);
-const lvUnlocked=i=>i===0||String(nick||'').trim().toLowerCase()==='torch'||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
+const lvUnlocked=i=>i===0||dbgWho(nick)||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
 
 /* ---------- Уровень 1: ЛИНИЯ РОЗЛИВА ---------- */
 function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714);scene.fog=new THREE.Fog(0x2c231c,30,120);

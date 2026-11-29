@@ -1314,7 +1314,7 @@ function ricochet(c,dmg,depth){c.dead=true;scene.remove(c.m);const from=c.m.posi
  if(hitList.length>1)addStyle('ДВОЙНОЙ РИКОШЕТ',60);
  for(const {tgt,tp} of hitList){seg(from,tp);addStyle('РИКОШЕТ',50+20*depth);if(tgt.peer){queueDmg(tgt.peer,dmg*2*PVPM,'coin',tp.clone().sub(from).normalize().multiplyScalar(6));hitMark()}else damage(tgt,dmg*2,99,'coin')}
  if(!hitList.length){const d=new V3(rnd(-1,1),rnd(.2,1),rnd(-1,1)).normalize();seg(from,from.clone().addScaledVector(d,30))}}
-function updCoins(dt){coinRegen+=dt;if(coinCh<4&&coinRegen>(nick.trim().toLowerCase()==='torch'?.5:1.6)){coinCh++;coinRegen=0}if(coinCh>=4)coinRegen=0;
+function updCoins(dt){coinRegen+=dt;if(coinCh<4&&coinRegen>capRegenT()){coinCh++;coinRegen=0}if(coinCh>=4)coinRegen=0;
  for(const c of coins){if(c.dead)continue;c.t-=dt;
   if(c.home){const h=c.home,tp=h.peer?rc(h.r,new V3()):center(h,new V3());if((h.dead)||(h.peer&&!h.r.alive)){c.home=null}else{const to=tp.sub(c.m.position),L=to.length();c.vel.lerp(to.normalize().multiplyScalar(26),Math.min(1,dt*10));
    if(L<(h.r&&!h.peer?h.r:.7)+.45){if(h.peer){queueDmg(h.peer,22,'coin',new V3(0,4,0));hitMark()}else damage(h,1.5,99,'coinpunch');c.home=null;c.vel.set(rnd(-1.5,1.5),12,rnd(-1.5,1.5));c.t=3;puff(c.m.position,16,0xf2b84b,6,.4);sfx('ding',.6)}}}

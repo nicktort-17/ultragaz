@@ -4,7 +4,7 @@ from base import *
 def F(pg,n=30):pg.evaluate("()=>new Promise(r=>{let n=0;const f=()=>{if(++n>%d)r();else requestAnimationFrame(f)};f()})"%n)
 with sync_playwright() as p:
     b,pg,errs=open_page(p,1280,720)
-    J(pg,"()=>{const i=document.getElementById('nick');i.value='Torch';i.dispatchEvent(new Event('change'))}");pg.wait_for_timeout(1200)
+    pg.evaluate("(n)=>{const i=document.getElementById('nick');i.value=n;i.dispatchEvent(new Event('change'))}",os.environ['UG_NICK']);pg.wait_for_timeout(1200)
     pg.screenshot(path=OUT+'/dbg_menu.png')
     pg.click('#dbgP [data-k=god]');pg.click('#dbgP [data-k=fps]');pg.select_option('#dbgP select[data-k=dmg]','10')
     pg.click('#dbgP [data-go="l2:2"]');pg.wait_for_timeout(3500)

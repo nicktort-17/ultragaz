@@ -1,9 +1,9 @@
 /*DBR-BEGIN*/
-/* ================= Дебаг-комната (аркада) и панель тестера: только ник «torch» =================
-   Карта 'dbg' — ровное поле с сеткой и стенами по краям. Панель — клавиша ` (или F7) в любой игре тестера.
+/* ================= Дебаг-комната и панель отладки (доступ — dbgOn) =================
+   Карта 'dbg' — ровное поле с сеткой и стенами по краям. Панель — клавиша ` (или F7) в любой игре.
    F8 — остановка времени мира (игрок двигается), F9 — телепорт к прицелу.
-   Хуки (patch_debug.py): DBR1 кадр, DBR2 updWaves, DBR3 reset, DBR4 begin, DBR5 setMap, DBR6 dt мира, DBR7 updFx,
-   DBR8 pointerlockchange, DBR9 ноуклип в updPlayer, <!--DBR10--> кнопка карты в меню, DBR11 loadMap. */
+   Хуки (patch_debug.py): DBR1 кадр, DBR2 updWaves, DBR3 reset, DBR4 begin (карта комнаты), DBR6 dt мира, DBR7 updFx,
+   DBR8 pointerlockchange, DBR9 ноуклип в updPlayer, DBR11 loadMap. */
 const DBR={open:false,stop:false,k:1,noclip:false,hud:true,cols:false,n:1,at:'aim',colM:null,colKey:'',fN:0,fT:0,fps:0,ms:0,calls:0,tris:0,hudT:0,ui:null,hd:null};
 const DBR_W={x0:-70,x1:70,z0:-150,z1:30};
 const DBR_NAMES={vend:'Автомат',can:'Банка',drone:'Дрон',golem:'Голем',keto:'Кетональщик',jelly:'Медуза',banan:'Бананини',bambun:'Бамбун',
@@ -13,8 +13,6 @@ const DBR_ARENA={queen:'ИИ живёт в резервуаре L2 — здес�
 function dbrOpen(){return DBR.open}
 function dbrK(){return dbgOn()?(DBR.stop?0:DBR.k):1}
 function dbrNoclip(){return DBR.noclip&&dbgOn()}
-// подсветка кнопки карты; зовётся из setMap ещё до объявления DBR — трогать только DOM
-function dbrMapSel(id){const b=document.getElementById('mapD');if(b){b.classList.toggle('sel',id==='dbg');b.setAttribute('aria-checked',id==='dbg')}}
 
 /* ---------- карта ---------- */
 function dbrBuild(){const W=DBR_W,cx=(W.x0+W.x1)/2,cz=(W.z0+W.z1)/2,w=W.x1-W.x0,d=W.z1-W.z0;
@@ -107,14 +105,13 @@ function dbrUI(){if(DBR.ui)return;const st=document.createElement('style');st.te
 #dbrP button{background:#1c2438;color:#fff;border:1px solid #3b4a6e;padding:3px 7px;font:12px Rubik,Arial;cursor:pointer}#dbrP button:hover{border-color:#ffcf1a}
 #dbrP button.on{background:#ffcf1a;color:#111;border-color:#ffcf1a}#dbrP button.x{opacity:.75;font-style:italic}
 #dbrP .bs{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center;margin:2px 0}#dbrP label{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer}
-#dbrHud{position:fixed;left:10px;top:74px;z-index:61;font:11px/1.35 monospace;color:#cfe;background:rgba(0,0,0,.6);padding:3px 7px;display:none;pointer-events:none;white-space:pre;text-align:left}
-#mapD{grid-column:1/-1}#mapD .art{height:5vh;min-height:30px;background:linear-gradient(0deg,rgba(255,207,26,.5) 2px,transparent 2px) 0 0/22px 22px,linear-gradient(90deg,rgba(255,207,26,.5) 2px,transparent 2px) 0 0/22px 22px,#1a2131}`;
+#dbrHud{position:fixed;left:10px;top:74px;z-index:61;font:11px/1.35 monospace;color:#cfe;background:rgba(0,0,0,.6);padding:3px 7px;display:none;pointer-events:none;white-space:pre;text-align:left}`;
  document.head.appendChild(st);const d=document.createElement('div');d.id='dbrP';document.body.appendChild(d);const h=document.createElement('div');h.id='dbrHud';document.body.appendChild(h);DBR.ui=d;DBR.hd=h;
  d.addEventListener('mousedown',e=>e.stopPropagation());d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;dbrAct(b.dataset.a,b.dataset.v);b.blur()});
  d.addEventListener('change',e=>{const c=e.target.closest('[data-c]');if(!c)return;const n=c.dataset.c;if(n in DBG){DBG[n]=c.checked;dbgSave()}else DBR[n]=c.checked;dbrSync()})}
 function dbrRender(){const d=DBR.ui,T2=dbrTypes(),b=(a,v,t,cl='')=>`<button data-a="${a}" data-v="${v}" class="${cl}">${t}</button>`,ck=(n,t,v)=>`<label><input type="checkbox" data-c="${n}" ${v?'checked':''}>${t}</label>`;
  const bossRows=T2.boss.map(t=>{const ar=dbrArenaOf(t),ex=DBR_ARENA[t];return`<div class="bs"><span>${DBR_NAMES[t]||ENEMY[t].name||t}</span>${b('spawn',t,ex?'здесь*':'здесь',ex?'x':'')}${ar?b('arena',ar.id+':'+ar.j,'арена '+ar.id.toUpperCase()+' →'):'<span></span>'}</div>`}).join('');
- d.innerHTML=`<h4>ДЕБАГ · TORCH</h4><small>\` или F7 — открыть/закрыть · F8 — стоп-время · F9 — телепорт к прицелу</small>
+ d.innerHTML=`<h4>ДЕБАГ</h4><small>\` или F7 — открыть/закрыть · F8 — стоп-время · F9 — телепорт к прицелу</small>
  <h5>Враги</h5><div class="row">${T2.mobs.map(t=>b('spawn',t,DBR_NAMES[t]||t)).join('')}</div>
  <div class="row"><small>сколько:</small>${[1,3,5,10].map(n=>b('n',n,'×'+n,DBR.n===n?'on':'')).join('')}<small style="margin-left:6px">где:</small>${b('at','aim','прицел',DBR.at==='aim'?'on':'')}${b('at','front','перед собой',DBR.at!=='aim'?'on':'')}</div>
  <h5>Боссы</h5>${bossRows}<small>* привязан к своей арене: в дебаг-комнате — эксперимент, честный бой — кнопка «арена»</small>
@@ -125,15 +122,19 @@ function dbrRender(){const d=DBR.ui,T2=dbrTypes(),b=(a,v,t,cl='')=>`<button data
  <div class="row">${b('tp',0,'Телепорт к прицелу')}${b('full',0,'Полное HP')}</div>
  <div class="row"><small>стиль:</small>${['D','C','B','A','S','SS','SSS'].map((r,i)=>b('style',i,r)).join('')}</div>
  <h5>Отладка</h5>${ck('hud','FPS, кадр, draw calls, треугольники',DBR.hud)}${ck('cols','Показать коллизии (boxes)',DBR.cols)}
- <div class="row">${b('room',0,'В дебаг-комнату')}${b('menu',0,'В меню')}</div>`}
+ <div class="row">${b('menu',0,'В меню')}</div>`}
 function dbrSync(){if(DBR.ui&&DBR.open)dbrRender();dbrCols()}
 function dbrAct(a,v){if(a==='spawn')dbrSpawn(v);else if(a==='arena'){const[id,j]=v.split(':');dbrShow(false);dbgGo(id,+j)}
  else if(a==='n'){DBR.n=+v;dbrSync()}else if(a==='at'){DBR.at=v;dbrSync()}
  else if(a==='kill')dbrKillAll(v==='1');else if(a==='proj')dbrClearProj();else if(a==='bhp')dbrBossHp(+v);else if(a==='phase')dbrNextPhase();
  else if(a==='stop')dbrSetStop(!DBR.stop);else if(a==='k'){DBR.k=+v;DBR.stop=false;banner('ВРЕМЯ МИРА ×'+DBR.k);dbrSync()}
  else if(a==='tp'){dbrShow(false);dbrTeleport()}else if(a==='full')dbrFull();else if(a==='style')dbrStyle(+v);
- else if(a==='room')dbrGoRoom();else if(a==='menu'){dbrShow(false);toMenu()}}
-function dbrGoRoom(){dbrShow(false);setMap('dbg');if(typeof __ugBegin==='function')__ugBegin('solo',null);else begin('solo',null)}
+ else if(a==='menu'){dbrShow(false);toMenu()}}
+// вход скрытый: Ctrl+` на экране аркады; в списке карт комнаты нет, mapId не меняется
+function dbrGoRoom(){if(!dbgOn())return;dbrShow(false);DBR.go=true;begin('solo',null)}
+// какую карту грузить в begin: комнату — по скрытому входу или при повторе после смерти (begin без режима)
+function dbrMap(m){const go=DBR.go;DBR.go=false;return !storyId&&dbgOn()&&(go||(!m&&curMap==='dbg'))}
+addEventListener('keydown',ev=>{if(ev.code!=='Backquote'||!ev.ctrlKey||ev.repeat||state!=='menu'||MM.view!=='page'||MM.page!=='play'||!dbgOn())return;ev.preventDefault();ev.stopImmediatePropagation();uiSnd('ok');mmWipe();menuMusic(false);dbrGoRoom()},true);
 function dbrShow(on){dbrUI();if(on&&!(dbgOn()&&state==='play'))on=false;DBR.open=on;if(on){dbrRender();fireHeld=altHeld=false;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}}
  DBR.ui.style.display=on?'block':'none';if(!on&&state==='play'&&!locked)lock()}
 addEventListener('keydown',ev=>{if(!dbgOn()||state!=='play'||ev.repeat)return;const c=ev.code;
@@ -153,6 +154,4 @@ function dbrFrame(dt){const on=dbgOn();
   DBR.hd.textContent=`${DBR.fps} FPS · ${DBR.ms.toFixed(1)} мс\ndraw calls ${DBR.calls} · tris ${(DBR.tris/1000).toFixed(1)}k\nгеом ${ri.memory.geometries} · текст ${ri.memory.textures}\nврагов ${enemies.filter(e=>!e.dead).length} · снар ${proj.length} · boxes ${boxes.length}\nxyz ${P.pos.x.toFixed(1)} ${P.pos.y.toFixed(1)} ${P.pos.z.toFixed(1)}`+
    (DBR.stop?'\n⏸ ВРЕМЯ СТОИТ':DBR.k!==1?'\nмир ×'+DBR.k:'')+(DBR.noclip?'\nНОУКЛИП':DBG.fly?'\nПОЛЁТ':'')+(DBG.god?' · БЕССМ.':'')}
  dbrCols()}
-setInterval(()=>{const b=document.getElementById('mapD');if(!b)return;const on=dbgOn();if(b.hidden===on)b.hidden=!on;if(!on&&mapId==='dbg'&&state==='menu')setMap('zavod')},500);
-dbrUI();{const b=document.getElementById('mapD');if(b)b.onclick=()=>setMap('dbg')}
 /*DBR-END*/

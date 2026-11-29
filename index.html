@@ -438,7 +438,6 @@ button:disabled{cursor:not-allowed}
    <div class="hs"><h3>Карта</h3><div class="maps2" role="radiogroup" aria-label="Карта">
     <button id="mapZ" class="map z" role="radio"><span class="art"></span><b>ЗАВОД «ГАЗ-АД»</b><span class="ds">Цеха, конвейеры, балконы</span></button>
     <button id="mapP" class="map p" role="radio"><span class="art"></span><b>ПЛОЩАДЬ ФОНТАНА</b><span class="ds">Открытое небо и гейзеры</span></button>
-    <!--DBR10--><button id="mapD" class="map d" role="radio" aria-checked="false" hidden><span class="art"></span><b>ДЕБАГ-КОМНАТА</b><span class="ds">Только для torch · панель на `</span></button>
    </div></div>
    <div class="hs"><h3>Игрок</h3><div class="fields2">
     <label class="fl" for="nick">Ник<input id="nick" maxlength="14" autocomplete="off" spellcheck="false"></label>
@@ -583,7 +582,7 @@ const setSens=v=>{sens=+v;$('sens').value=$('sens2').value=v;save('ug-sens',v);c
 $('sens').oninput=e=>setSens(e.target.value);$('sens2').oninput=e=>setSens(e.target.value);
 $('nick').onchange=()=>{nick=cleanNick($('nick').value);$('nick').value=nick;save('ug-nick',nick);lobbyPresence();if(typeof buildLvList==='function')buildLvList()};
 $('code').onchange=()=>{code=cleanCode($('code').value);$('code').value=code;save('ug-code',code);lobbyPresence()};
-function setMap(id){/*DBR5*/if(id==='dbg'&&!dbgOn())id='zavod';dbrMapSel(id);mapId=id;save('ug-map',id);$('mapZ').classList.toggle('sel',id==='zavod');$('mapP').classList.toggle('sel',id==='plaza');$('mapZ').setAttribute('aria-checked',id==='zavod');$('mapP').setAttribute('aria-checked',id==='plaza');if(state==='menu')loadMap(id);lobbyPresence()}
+function setMap(id){mapId=id;save('ug-map',id);$('mapZ').classList.toggle('sel',id==='zavod');$('mapP').classList.toggle('sel',id==='plaza');$('mapZ').setAttribute('aria-checked',id==='zavod');$('mapP').setAttribute('aria-checked',id==='plaza');if(state==='menu')loadMap(id);lobbyPresence()}
 const showBest=()=>{$('best').textContent=best?'Рекорд в соло: '+best:''};showBest();
 const COLORS=['#ff4d5e','#5fe0c8','#f2b84b','#8fd0f5','#c58cff','#7ee08a','#ff9a4d','#f6eee2'];
 let myColor=COLORS[Math.floor(Math.random()*COLORS.length)];try{const c=localStorage.getItem('ug-color');if(COLORS.includes(c))myColor=c}catch(e){}
@@ -1371,7 +1370,7 @@ const LEVELS=[
     sp:[[5.9,2.8,-91.7],[14.3,2.8,-100.1],[14.3,2.8,-111.9],[5.9,2.8,-120.3],[-5.9,2.8,-120.3],[-14.3,2.8,-111.9],[-14.3,2.8,-100.1],[-5.9,2.8,-91.7]],waves:[{queen:1}],
     rein:[{at:.7,w:{jelly:2}},{at:.35,w:{jelly:3}}]}]}];
 const lvIdx=id=>LEVELS.findIndex(l=>l.id===id);
-const lvUnlocked=i=>i===0||String(nick||'').trim().toLowerCase()==='torch'||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
+const lvUnlocked=i=>i===0||dbgWho(nick)||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
 
 /* ---------- Уровень 1: ЛИНИЯ РОЗЛИВА ---------- */
 function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714);scene.fog=new THREE.Fog(0x2c231c,30,120);
@@ -5597,7 +5596,7 @@ function ricochet(c,dmg,depth){c.dead=true;scene.remove(c.m);const from=c.m.posi
  if(hitList.length>1)addStyle('ДВОЙНОЙ РИКОШЕТ',60);
  for(const {tgt,tp} of hitList){seg(from,tp);addStyle('РИКОШЕТ',50+20*depth);if(tgt.peer){queueDmg(tgt.peer,dmg*2*PVPM,'coin',tp.clone().sub(from).normalize().multiplyScalar(6));hitMark()}else damage(tgt,dmg*2,99,'coin')}
  if(!hitList.length){const d=new V3(rnd(-1,1),rnd(.2,1),rnd(-1,1)).normalize();seg(from,from.clone().addScaledVector(d,30))}}
-function updCoins(dt){coinRegen+=dt;if(coinCh<4&&coinRegen>(nick.trim().toLowerCase()==='torch'?.5:1.6)){coinCh++;coinRegen=0}if(coinCh>=4)coinRegen=0;
+function updCoins(dt){coinRegen+=dt;if(coinCh<4&&coinRegen>capRegenT()){coinCh++;coinRegen=0}if(coinCh>=4)coinRegen=0;
  for(const c of coins){if(c.dead)continue;c.t-=dt;
   if(c.home){const h=c.home,tp=h.peer?rc(h.r,new V3()):center(h,new V3());if((h.dead)||(h.peer&&!h.r.alive)){c.home=null}else{const to=tp.sub(c.m.position),L=to.length();c.vel.lerp(to.normalize().multiplyScalar(26),Math.min(1,dt*10));
    if(L<(h.r&&!h.peer?h.r:.7)+.45){if(h.peer){queueDmg(h.peer,22,'coin',new V3(0,4,0));hitMark()}else damage(h,1.5,99,'coinpunch');c.home=null;c.vel.set(rnd(-1.5,1.5),12,rnd(-1.5,1.5));c.t=3;puff(c.m.position,16,0xf2b84b,6,.4);sfx('ding',.6)}}}
@@ -5752,7 +5751,7 @@ function reset(){/*ISLE2*/clearWorld();if(typeof L4!=='undefined'&&L4)resetL4();
  if(story)storyReset();else if(mode==='pvp'){wave=0;$('wave').textContent='PvP · '+(mapId==='plaza'?'Площадь':'Завод')+' · «'+code+'»';$('left').textContent=''}else if(curMap==='dbg')/*DBR3*/dbrStart();else startWave(1)}
 function lock(){try{const r=wrap.requestPointerLock&&wrap.requestPointerLock();if(r&&r.catch)r.catch(()=>{noLock=true})}catch(e){noLock=true}}
 async function begin(m,lv){/*DIR3*/if(typeof dirLoad==='function')dirLoad();initAudio();if(ac&&ac.state==='suspended')ac.resume();menuMusic(false);nick=cleanNick($('nick').value);code=cleanCode($('code').value);$('nick').value=nick;$('code').value=code;save('ug-nick',nick);save('ug-code',code);
- if(m)mode=m;if(lv!==undefined)storyId=lv;if(storyId&&mode==='pvp')mode='coop';/*DBR4*/if(!storyId&&mapId==='dbg'){if(dbgOn())mode='solo';else setMap('zavod')}loadMap(storyId||mapId);leaveNet();if(mode!=='solo'){const ok=await joinNet();if(!ok)mode='solo'}
+ if(m)mode=m;if(lv!==undefined)storyId=lv;if(storyId&&mode==='pvp')mode='coop';/*DBR4*/const dbrR=dbrMap(m);if(dbrR)mode='solo';loadMap(dbrR?'dbg':storyId||mapId);leaveNet();if(mode!=='solo'){const ok=await joinNet();if(!ok)mode='solo'}
  story=storyId?newStory(storyId):null;reset();gzBegin();pepReset();state='play';ambStart(story?story.lv.id:null);if(!story)ambStop();VM.first=true;deadCam.on=false;camera.fov=90;camera.updateProjectionMatrix();['menu','dead','pause','res'].forEach(i=>$(i).hidden=true);lobbyPresence();lock();if(story)lvCard();else $('lvCard').hidden=true}
 function pause(){if(state!=='play')return;state='pause';$('pause').hidden=false;setTimeout(()=>{try{$('resume').focus({preventScroll:true})}catch(e){}},40);fireHeld=altHeld=false;$('pauseNote').textContent=mp()?'Игра по сети продолжается — другие игроки тебя видят.':''}
 function resume(){if(state!=='pause')return;state='play';$('pause').hidden=true;lock()}
@@ -5794,7 +5793,7 @@ addEventListener('blur',()=>{for(const c in keys)keys[c]=false;showBoard=false;p
 /* ================= hud & loop ================= */
 /*CAPDIAL*/
 const CD={mesh:null,cv:null,g:null,tex:null,key:'',flash:0,fi:-1,prev:4};
-function capRegenT(){return nick.trim().toLowerCase()==='torch'?.5:1.6}
+function capRegenT(){return dbgWho(nick)?.5:1.6}
 function capDialSetup(){const u=guns[0]&&guns[0].userData;if(!u||!u.glb||CD.mesh)return;let back=null;u.model.traverse(o=>{if(!back&&/^Задняя[ _]крышка$/.test(o.name))back=o});if(!back)return;
  const cv=document.createElement('canvas');cv.width=cv.height=256;CD.cv=cv;CD.g=cv.getContext('2d');CD.tex=new THREE.CanvasTexture(cv);CD.tex.anisotropy=8;if('colorSpace' in CD.tex)CD.tex.colorSpace=THREE.SRGBColorSpace;else CD.tex.encoding=THREE.sRGBEncoding;
  const mat=new THREE.MeshStandardMaterial({map:CD.tex,emissiveMap:CD.tex,emissive:0xffffff,emissiveIntensity:.32,roughness:.38,metalness:.05,envMap:ENV,envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-2});
@@ -6368,10 +6367,19 @@ function B_vis(e){const B=e.g.userData.boss;if(B)B.kickT=.5}
 function dlFx(n){if(n[0]===1)dlStart(n[1],n[2],n[3],n[4],n[5]||1,n[6],n[7],false);else if(n[0]===2){const sp=[];for(let i=1;i+2<n.length;i+=3)sp.push([n[i],n[i+1],n[i+2]]);dlRain(sp,false)}}
 
 
-/* ================= Дебаг-меню тестера: ник «torch» ================= */
+/* ================= Дебаг-меню (доступ по хешу, см. dbgWho) ================= */
 const DBG=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('ug-dbg')||'{}')}catch(e){}return Object.assign({god:false,ammo:false,dmg:1,speed:1,fly:false,skip:false,fps:false,gz:'auto'},s)})();
-const isTorch=()=>{const i=$('nick');return String(i&&i.value!==''?i.value:(typeof nick!=='undefined'?nick:'')).trim().toLowerCase()==='torch'};
-const dbgOn=()=>isTorch();
+/* Единственная проверка доступа: солёный SHA-256, 3000 кругов; открытого значения в коде нет. Функция всплывает — можно звать откуда угодно. */
+function dbgSha(t){const b=unescape(encodeURIComponent(t)),n=b.length,w=new Int32Array(((n+8>>6)+1)*16),m=new Int32Array(64);let T=dbgSha.T;
+ if(!T){T=dbgSha.T={k:[],h:[]};const fr=(x,e)=>{const r=Math.pow(x,e);return (r-Math.floor(r))*4294967296|0};for(let p=2;T.k.length<64;p++){let q=2;while(q*q<=p&&p%q)q++;if(q*q<=p)continue;if(T.h.length<8)T.h.push(fr(p,1/2));T.k.push(fr(p,1/3))}}
+ for(let i=0;i<n;i++)w[i>>2]|=b.charCodeAt(i)<<24-i%4*8;w[n>>2]|=128<<24-n%4*8;w[w.length-1]=n*8;const H=T.h.slice(),r=(x,c)=>x>>>c|x<<32-c;
+ for(let o=0;o<w.length;o+=16){let[A,B,C,D,E,F,G,I]=H;for(let i=0;i<64;i++){if(i<16)m[i]=w[o+i];else{const x=m[i-15],y=m[i-2];m[i]=m[i-16]+m[i-7]+(r(x,7)^r(x,18)^x>>>3)+(r(y,17)^r(y,19)^y>>>10)|0}
+  const t1=I+(r(E,6)^r(E,11)^r(E,25))+(E&F^~E&G)+T.k[i]+m[i]|0,t2=(r(A,2)^r(A,13)^r(A,22))+(A&B^A&C^B&C)|0;I=G;G=F;F=E;E=D+t1|0;D=C;C=B;B=A;A=t1+t2|0}
+  [A,B,C,D,E,F,G,I].forEach((v,i)=>H[i]=H[i]+v|0)}
+ return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
+function dbgWho(n){n=String(n||'').trim().toLowerCase();const c=dbgWho.c||(dbgWho.c=new Map());if(c.has(n))return c.get(n);let ok=false;
+ try{const s='9f3c71d0a84be256';let h=s+n;for(let i=0;i<3000;i++)h=dbgSha(s+h);ok=h==='f9bcc06679537f5b08e7a01c6460d262eba251a3db1115355e0c418e4effd86b'}catch(e){}if(c.size>200)c.clear();c.set(n,ok);return ok}
+const dbgOn=()=>{const i=$('nick');return dbgWho(i&&i.value!==''?i.value:(typeof nick!=='undefined'?nick:''))};
 function dbgSave(){try{localStorage.setItem('ug-dbg',JSON.stringify(DBG))}catch(e){}}
 const DBGUI=(()=>{const st=document.createElement('style');st.textContent=`
 #dbgP{position:fixed;left:14px;bottom:14px;z-index:60;width:300px;max-height:calc(100vh - 28px);overflow:auto;background:rgba(10,14,24,.92);border:1px solid #ffcf1a;color:#eef;font:12px/1.35 Rubik,Arial,sans-serif;padding:10px 12px;box-shadow:0 6px 30px rgba(0,0,0,.5);display:none}
@@ -6382,7 +6390,7 @@ const DBGUI=(()=>{const st=document.createElement('style');st.textContent=`
  const d=document.createElement('div');d.id='dbgP';document.body.appendChild(d);const f=document.createElement('div');f.id='dbgFps';document.body.appendChild(f);return{d,f}})();
 function dbgBuild(){const d=DBGUI.d,ck=(k,l)=>`<label><input type="checkbox" data-k="${k}" ${DBG[k]?'checked':''}>${l}</label>`,sel=(k,l,o)=>`<label>${l} <select data-k="${k}">${o.map(([v,t])=>`<option value="${v}" ${String(DBG[k])===String(v)?'selected':''}>${t}</option>`).join('')}</select></label>`;
  const lv=LEVELS.map((L,i)=>`<div class="row"><b style="width:28px">${i+1}</b>${L.rooms.map((R,j)=>`<button data-go="${L.id}:${j}" title="${R.name}">${j+1}·${R.name.slice(0,9)}</button>`).join('')}</div>`).join('');
- d.innerHTML=`<h4>ДЕБАГ · TORCH</h4><small>видно только с ником torch</small>
+ d.innerHTML=`<h4>ДЕБАГ</h4>
  <h5>Игрок</h5>${ck('god','Бессмертие')}${ck('ammo','Бесконечные патроны, газ и крышки')}${ck('fly','Полёт (Space — вверх, C — вниз)')}
  ${sel('dmg','Урон по врагам',[[1,'×1'],[3,'×3'],[10,'×10'],[100,'×100']])}${sel('speed','Скорость игры',[[.25,'×0.25'],[.5,'×0.5'],[1,'×1'],[2,'×2']])}
  <h5>Сюжет</h5>${ck('skip','Пропускать катсцены')}${sel('gz','4-е оружие',[['auto','по уровню'],[0,'нет'],[1,'Безгазява'],[2,'Газява']])}
@@ -7040,11 +7048,11 @@ function pepFrame(dt){if(!story||story.lv.id!=='l4'){if(PEP.fx.length)pepReset()
  if(!PEP.prop&&PEP_T&&PEP_T!=='load'&&L4&&!enemies.some(x=>x.type==='pep')&&story.room<3&&!PEP.noProp)pepProp()}
 /*PEP-END*/
 /*DBR-BEGIN*/
-/* ================= Дебаг-комната (аркада) и панель тестера: только ник «torch» =================
-   Карта 'dbg' — ровное поле с сеткой и стенами по краям. Панель — клавиша ` (или F7) в любой игре тестера.
+/* ================= Дебаг-комната и панель отладки (доступ — dbgOn) =================
+   Карта 'dbg' — ровное поле с сеткой и стенами по краям. Панель — клавиша ` (или F7) в любой игре.
    F8 — остановка времени мира (игрок двигается), F9 — телепорт к прицелу.
-   Хуки (patch_debug.py): DBR1 кадр, DBR2 updWaves, DBR3 reset, DBR4 begin, DBR5 setMap, DBR6 dt мира, DBR7 updFx,
-   DBR8 pointerlockchange, DBR9 ноуклип в updPlayer, <!--DBR10--> кнопка карты в меню, DBR11 loadMap. */
+   Хуки (patch_debug.py): DBR1 кадр, DBR2 updWaves, DBR3 reset, DBR4 begin (карта комнаты), DBR6 dt мира, DBR7 updFx,
+   DBR8 pointerlockchange, DBR9 ноуклип в updPlayer, DBR11 loadMap. */
 const DBR={open:false,stop:false,k:1,noclip:false,hud:true,cols:false,n:1,at:'aim',colM:null,colKey:'',fN:0,fT:0,fps:0,ms:0,calls:0,tris:0,hudT:0,ui:null,hd:null};
 const DBR_W={x0:-70,x1:70,z0:-150,z1:30};
 const DBR_NAMES={vend:'Автомат',can:'Банка',drone:'Дрон',golem:'Голем',keto:'Кетональщик',jelly:'Медуза',banan:'Бананини',bambun:'Бамбун',
@@ -7054,8 +7062,6 @@ const DBR_ARENA={queen:'ИИ живёт в резервуаре L2 — здес�
 function dbrOpen(){return DBR.open}
 function dbrK(){return dbgOn()?(DBR.stop?0:DBR.k):1}
 function dbrNoclip(){return DBR.noclip&&dbgOn()}
-// подсветка кнопки карты; зовётся из setMap ещё до объявления DBR — трогать только DOM
-function dbrMapSel(id){const b=document.getElementById('mapD');if(b){b.classList.toggle('sel',id==='dbg');b.setAttribute('aria-checked',id==='dbg')}}
 
 /* ---------- карта ---------- */
 function dbrBuild(){const W=DBR_W,cx=(W.x0+W.x1)/2,cz=(W.z0+W.z1)/2,w=W.x1-W.x0,d=W.z1-W.z0;
@@ -7148,14 +7154,13 @@ function dbrUI(){if(DBR.ui)return;const st=document.createElement('style');st.te
 #dbrP button{background:#1c2438;color:#fff;border:1px solid #3b4a6e;padding:3px 7px;font:12px Rubik,Arial;cursor:pointer}#dbrP button:hover{border-color:#ffcf1a}
 #dbrP button.on{background:#ffcf1a;color:#111;border-color:#ffcf1a}#dbrP button.x{opacity:.75;font-style:italic}
 #dbrP .bs{display:grid;grid-template-columns:1fr auto auto;gap:4px;align-items:center;margin:2px 0}#dbrP label{display:flex;align-items:center;gap:6px;margin:2px 0;cursor:pointer}
-#dbrHud{position:fixed;left:10px;top:74px;z-index:61;font:11px/1.35 monospace;color:#cfe;background:rgba(0,0,0,.6);padding:3px 7px;display:none;pointer-events:none;white-space:pre;text-align:left}
-#mapD{grid-column:1/-1}#mapD .art{height:5vh;min-height:30px;background:linear-gradient(0deg,rgba(255,207,26,.5) 2px,transparent 2px) 0 0/22px 22px,linear-gradient(90deg,rgba(255,207,26,.5) 2px,transparent 2px) 0 0/22px 22px,#1a2131}`;
+#dbrHud{position:fixed;left:10px;top:74px;z-index:61;font:11px/1.35 monospace;color:#cfe;background:rgba(0,0,0,.6);padding:3px 7px;display:none;pointer-events:none;white-space:pre;text-align:left}`;
  document.head.appendChild(st);const d=document.createElement('div');d.id='dbrP';document.body.appendChild(d);const h=document.createElement('div');h.id='dbrHud';document.body.appendChild(h);DBR.ui=d;DBR.hd=h;
  d.addEventListener('mousedown',e=>e.stopPropagation());d.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;dbrAct(b.dataset.a,b.dataset.v);b.blur()});
  d.addEventListener('change',e=>{const c=e.target.closest('[data-c]');if(!c)return;const n=c.dataset.c;if(n in DBG){DBG[n]=c.checked;dbgSave()}else DBR[n]=c.checked;dbrSync()})}
 function dbrRender(){const d=DBR.ui,T2=dbrTypes(),b=(a,v,t,cl='')=>`<button data-a="${a}" data-v="${v}" class="${cl}">${t}</button>`,ck=(n,t,v)=>`<label><input type="checkbox" data-c="${n}" ${v?'checked':''}>${t}</label>`;
  const bossRows=T2.boss.map(t=>{const ar=dbrArenaOf(t),ex=DBR_ARENA[t];return`<div class="bs"><span>${DBR_NAMES[t]||ENEMY[t].name||t}</span>${b('spawn',t,ex?'здесь*':'здесь',ex?'x':'')}${ar?b('arena',ar.id+':'+ar.j,'арена '+ar.id.toUpperCase()+' →'):'<span></span>'}</div>`}).join('');
- d.innerHTML=`<h4>ДЕБАГ · TORCH</h4><small>\` или F7 — открыть/закрыть · F8 — стоп-время · F9 — телепорт к прицелу</small>
+ d.innerHTML=`<h4>ДЕБАГ</h4><small>\` или F7 — открыть/закрыть · F8 — стоп-время · F9 — телепорт к прицелу</small>
  <h5>Враги</h5><div class="row">${T2.mobs.map(t=>b('spawn',t,DBR_NAMES[t]||t)).join('')}</div>
  <div class="row"><small>сколько:</small>${[1,3,5,10].map(n=>b('n',n,'×'+n,DBR.n===n?'on':'')).join('')}<small style="margin-left:6px">где:</small>${b('at','aim','прицел',DBR.at==='aim'?'on':'')}${b('at','front','перед собой',DBR.at!=='aim'?'on':'')}</div>
  <h5>Боссы</h5>${bossRows}<small>* привязан к своей арене: в дебаг-комнате — эксперимент, честный бой — кнопка «арена»</small>
@@ -7166,15 +7171,19 @@ function dbrRender(){const d=DBR.ui,T2=dbrTypes(),b=(a,v,t,cl='')=>`<button data
  <div class="row">${b('tp',0,'Телепорт к прицелу')}${b('full',0,'Полное HP')}</div>
  <div class="row"><small>стиль:</small>${['D','C','B','A','S','SS','SSS'].map((r,i)=>b('style',i,r)).join('')}</div>
  <h5>Отладка</h5>${ck('hud','FPS, кадр, draw calls, треугольники',DBR.hud)}${ck('cols','Показать коллизии (boxes)',DBR.cols)}
- <div class="row">${b('room',0,'В дебаг-комнату')}${b('menu',0,'В меню')}</div>`}
+ <div class="row">${b('menu',0,'В меню')}</div>`}
 function dbrSync(){if(DBR.ui&&DBR.open)dbrRender();dbrCols()}
 function dbrAct(a,v){if(a==='spawn')dbrSpawn(v);else if(a==='arena'){const[id,j]=v.split(':');dbrShow(false);dbgGo(id,+j)}
  else if(a==='n'){DBR.n=+v;dbrSync()}else if(a==='at'){DBR.at=v;dbrSync()}
  else if(a==='kill')dbrKillAll(v==='1');else if(a==='proj')dbrClearProj();else if(a==='bhp')dbrBossHp(+v);else if(a==='phase')dbrNextPhase();
  else if(a==='stop')dbrSetStop(!DBR.stop);else if(a==='k'){DBR.k=+v;DBR.stop=false;banner('ВРЕМЯ МИРА ×'+DBR.k);dbrSync()}
  else if(a==='tp'){dbrShow(false);dbrTeleport()}else if(a==='full')dbrFull();else if(a==='style')dbrStyle(+v);
- else if(a==='room')dbrGoRoom();else if(a==='menu'){dbrShow(false);toMenu()}}
-function dbrGoRoom(){dbrShow(false);setMap('dbg');if(typeof __ugBegin==='function')__ugBegin('solo',null);else begin('solo',null)}
+ else if(a==='menu'){dbrShow(false);toMenu()}}
+// вход скрытый: Ctrl+` на экране аркады; в списке карт комнаты нет, mapId не меняется
+function dbrGoRoom(){if(!dbgOn())return;dbrShow(false);DBR.go=true;begin('solo',null)}
+// какую карту грузить в begin: комнату — по скрытому входу или при повторе после смерти (begin без режима)
+function dbrMap(m){const go=DBR.go;DBR.go=false;return !storyId&&dbgOn()&&(go||(!m&&curMap==='dbg'))}
+addEventListener('keydown',ev=>{if(ev.code!=='Backquote'||!ev.ctrlKey||ev.repeat||state!=='menu'||MM.view!=='page'||MM.page!=='play'||!dbgOn())return;ev.preventDefault();ev.stopImmediatePropagation();uiSnd('ok');mmWipe();menuMusic(false);dbrGoRoom()},true);
 function dbrShow(on){dbrUI();if(on&&!(dbgOn()&&state==='play'))on=false;DBR.open=on;if(on){dbrRender();fireHeld=altHeld=false;try{document.exitPointerLock&&document.exitPointerLock()}catch(e){}}
  DBR.ui.style.display=on?'block':'none';if(!on&&state==='play'&&!locked)lock()}
 addEventListener('keydown',ev=>{if(!dbgOn()||state!=='play'||ev.repeat)return;const c=ev.code;
@@ -7194,8 +7203,6 @@ function dbrFrame(dt){const on=dbgOn();
   DBR.hd.textContent=`${DBR.fps} FPS · ${DBR.ms.toFixed(1)} мс\ndraw calls ${DBR.calls} · tris ${(DBR.tris/1000).toFixed(1)}k\nгеом ${ri.memory.geometries} · текст ${ri.memory.textures}\nврагов ${enemies.filter(e=>!e.dead).length} · снар ${proj.length} · boxes ${boxes.length}\nxyz ${P.pos.x.toFixed(1)} ${P.pos.y.toFixed(1)} ${P.pos.z.toFixed(1)}`+
    (DBR.stop?'\n⏸ ВРЕМЯ СТОИТ':DBR.k!==1?'\nмир ×'+DBR.k:'')+(DBR.noclip?'\nНОУКЛИП':DBG.fly?'\nПОЛЁТ':'')+(DBG.god?' · БЕССМ.':'')}
  dbrCols()}
-setInterval(()=>{const b=document.getElementById('mapD');if(!b)return;const on=dbgOn();if(b.hidden===on)b.hidden=!on;if(!on&&mapId==='dbg'&&state==='menu')setMap('zavod')},500);
-dbrUI();{const b=document.getElementById('mapD');if(b)b.onclick=()=>setMap('dbg')}
 /*DBR-END*/
 if(/[?&]debug\b/.test(location.search))window.__ugEval=s=>eval(s);
 initNet();

@@ -1,8 +1,10 @@
 import os,sys;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'));from ugenv import *  # пути окружения
-# Дебаг-комната тестера (ник torch): кнопка карты в меню → комната → панель → каждый враг и босс по очереди,
+# Дебаг-комната (ник доступа — в переменной окружения UG_NICK): скрытый вход Ctrl+` → комната → панель → каждый враг и босс по очереди,
 # инструменты (стоп-время, ноуклип, телепорт, HP босса, снаряды, коллизии) → без ошибок консоли.
 #   python dev/tools/dbgroom.py -> dev/out/dbgroom/*.png
 from base import *
+import hashlib,re
+NICK=os.environ['UG_NICK']
 E=lambda pg,s:pg.evaluate("(s)=>__eval(s)",s)
 def F(pg,n=30):pg.evaluate("()=>new Promise(r=>{let n=0;const f=()=>{if(++n>%d)r();else requestAnimationFrame(f)};f()})"%n)
 OD=os.path.join(OUT,'dbgroom');os.makedirs(OD,exist_ok=True)
@@ -12,15 +14,30 @@ def ok(c,msg):
     if not c:fails.append(msg)
 with sync_playwright() as p:
     b,pg,errs=open_page(p,1280,720)
-    # меню: без ника torch кнопки нет
-    E(pg,"$('nick').value='vasya'");pg.wait_for_timeout(700)
-    ok(E(pg,"$('mapD').hidden"),'кнопка дебаг-комнаты скрыта для обычного ника')
-    E(pg,"$('nick').value='torch'");pg.wait_for_timeout(700)
-    ok(not E(pg,"$('mapD').hidden"),'кнопка дебаг-комнаты видна для torch')
-    E(pg,"$('mapD').click()");F(pg,5)
-    ok(E(pg,"mapId==='dbg'&&$('mapD').classList.contains('sel')"),'карта выбрана')
-    E(pg,"mmView('page','play')");pg.wait_for_timeout(600);pg.screenshot(path=os.path.join(OD,'0_menu.png'))
-    J(pg,"()=>__ug.begin('solo')");pg.wait_for_timeout(1500)
+    # меню: в списке карт комнаты нет ни для кого; вход — Ctrl+` на экране аркады, только с ником доступа
+    def setnick(n):pg.evaluate("n=>{const i=document.getElementById('nick');i.value=n;i.onchange()}",n)
+    cards=lambda:E(pg,"[...document.querySelectorAll('.maps2 .map')].map(b=>b.id).join()")
+    for n in ['vasya',NICK+'x','','😀']:
+        ok(not pg.evaluate("n=>__eval('dbgWho')(n)",n),'чужой ник (%d симв.): доступа нет'%len(n))
+    for t in ['abc','','я'*70,'a'*55,'a'*56,'a'*64]:
+        ok(pg.evaluate("t=>__eval('dbgSha')(t)",t)==hashlib.sha256(t.encode()).hexdigest(),'SHA-256 как в эталоне (%d симв.)'%len(t))
+    ok(pg.evaluate("n=>__eval('dbgWho')(n)",' '+NICK.upper()+' '),'регистр и пробелы ника не важны, как раньше')
+    setnick('vasya');E(pg,"mmView('page','play')");pg.wait_for_timeout(900)
+    ok(cards()=='mapZ,mapP','без ника: в списке две карты');pg.screenshot(path=os.path.join(OD,'0_menu_plain.png'))
+    ok(E(pg,"lvUnlocked(3)") is False and E(pg,"capRegenT()")==1.6,'без ника: уровни закрыты, крышки 1.6 с')
+    pg.keyboard.press('Control+Backquote');pg.wait_for_timeout(1500)
+    ok(E(pg,"state==='menu'&&curMap!=='dbg'"),'без ника вход не открывается')
+    E(pg,"dbrGoRoom()");pg.wait_for_timeout(500);ok(E(pg,"state==='menu'"),'без ника прямой вызов тоже не пускает')
+    setnick(NICK);pg.wait_for_timeout(900)
+    ok(cards()=='mapZ,mapP','с ником: в списке тоже две карты');pg.screenshot(path=os.path.join(OD,'0_menu.png'))
+    ok(E(pg,"lvUnlocked(3)") and E(pg,"capRegenT()")==.5,'с ником: все уровни, крышки .5 с')
+    ok(E(pg,"DBGUI.d.style.display")=='block','с ником: дебаг-меню на месте')
+    setnick('vasya');E(pg,"dbgBuild();dbrUI();dbrRender();mmMe()")
+    vis=J(pg,"()=>{const o=[document.title];for(const e of document.querySelectorAll('body *')){if(/SCRIPT|STYLE/.test(e.tagName))continue;o.push(e.title||'',e.placeholder||'',e.ariaLabel||'');for(const x of e.childNodes)if(x.nodeType===3)o.push(x.data)}return o.join('|').toLowerCase()}")
+    ok(not [w for w in [NICK.lower(),'тестер','админ'] if w in vis],'в надписях меню и обеих панелей нет ника и служебных слов')
+    raw=pg.request.get(URL).text().lower();ok(NICK.lower() not in re.sub(NICK.lower()+r'\(','',raw),'в исходнике страницы ника нет (вызовы одноимённой функции факелов не в счёт)')
+    setnick(NICK);E(pg,"mmView('page','play')");pg.wait_for_timeout(300)
+    pg.keyboard.press('Control+Backquote');pg.wait_for_timeout(2000)
     ok(E(pg,"curMap==='dbg'&&!story&&mode==='solo'"),'дебаг-комната загружена (соло, без сюжета)')
     E(pg,"window.__dt=1/30;gunScene.visible=true;DBG.god=true;P.pitch=-.05");F(pg,20)
     ok(E(pg,"enemies.length===0&&toSpawn.length===0"),'волн нет')
@@ -56,6 +73,9 @@ with sync_playwright() as p:
     ok(np>=6 and E(pg,"proj.filter(p=>p.owner==='enemy').length")==0,'снаряды очищены (%d)'%np)
     E(pg,"dbrKillAll(true)");F(pg,10)
     # боссы
+    for i in range(60):
+        if E(pg,"!!(DIR_T&&DIR_T!=='load')"):break
+        pg.wait_for_timeout(500)
     for t in bosses:
         E(pg,"P.pos.set(0,.05,10);P.yaw=0;P.pitch=0;dbrSpawn('%s')"%t)
         if t=='pep':
@@ -94,9 +114,13 @@ with sync_playwright() as p:
     ok(E(pg,"!!story&&story.lv.id==='l2'"),'арена Царицы: L2')
     E(pg,"dbrGoRoom()");pg.wait_for_timeout(2000)
     ok(E(pg,"curMap==='dbg'&&!story"),'назад в дебаг-комнату')
+    E(pg,"P.hp=0;state='dead';begin()");pg.wait_for_timeout(1200);ok(E(pg,"curMap==='dbg'&&state==='play'"),'«ещё раз» остаётся в комнате')
+    ok(E(pg,"mapId==='zavod'&&localStorage.getItem('ug-map')!=='dbg'"),'выбор карты аркады не тронут')
+    E(pg,"toMenu();begin('solo',null)");pg.wait_for_timeout(1500);ok(E(pg,"curMap==='zavod'&&wave===1"),'обычный старт аркады после комнаты — завод с волнами')
+    E(pg,"dbrGoRoom()");pg.wait_for_timeout(1500)
     # обычный ник не видит панель
     E(pg,"$('nick').value='vasya';nick='vasya'");F(pg,5);pg.keyboard.press('Backquote');F(pg,3)
-    ok(E(pg,"!DBR.open"),'без torch панель не открывается')
+    ok(E(pg,"!DBR.open"),'без ника панель не открывается')
     bad=[e for e in errs if 'ReadPixels' not in e and 'ERR_FAILED' not in e and 'CONNECTION_REFUSED' not in e and 'GPU stall' not in e]
     print('errors:',bad[:10])
     ok(not bad,'консоль без ошибок')

@@ -230,10 +230,19 @@ function B_vis(e){const B=e.g.userData.boss;if(B)B.kickT=.5}
 function dlFx(n){if(n[0]===1)dlStart(n[1],n[2],n[3],n[4],n[5]||1,n[6],n[7],false);else if(n[0]===2){const sp=[];for(let i=1;i+2<n.length;i+=3)sp.push([n[i],n[i+1],n[i+2]]);dlRain(sp,false)}}
 
 
-/* ================= Дебаг-меню тестера: ник «torch» ================= */
+/* ================= Дебаг-меню (доступ по хешу, см. dbgWho) ================= */
 const DBG=(()=>{let s={};try{s=JSON.parse(localStorage.getItem('ug-dbg')||'{}')}catch(e){}return Object.assign({god:false,ammo:false,dmg:1,speed:1,fly:false,skip:false,fps:false,gz:'auto'},s)})();
-const isTorch=()=>{const i=$('nick');return String(i&&i.value!==''?i.value:(typeof nick!=='undefined'?nick:'')).trim().toLowerCase()==='torch'};
-const dbgOn=()=>isTorch();
+/* Единственная проверка доступа: солёный SHA-256, 3000 кругов; открытого значения в коде нет. Функция всплывает — можно звать откуда угодно. */
+function dbgSha(t){const b=unescape(encodeURIComponent(t)),n=b.length,w=new Int32Array(((n+8>>6)+1)*16),m=new Int32Array(64);let T=dbgSha.T;
+ if(!T){T=dbgSha.T={k:[],h:[]};const fr=(x,e)=>{const r=Math.pow(x,e);return (r-Math.floor(r))*4294967296|0};for(let p=2;T.k.length<64;p++){let q=2;while(q*q<=p&&p%q)q++;if(q*q<=p)continue;if(T.h.length<8)T.h.push(fr(p,1/2));T.k.push(fr(p,1/3))}}
+ for(let i=0;i<n;i++)w[i>>2]|=b.charCodeAt(i)<<24-i%4*8;w[n>>2]|=128<<24-n%4*8;w[w.length-1]=n*8;const H=T.h.slice(),r=(x,c)=>x>>>c|x<<32-c;
+ for(let o=0;o<w.length;o+=16){let[A,B,C,D,E,F,G,I]=H;for(let i=0;i<64;i++){if(i<16)m[i]=w[o+i];else{const x=m[i-15],y=m[i-2];m[i]=m[i-16]+m[i-7]+(r(x,7)^r(x,18)^x>>>3)+(r(y,17)^r(y,19)^y>>>10)|0}
+  const t1=I+(r(E,6)^r(E,11)^r(E,25))+(E&F^~E&G)+T.k[i]+m[i]|0,t2=(r(A,2)^r(A,13)^r(A,22))+(A&B^A&C^B&C)|0;I=G;G=F;F=E;E=D+t1|0;D=C;C=B;B=A;A=t1+t2|0}
+  [A,B,C,D,E,F,G,I].forEach((v,i)=>H[i]=H[i]+v|0)}
+ return H.map(v=>(v>>>0).toString(16).padStart(8,'0')).join('')}
+function dbgWho(n){n=String(n||'').trim().toLowerCase();const c=dbgWho.c||(dbgWho.c=new Map());if(c.has(n))return c.get(n);let ok=false;
+ try{const s='9f3c71d0a84be256';let h=s+n;for(let i=0;i<3000;i++)h=dbgSha(s+h);ok=h==='f9bcc06679537f5b08e7a01c6460d262eba251a3db1115355e0c418e4effd86b'}catch(e){}if(c.size>200)c.clear();c.set(n,ok);return ok}
+const dbgOn=()=>{const i=$('nick');return dbgWho(i&&i.value!==''?i.value:(typeof nick!=='undefined'?nick:''))};
 function dbgSave(){try{localStorage.setItem('ug-dbg',JSON.stringify(DBG))}catch(e){}}
 const DBGUI=(()=>{const st=document.createElement('style');st.textContent=`
 #dbgP{position:fixed;left:14px;bottom:14px;z-index:60;width:300px;max-height:calc(100vh - 28px);overflow:auto;background:rgba(10,14,24,.92);border:1px solid #ffcf1a;color:#eef;font:12px/1.35 Rubik,Arial,sans-serif;padding:10px 12px;box-shadow:0 6px 30px rgba(0,0,0,.5);display:none}
@@ -244,7 +253,7 @@ const DBGUI=(()=>{const st=document.createElement('style');st.textContent=`
  const d=document.createElement('div');d.id='dbgP';document.body.appendChild(d);const f=document.createElement('div');f.id='dbgFps';document.body.appendChild(f);return{d,f}})();
 function dbgBuild(){const d=DBGUI.d,ck=(k,l)=>`<label><input type="checkbox" data-k="${k}" ${DBG[k]?'checked':''}>${l}</label>`,sel=(k,l,o)=>`<label>${l} <select data-k="${k}">${o.map(([v,t])=>`<option value="${v}" ${String(DBG[k])===String(v)?'selected':''}>${t}</option>`).join('')}</select></label>`;
  const lv=LEVELS.map((L,i)=>`<div class="row"><b style="width:28px">${i+1}</b>${L.rooms.map((R,j)=>`<button data-go="${L.id}:${j}" title="${R.name}">${j+1}·${R.name.slice(0,9)}</button>`).join('')}</div>`).join('');
- d.innerHTML=`<h4>ДЕБАГ · TORCH</h4><small>видно только с ником torch</small>
+ d.innerHTML=`<h4>ДЕБАГ</h4>
  <h5>Игрок</h5>${ck('god','Бессмертие')}${ck('ammo','Бесконечные патроны, газ и крышки')}${ck('fly','Полёт (Space — вверх, C — вниз)')}
  ${sel('dmg','Урон по врагам',[[1,'×1'],[3,'×3'],[10,'×10'],[100,'×100']])}${sel('speed','Скорость игры',[[.25,'×0.25'],[.5,'×0.5'],[1,'×1'],[2,'×2']])}
  <h5>Сюжет</h5>${ck('skip','Пропускать катсцены')}${sel('gz','4-е оружие',[['auto','по уровню'],[0,'нет'],[1,'Безгазява'],[2,'Газява']])}

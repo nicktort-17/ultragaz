@@ -5,7 +5,7 @@ P=INDEX
 s=open(P,encoding='utf-8').read()
 JS=r'''/*CAPDIAL*/
 const CD={mesh:null,cv:null,g:null,tex:null,key:'',flash:0,fi:-1,prev:4};
-function capRegenT(){return nick.trim().toLowerCase()==='torch'?.5:1.6}
+function capRegenT(){return dbgWho(nick)?.5:1.6}
 function capDialSetup(){const u=guns[0]&&guns[0].userData;if(!u||!u.glb||CD.mesh)return;let back=null;u.model.traverse(o=>{if(!back&&/^Задняя[ _]крышка$/.test(o.name))back=o});if(!back)return;
  const cv=document.createElement('canvas');cv.width=cv.height=256;CD.cv=cv;CD.g=cv.getContext('2d');CD.tex=new THREE.CanvasTexture(cv);CD.tex.anisotropy=8;if('colorSpace' in CD.tex)CD.tex.colorSpace=THREE.SRGBColorSpace;else CD.tex.encoding=THREE.sRGBEncoding;
  const mat=new THREE.MeshStandardMaterial({map:CD.tex,emissiveMap:CD.tex,emissive:0xffffff,emissiveIntensity:.32,roughness:.38,metalness:.05,envMap:ENV,envMapIntensity:.6,polygonOffset:true,polygonOffsetFactor:-2});
