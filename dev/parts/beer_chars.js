@@ -152,7 +152,8 @@ function buildGirlP(o){const S=o.scale||1,root=new THREE.Group(),J={},mats=[];co
  const G={g:root,J,mats,kind:o.kind,pose:'stand',ex:null,blinkT:2+Math.random()*3,bubble:null,bubT:0,t:Math.random()*9};setFace(G,o.kind==='alt'?'smirk':'scared');return G}
 /* ---------- модели девушек из Blender (girls.py): гладкое тело на скелете, одежда, волосы прядями ---------- */
 let GIRL_T={};
-let TANK_T=null;function loadTankModel(){if(TANK_T||!THREE.GLTFLoader)return;TANK_T='load';ugModel('models/money_tank.json',gl=>{gl.scene.updateMatrixWorld(true);TANK_T=gl.scene},undefined,()=>{TANK_T=null})}
+const NEW_TANK=false;  // танк из Tripo ещё не готов к релизу: true — включить (модель грузится, buildTank берёт buildTankX)
+let TANK_T=null;function loadTankModel(){if(!NEW_TANK||TANK_T||!THREE.GLTFLoader)return;TANK_T='load';ugModel('models/money_tank.json',gl=>{gl.scene.updateMatrixWorld(true);TANK_T=gl.scene},undefined,()=>{TANK_T=null})}
 function loadGirls(){if(!THREE.GLTFLoader)return;loadTankModel();for(const k of['alt','beach']){if(GIRL_T[k])continue;GIRL_T[k]='load';
  ugModel(k==='alt'?'models/altushka.json':'models/girl_'+k+'.json',gl=>{gl.scene.updateMatrixWorld(true);GIRL_T[k]=gl.scene},undefined,()=>{GIRL_T[k]=null})}
  if(!GIRL_T.uzi){GIRL_T.uzi='load';ugModel('models/alt_uzi.json',gl=>{GIRL_T.uzi=gl.scene},undefined,()=>{GIRL_T.uzi=null})}}
