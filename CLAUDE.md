@@ -23,6 +23,13 @@
   - `dirshot.py` (состояния Директора и резервуар крупно), `dirfight.py` (живой бой с Директором), `dirdeath.py` (взрыв «Ликвидация»), `dirfinale.py [noparry]` (финал: голова-пробка, парирование, крушение в карусель, обломки не в стенах);
   - регрессии: `l4flow.py`, `flowexit.py`, `pepsim.py`, `pep9.py`, `coop3.py`, `bluechk.py`, `smshot.py`, `cdshot.py`, `fountchk.py`, `audit.py` и др.
 
+## Граф кода (graphify)
+Для вопросов «кто вызывает функцию», «что затронет правка», «как связаны A и B» по коду игры — сначала граф, потом чтение нужных строк:
+1. `python dev/tools/graph.py` — собрать/обновить (~25 с; после любой правки `index.html`, а также если `graphify-out/` ещё нет).
+2. `graphify explain "ugModel()"`, `graphify path "a()" "b()"`, `graphify query "<вопрос>"` — из корня репозитория. Номера строк `index_html.js:L…` = строки `index.html`.
+- Граф видит только скрипт из `index.html`. Связи через глобальные переменные в нём отсутствуют; повторные вызовы одной функцией записаны один раз — для полного списка мест использовать поиск по тексту.
+- Не запускать `/graphify .` и `graphify extract .` по всему репозиторию: затрут этот граф графом без кода игры. `graphify-out/` в .gitignore. Если команды `graphify` нет — работать поиском, ничего не ставить.
+
 ## Пути и тестовое окружение
 Все пути — в `dev/ugenv.py` (скрипты подключают его первой строкой; переопределяются переменными `UG_INDEX`, `UG_OUT`, `UG_CHROME`, `UG_PORT`, `UG_THREE`…):
 `INDEX` = `index.html` в корне, `PARTS`/`TOOLS` = `dev/parts`/`dev/tools`, `MODELS` = `models/`, `SRV` = `dev/.srv` (тестовая копия), `OUT` = `dev/out` (скриншоты, листы `pt/`, `tour/`; в .gitignore), `CHROME` — установленный Chrome, `BLENDER` — blender.exe (сейчас Steam-версия 5.3 на D:), `TMP` — системный temp (вывод Blender-скриптов).

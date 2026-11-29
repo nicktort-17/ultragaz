@@ -3,3 +3,4 @@ dev/.srv/
 dev/tools/node_modules/
 __pycache__/
 *.pyc
+graphify-out/
