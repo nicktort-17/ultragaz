@@ -12,6 +12,7 @@ argv = sys.argv[sys.argv.index('--') + 1:]
 HULL, TUR, CAN, OUT = argv[:4]
 def opt(n, d=None): return argv[argv.index(n) + 1] if n in argv else d
 GIRL, RDIR = opt('--girl'), opt('--render')
+V2 = '--v2' in argv   # дизайн 2: башня садится прямо на погон корпуса, кег низкий — без опоры и сжатия кега
 LEN = 5.4          # длина корпуса, м (как у прежнего танка)
 GUN_LEN = 2.5      # длина ствола, м
 
@@ -70,20 +71,29 @@ def top_at(x, y):
 bpy.context.view_layer.update()
 deck = float(np.median([top_at(sx * .95, y) for sx in (-1, 1) for y in np.linspace(-1.6, 0.0, 17)]))
 # кег: всё, что заметно выше палубы в корме
-high = c[c[:, 2] > deck + .55]; keg_front = float(high[:, 1].min()); keg_c = (high.min(0) + high.max(0)) / 2
+high = c[c[:, 2] > deck + (.1 if V2 else .55)]; keg_front = float(high[:, 1].min()); keg_c = (high.min(0) + high.max(0)) / 2
 # погон: центральная площадка выше палубы перед кегом
 m = (np.abs(c[:, 0]) < 1.0) & (c[:, 2] > deck + .06) & (c[:, 2] < deck + .45) & (c[:, 1] < keg_front - .08) & (c[:, 1] > -2.0)
 ring = c[m]
 ring_y = float((ring[:, 1].min() + ring[:, 1].max()) / 2) if len(ring) else -0.5
 ring_top = float(np.percentile(ring[:, 2], 97)) if len(ring) else deck
 
+if V2:                                  # погон — самая высокая площадка по центру перед кегом
+    c = verts(hull)
+    mid = c[(np.abs(c[:, 0]) < 1.4) & (c[:, 1] < .5) & (c[:, 1] > -2.2)]
+    ring_top = float(np.percentile(mid[:, 2], 99.5)); ring = mid[mid[:, 2] > ring_top - .07]
+    ring_y = float((ring[:, 1].min() + ring[:, 1].max()) / 2); ring_d = float(ring[:, 0].max() - ring[:, 0].min())
+    back = ring_y + ring_d / 2
+    keg = c[(np.abs(c[:, 0]) < .9) & (c[:, 1] > back + .03) & (c[:, 2] > ring_top - .45)]
+    keg_front = float(keg[:, 1].min()); keg_c = (keg.min(0) + keg.max(0)) / 2; H = float(keg[:, 2].max())
+
 # --- чтобы ствол при повороте назад проходил НАД кегом: блок кега чуть ниже (сжатие по высоте от палубы,
 # без разрывов — на уровне палубы смещение нулевое), а башня — на невысокой опоре RAISE
-KEG_K, RAISE = .8, .36
+KEG_K, RAISE = (1.0, 0.0) if V2 else (.8, .36)
 c = verts(hull); sel = (c[:, 2] > deck + .02) & (c[:, 1] > keg_front - .08)
 c[sel, 2] = deck + (c[sel, 2] - deck) * KEG_K
 hull.data.vertices.foreach_set('co', c.ravel()); hull.data.update()
-H = float(c[:, 2].max()); keg_c = np.array([keg_c[0], keg_c[1], deck + (keg_c[2] - deck) * KEG_K])
+if not V2: H = float(c[:, 2].max()); keg_c = np.array([keg_c[0], keg_c[1], deck + (keg_c[2] - deck) * KEG_K])
 bpy.context.view_layer.update()
 
 # --- башня: основание в z=0, центр погона в начале координат
@@ -104,6 +114,8 @@ for s in np.arange(S_MAX, S_MIN - 1e-6, -.05):
     if shift <= SHIFT_MAX: best = (float(s), float(shift), R); break
 if best is None: best = (S_MIN, SHIFT_MAX, R)
 S, shift, R = best
+if V2:
+    S, shift = 2.5, 0.0; R = float(np.sqrt(t[:, 0] ** 2 + t[:, 1] ** 2).max()) * S; RAISE = float(opt('--lift', 0))
 tur.data.transform(Matrix.Scale(S, 4))
 pivot = Vector((0, ring_y - shift, ring_top - .02 + RAISE))
 # опора башни: восьмигранник из тёмного металла (закрытый), стоит на погоне корпуса
@@ -123,6 +135,12 @@ me = bpy.data.meshes.new('TankPedestal'); bm.to_mesh(me); bm.free()
 me.materials.append(flat_mat('TankMetal', (.055, .045, .050), .6, .45))
 me.materials.append(flat_mat('TankBand', (.34, .008, .018), .1, .6))
 ped = bpy.data.objects.new('TankPedestal', me); bpy.context.scene.collection.objects.link(ped)
+if V2:                                   # вместо опоры — низкое тёмное кольцо под башней, только если она приподнята (--lift)
+    bpy.data.objects.remove(ped); ped = None
+    if RAISE > 0:
+        bm = bmesh.new(); prism(bm, .90, .90, -RAISE - .06, .06); me = bpy.data.meshes.new('TankPedestal'); bm.to_mesh(me); bm.free()
+        me.materials.append(flat_mat('TankMetalV2', (.018, .012, .014), .5, .5))
+        ped = bpy.data.objects.new('TankPedestal', me); bpy.context.scene.collection.objects.link(ped)
 t = verts(tur)
 # крепление ствола: передняя площадка по центру
 front = t[(np.abs(t[:, 0]) < .12 * S) & (t[:, 2] > .22 * S) & (t[:, 2] < .46 * S)]
@@ -134,6 +152,14 @@ def tip(xmin, xmax, zmin):
     y = q[:, 1].min(); r = q[q[:, 1] < y + .05]; return Vector((float(r[:, 0].mean()), float(y), float(r[:, 2].mean())))
 mg = tip(.18 * S, .6 * S, .52 * S); laser = tip(-.6 * S, -.12 * S, .56 * S)
 rim_z = .60 * S; hatch = Vector((0, .10 * S, rim_z))
+
+if V2:                                   # маска пушки по центру, гнездо на высоте 0.15 модели
+    q = t[(np.abs(t[:, 0]) < .09 * S) & (t[:, 2] > .09 * S) & (t[:, 2] < .21 * S)]
+    mount = Vector((0, float(q[:, 1].min()) + .08, .15 * S))
+    mg = tip(.18 * S, .6 * S, .42 * S)
+    q = t[(np.abs(t[:, 0]) < .06 * S) & (t[:, 2] > .23 * S) & (t[:, 2] < .31 * S)]
+    laser = Vector((0, float(q[:, 1].min()), .27 * S))
+    rim_z = .41 * S; hatch = Vector((0, 0, rim_z))
 
 # --- ствол: вдоль -Y, начало координат у крепления
 can = load(CAN, 'TankGun')
@@ -156,18 +182,37 @@ textures(hull, 4096, 2048); textures(tur, 2048, 1024); textures(can, 2048, 1024)
 col = bpy.context.scene.collection
 def empty(name, parent, loc):
     e = bpy.data.objects.new(name, None); col.objects.link(e); e.parent = parent; e.location = loc; return e
-ped.parent = hull; ped.location = pivot
+if ped: ped.parent = hull; ped.location = pivot
 tur.parent = hull; tur.location = pivot
 can.parent = tur; can.location = mount
 empty('KegPoint', hull, Vector((0, float(keg_c[1]), float(keg_c[2]))))
 empty('TankMuzzle', can, Vector((0, -GUN_LEN - .05, 0)))
 empty('TankMG', tur, mg); empty('TankLaser', tur, laser)
-seat = empty('TankSeat', tur, hatch + Vector((0, 0, -1.22)))
+seat = empty('TankSeat', tur, hatch + Vector((0, 0, -1.5 if V2 else -1.22)))   # v2: по пояс в люке
 bpy.context.view_layer.update()
 
 # проверка: башня не заходит в кег ни при каком повороте
 clear = (keg_front - pivot.y) - R
 gun_bottom = pivot.z + mount.z - float(np.abs(verts(can)[:, 2]).max()); gun_clear = gun_bottom - H
+if V2:   # честная проверка: пересечения ствола и башни с корпусом при полном обороте
+    from mathutils.bvhtree import BVHTree
+    def tree(o):
+        M = o.matrix_world; return BVHTree.FromPolygons([M @ v.co for v in o.data.vertices], [list(p.vertices) for p in o.data.polygons])
+    th_ = tree(hull); hits = {}; tur.rotation_mode = 'XYZ'
+    for yaw in range(0, 360, 10):
+        tur.rotation_euler = (0, 0, math.radians(yaw)); bpy.context.view_layer.update()
+        a, b = len(tree(can).overlap(th_)), len(tree(tur).overlap(th_))
+        if a or b: hits[yaw] = [a, b]
+    M = can.matrix_world; tur.rotation_euler = (0, 0, math.pi); bpy.context.view_layer.update()
+    gap = []
+    for v in can.data.vertices:
+        w = can.matrix_world @ v.co
+        ok, loc, *_ = hull.ray_cast(Vector((w.x, w.y, w.z + .001)), Vector((0, 0, -1)))
+        if ok: gap.append(w.z - loc.z)
+    tur.rotation_euler = (0, 0, 0); bpy.context.view_layer.update()
+    print('V2', json.dumps(dict(ring_top=round(ring_top, 3), ring_y=round(ring_y, 3), ring_d=round(ring_d, 3), keg_front=round(keg_front, 3), keg_top=round(H, 3),
+                                gun_gap_back=round(min(gap), 3) if gap else None, overlaps_yaw_gun_turret=hits)))
+
 bpy.ops.object.select_all(action='SELECT')
 bpy.ops.export_scene.gltf(filepath=OUT, export_format='GLB', export_image_format='JPEG', export_jpeg_quality=90, export_apply=False)
 info = dict(hull_size=[round(float(v), 2) for v in (c.max(0) - c.min(0))], deck=round(deck, 3), ring_y=round(ring_y, 3), ring_top=round(ring_top, 3),
