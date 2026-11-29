@@ -13,7 +13,7 @@
 - `dev/parts/` — исходники крупных подсистем и патч-скрипты, которыми они вклеиваются в `index.html`:
   - `story.js` — двери/шлюзы, ход уровней; `island.js`, `isle_terrain.js`, `isle_veg.js`, `isle_props.js` — остров L4; `pep.js` — босс Пепсштейн; `beer_*.js` — L3 и т.д.
   - `patch_isle.py`, `patch_story.py`, `patch_pep.py`, … — вырезают регион-маркер в `index.html` и вставляют свежий код из соответствующих `.js`. Они идемпотентны.
-  - `debug_room.js` + `patch_debug.py` — дебаг-комната аркады и панель тестера (ник `torch`; ` / F7 — панель, F8 — стоп-время, F9 — телепорт). Тест — `dev/tools/dbgroom.py`.
+  - `debug_room.js` + `patch_debug.py` — дебаг-комната аркады и панель отладки (` / F7 — панель, F8 — стоп-время, F9 — телепорт). Тест — `dev/tools/dbgroom.py`.
   - `director.js` + `patch_director.py` — модель Генерального директора из Tripo (визор-лицо, двигатели, нимб, анимации, бурлящий резервуар по HP); модель готовит `blender/director_prep.py`.
   - `patch_style.py` (метр стиля «бутылка»), `patch_capdial.py` (циферблат крышечек на Шипучке), `patch_blue.py` (синие враги острова) — правят `index.html` напрямую.
   - `NOTES.md` — журнал изменений и устройство систем. Читать перед крупной правкой.
