@@ -219,6 +219,11 @@ def atlas(name, mats, decals):
     print(name, len(mats), 'материалов', os.path.getsize(os.path.join(OUT, name + '_c.png')) // 1024, 'КБ')
 
 
+def gauge0(d, w, h, r, im):
+    """шкала без стрелки: стрелка — отдельный узел"""
+    gauge(d, w, h, r, im); d.ellipse((w * .22, h * .22, w * .78, h * .78), fill=(232, 226, 208, 255)); d.line((w / 2, h / 2, w * .82, h * .56), fill=(232, 226, 208, 255), width=14)
+
+
 def worn_text(lines, fill, f='impact.ttf', gap=.92, chips=40):
     def go(d, w, h, r, im):
         n = len(lines); s = int(h / n * gap)
@@ -346,4 +351,4 @@ atlas('collector', dict(body=(metal, '#4c4e62', '#8e92ac', '#26273a', '#33304a',
 _sc3 = lambda d, w, h, r, im: (d.text((w / 2, h * .46), '3', font=font('impact.ttf', int(h * .8)), fill=(90, 255, 224, 255), anchor='mm'), d.arc((6, 6, w - 7, h - 7), 120, 420, fill=(90, 255, 224, 255), width=7))
 atlas('guns', dict(red=(metal, '#c4141f', '#ff6a5c', '#7a0a12', '#a8a8a8', .25, .3, .35), white=(rubber, '#f0ece2', '#ffffff', '#bdb6a8', '#cfc8ba', 0, .35, .25), alu=(metal, '#b4b9be', '#eef2f5', '#6a7076', '#8a9096', .75, .28, .45), dark=(metal, '#24262b', '#5a5f68', '#101216', '#191b1f', .4, .5, .3),
     cola=(syrup, '#4a1408', '#a84a1a', '#1e0602', '#2c0a04', 0, .15, 1), glass=(syrup, '#c8dcd4', '#ffffff', '#88a89c', '#a8c4b8', 0, .08, .3), wood=(wood, '#a8703c', '#dca868', '#6a3c18', '#7a4a20', 0, .6, .4), rub=(rubber, '#1d1c20', '#48464e', '#0c0b0e', '#141317', 0, .65, .3), mint=(rubber, '#4fd0b8', '#b0fff0', '#1f8a78', '#2aa08c', 0, .35, .25), mintw=(paint, '#eefaf4', '#ffffff', '#b8d8cc', '#c8e4d8', 0, .5, .2), foam=(paint, '#ffe8c8', '#fffaf0', '#d8a870', '#e0b888', 0, .5, .2), brass=GOLD),
-      dict(tag2=(420, 120, worn_text(['ШЕЙКЕР'], '#f4ece0', chips=10)), tag3=(520, 120, worn_text(['МЯТНАЯ БАТАРЕЯ'], '#f4ece0', chips=10)), tag4=(440, 100, worn_text(['НЕ ВСТРЯХИВАТЬ'], '#f4ece0', chips=10)), n02=(220, 110, worn_text(['№2'], '#f4ece0', chips=6)), n03=(220, 110, worn_text(['№3'], '#f4ece0', chips=6)), n04=(220, 110, worn_text(['№4'], '#f4ece0', chips=6)), gauge=(260, 260, gauge), sc3=(200, 200, _sc3)))
+      dict(tag2=(420, 120, worn_text(['ШЕЙКЕР'], '#f4ece0', chips=10)), tag3=(520, 120, worn_text(['МЯТНАЯ БАТАРЕЯ'], '#f4ece0', chips=10)), tag4=(440, 100, worn_text(['НЕ ВСТРЯХИВАТЬ'], '#f4ece0', chips=10)), n02=(220, 110, worn_text(['№2'], '#f4ece0', chips=6)), n03=(220, 110, worn_text(['№3'], '#f4ece0', chips=6)), n04=(220, 110, worn_text(['№4'], '#f4ece0', chips=6)), gauge0=(260, 260, gauge0), sc3=(200, 200, _sc3)))

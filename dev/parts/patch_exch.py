@@ -33,7 +33,7 @@ rep("const t=raySphere(o,dir,v.pos,.9);if(t!==null&&t<wallD)valveHit(v)","const 
 rep("  if(e.type==='can'&&!e.remote&&!e.dead&&L<3.2","  if(EX_T[e.type]&&exPunch(e,L)){did=true;continue}\n  if(e.type==='can'&&!e.remote&&!e.dead&&L<3.2")
 rep("addStyle(e.type==='pep'?pepWeakLbl(e):e.type==='alt'","addStyle(EX_T[e.type]?'В ЯДРО':e.type==='pep'?pepWeakLbl(e):e.type==='alt'")
 # столбы: удар в пол и парирование
-rep("function slamLand(){ring(P.pos","function slamLand(){exSlam();ring(P.pos")
+rep("function slamLand(){ring(P.pos","function slamLand(){exSlam();")
 rep("function parryOk(){pflashV=.7;","function parryOk(){exParry();pflashV=.7;")
 rep("ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4)}","ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4);if(L5&&isHost)exSlamAt(n[0],n[1],n[2],false)}\n else if(k==='E'){if(L5&&isHost){if(n[0]===1)exPump(n[1],n[2],n[3],false);else if(n[0]===2&&L5.gongs[n[1]])exGong(L5.gongs[n[1]]);else if(n[0]===3)exFinDo()}if(L5&&n[0]===4)exGlassDo(n[1])}")
 # кадр, баннеры, карточка уровня

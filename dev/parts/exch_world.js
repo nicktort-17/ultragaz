@@ -43,9 +43,9 @@ function exScreenTex(k){if(EX_SC[k])return EX_SC[k];let sd=31+k*97;const R=()=>(
   g.font='900 20px "Russo One",Arial';g.fillStyle=up?'#2bff84':'#ff2a3a';g.fillText(['ПЕП +12%','ГАЗ −38%','СИР +4%','ПИВ −66%','АНГ +400%','КОЛ −99%'][k%6],10,24)},1,1,true)}
 /* бегущая строка */
 const EX_LED={};
-function exLedTex(txt){if(EX_LED[txt])return EX_LED[txt];const c=document.createElement('canvas');c.width=2048;c.height=64;const g=c.getContext('2d');g.fillStyle='#050507';g.fillRect(0,0,2048,64);g.font='900 44px "Russo One",Arial';g.textBaseline='middle';let x=12;while(x<2048){for(const p of txt.split('|')){g.fillStyle=/−|▼|ПРОДА|КРАХ/.test(p)?'#ff3a48':/\+|▲|ПОКУП/.test(p)?'#2bff84':'#ffb52a';g.fillText(p,x,34);x+=g.measureText(p).width+38;if(x>2048)break}}
- g.fillStyle='rgba(0,0,0,.5)';for(let i=0;i<2048;i+=4)g.fillRect(i,0,1,64);for(let i=0;i<64;i+=4)g.fillRect(0,i,2048,1);
- const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.magFilter=THREE.NearestFilter;t.anisotropy=MAXA;return EX_LED[txt]=t}
+function exLedTex(txt){if(EX_LED[txt])return EX_LED[txt];const c=document.createElement('canvas');c.width=2048;c.height=64;const g=c.getContext('2d');g.fillStyle='#050507';g.fillRect(0,0,2048,64);g.noFit=true;g.font='46px "Russo One",Arial';g.textBaseline='middle';let x=12;while(x<2048){for(const p of txt.split('|')){g.fillStyle=/−|▼|ПРОДА|КРАХ/.test(p)?'#e0424c':/\+|▲|ПОКУП/.test(p)?'#2ad878':'#dca032';g.fillText(p,x,34);x+=g.measureText(p).width+64;if(x>2048)break}}
+ 
+ const t=new THREE.CanvasTexture(c);t.wrapS=THREE.RepeatWrapping;t.anisotropy=MAXA;return EX_LED[txt]=t}
 function exLed(x,y,z,ry,w,h,txt,sp=.03){const t=exLedTex(txt).clone();t.needsUpdate=true;t.repeat.set(w/(h*32),1);const m=deco(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t}),x,y,z);m.rotation.y=ry;m.userData.dyn=1;m.castShadow=false;
  const f=deco(new THREE.BoxGeometry(w+.3,h+.3,.12),exMats().black,x-Math.sin(ry)*.08,y,z-Math.cos(ry)*.08);f.rotation.y=ry;f.userData.dyn=1;mapAnims.push(dt=>{t.offset.x=(t.offset.x+dt*sp)%1});return m}
 function exScreen(x,y,z,ry,w,h,k){const m=deco(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:exScreenTex(k)}),x,y,z);m.rotation.y=ry;m.userData.noCast=true;return m}
@@ -206,8 +206,8 @@ function buildL5(){const m=exMats();storyMats();dressMats();L5={t:0,auras:[],col
   // балкон входа (обзор зала) и ложи по бокам на высоте верхней свечи
   exSlab(-8,8,29,Z1,F+3.6,.7);exTrim(-8,8,29,33.8,F+3.6);for(const s of[-1,1]){addBoxW(s*7.6,F,29.4,.8,2.9,.8,m.gold,2);exSlab(s>0?16:-X,s>0?X:-16,2,18,F+3.6,.7);exTrim(s>0?16:-X,s>0?X:-16,2,18,F+3.6);addBoxW(s*16.4,F,2.6,.8,2.9,.8,m.gold,2);addBoxW(s*16.4,F,17.4,.8,2.9,.8,m.gold,2);
    for(const z of[-8,10,26])exPilaster(s*21.2,z,F,20,1.5,-s*Math.PI/2);exScreen(s*21.92,F+12,1,-s*Math.PI/2,12,7.5,s>0?0:3);exScreen(s*21.92,F+12,18,-s*Math.PI/2,12,7.5,s>0?5:2);exLed(s*21.9,F+17.4,9.5,-s*Math.PI/2,30,1.1,'ГАЗ −38%|ПЕП −100%|СИРОП +4%|АНГИДРИД +400%|КОЛА −99%|ПИВО −66%|ПОКУПАЙ НА ПАДЕНИИ',.02*s)}
-  exDesk(-16,27,Math.PI/2,0);exDesk(16,27,-Math.PI/2,2);exDesk(-8,-8,0,4);exDesk(8,-8,0,1);exDesk(-17.5,-8,Math.PI/2,3);exDesk(17.5,-8,-Math.PI/2,5);
-  exLed(0,F+8.3,Z0+.1,0,22,1.2,'▼ КРАХ РЫНКА|ВСЕ ПРОДАЮТ|ПОКУПАЙ НА ПАДЕНИИ|▼ МАРЖИН-КОЛЛ',.035);exAddGong(0,F+12.6,Z0+.9,0,0);for(const s of[-1,1])exScreen(s*10.5,F+12.6,Z0+.1,0,11,6.6,s>0?1:4);
+  exDesk(-16,27,Math.PI/2,0);exDesk(16,27,-Math.PI/2,2);exDesk(-19,-6,Math.PI/2,3);exDesk(19,-6,-Math.PI/2,5);
+  exLed(0,F+8.3,Z0+.1,0,22,1.2,'▼ КРАХ РЫНКА|ВСЕ ПРОДАЮТ|ПОКУПАЙ НА ПАДЕНИИ|▼ МАРЖИН-КОЛЛ',.035);for(const s of[-1,1]){const gx=s*11,gz=Z0+1.6;exAddGong(gx,F+2.6,gz,0,0);addBoxW(gx,F,gz,5.4,.35,2,m.gold,2);wsign('ГОНГ: СТРЕЛЯЙ',gx,F+6.1,gz,0,5.6,1.1,'#ffcf6a','#120d06');plight(gx,F+4,gz+3,0xffb52a,1.2,16);const bm=deco(new THREE.CylinderGeometry(1.5,1.9,15,18,1,true),new THREE.MeshBasicMaterial({color:EX_A,transparent:true,opacity:.1,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide}),gx,F+8,gz);bm.userData.dyn=1;const ar=deco(new THREE.ConeGeometry(.5,.9,4).rotateX(Math.PI),m.neonA,gx,F+7.6,gz);ar.userData.dyn=1;mapAnims.push(()=>{const on=L5&&L5.gongT<=0;ar.position.y=F+7.6+Math.sin(lvT*4)*.3;ar.rotation.y=lvT*2;ar.visible=on;bm.material.opacity=on?.09+.05*Math.sin(lvT*4):.02})}for(const s of[-1,1])exScreen(s*10.5,F+12.6,Z0+.1,0,11,6.6,s>0?1:4);
   exDoor(0,F,Z0-.5,6,5,false,'АКВАРИУМ');                                       // 1
   // люстра — перевёрнутый график
   {const b=[],g2=[];for(let i=0;i<9;i++)for(let j=0;j<9;j++){const d=Math.hypot(i-4,j-4);if(d>4.3)continue;const h=7.2-d*1.35+((i*7+j*5)%3)*.6;(((i+j)%2)?b:g2).push([(i-4)*.9,-h/2,(j-4)*.9,.34,h,.34])}const c=new THREE.Group();c.position.set(0,H-.4,10);c.add(new THREE.Mesh(exBoxes(b),m.neonA),new THREE.Mesh(exBoxes(g2),m.gold));c.add(new THREE.Mesh(exBoxes([[0,.1,0,9,.4,9]]),m.black));mapGroup.add(c);c.userData.dynamic=1;mapAnims.push(dt=>{c.rotation.y=Math.sin(lvT*.12)*.15})}
@@ -311,7 +311,7 @@ function updL5(dt){const S=story;if(!L5||!S)return;L5.t+=dt;L5.gongT-=dt;exColsU
   else if(!ENEMY[e.type].boss)exHop(e,dt)}
  // рынок
  if(S.phase==='fight'&&exHost()){L5.mkT-=dt;if(S.room===1&&S.wi>=1&&L5.mkT<=0){L5.mkT=12;const L=S.wi===1?['chess','flat']:['rise','wave','fall'];exMarket(1,L[L5.mkN++%L.length]);if(S.wi>=2&&L5.mkN%3===0)setTimeout(()=>{if(L5&&story&&story.room===1)exCrash(1,2)},2200)}}
- if(S.room===0&&S.phase==='fight'){exHint('kill','УБИЙСТВО НА СТОЛБЕ — СТОЛБ ПРОСЕДАЕТ');exHint('gong','ВЫСТРЕЛИ В ГОНГ НАД ДВЕРЬЮ — ГРАФИК ПЕРЕВЕРНЁТСЯ')}
+ if(S.room===0&&S.phase==='fight'){exHint('kill','УБИЙСТВО НА СТОЛБЕ — СТОЛБ ПРОСЕДАЕТ');exHint('gong','ВЫСТРЕЛИ В ГОНГ У ДВЕРИ — ГРАФИК ПЕРЕВЕРНЁТСЯ')}
  if(S.room===2&&S.phase==='fight'){exHint('bg1','ГОНГ НА СТЕНЕ: СТОЛБЫ ВЗЛЕТАЮТ И ПОДБРАСЫВАЮТ ЗВЕРЕЙ');if(L5.gongN>0)exHint('bg2','ПОДНЯТЫЙ СТОЛБ — СТЕНА: ЗАМАНИ НА НЕЁ ТАРАН')}
  // облигации
  for(const b of L5.bonds)if(!b.got&&P.alive&&b.p.distanceTo(new V3(P.pos.x,P.pos.y+1,P.pos.z))<1.7){b.got=true;b.g.visible=false;addStyle('ОБЛИГАЦИЯ',150);bankAdd(500);sfx('frag');puff(b.p,40,EX_G,8,.8,2);const n=L5.bonds.filter(q=>q.got).length;banner('ОБЛИГАЦИЯ '+n+' / '+L5.bonds.length+' · +500 ★')}

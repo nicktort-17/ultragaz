@@ -443,7 +443,7 @@ function updSoda(dt){if(!SODA.mesh&&!SODA.d.length)return;sodaInit();const D=SOD
  SODA.mesh.geometry.setDrawRange(0,n*6);pos.needsUpdate=true;uv.needsUpdate=true;aa.needsUpdate=true;SODA.mesh.material.uniforms.uT.value=T;
  if(D.length>40&&D[0].dead)SODA.d=D.filter(d=>!d.dead)}
 /* ---------- обжитость уровня 3: поручни, имя яхты, мачта с радаром, трубы, чайки, острова, буи, мелочи на палубе ---------- */
-function txtPlane(txt,w,h,font,fg,glow){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const g=c.getContext('2d');g.font=font;g.textAlign='center';g.textBaseline='middle';if(glow){g.shadowColor=glow;g.shadowBlur=18}g.fillStyle=fg;g.fillText(txt,c.width/2,c.height/2);
+function txtPlane(txt,w,h,font,fg,glow){const c=document.createElement('canvas');c.width=1024;c.height=Math.round(1024*h/w);const g=c.getContext('2d');g.font=font;g.textAlign='center';g.textBaseline='middle';g.lineJoin='round';g.lineWidth=Math.max(2,c.height*.03);g.strokeStyle='#14100e';g.strokeText(txt,c.width/2,c.height/2,c.width*.94);g.fillStyle=signInk(fg,null);g.fillText(txt,c.width/2,c.height/2,c.width*.94);
  const t=new THREE.CanvasTexture(c);t.anisotropy=8;return new THREE.Mesh(new THREE.PlaneGeometry(w,h),new THREE.MeshBasicMaterial({map:t,transparent:true,depthWrite:false}))}
 function dressL3(b){const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign({color:c,roughness:.6},o||{}));
  // имя яхты на бортах

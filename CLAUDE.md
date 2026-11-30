@@ -19,6 +19,7 @@
   - `director.js` + `patch_director.py` — модель Генерального директора из Tripo (визор-лицо, двигатели, нимб, анимации, бурлящий резервуар по HP); модель готовит `blender/director_prep.py`.
   - `exch_world.js` + `exch_foes.js` + `patch_exch.py` — уровень 5 «Чёрный понедельник» (биржа): столбы-график, гонг, враги, босс «Бык и Медведь», побег на цепи. Запускать перед mobs. Модели — `blender/exch_mobs.py`, `exch_boss.py` (библиотека `exch_lib.py`), карточка `art/l5.jpg` — `exch_art.py`.
   - `mobs.js` + `patch_mobs.py` — модели и анимации базовых врагов (автомат, дрон, голем). Запускать последним, после exch.
+  - `guns5.js` + `patch_guns.py` — оружие 2–4 во вьюмодели. Запускать после mobs.
   - `patch_style.py` (метр стиля «бутылка»), `patch_capdial.py` (циферблат крышечек на Шипучке), `patch_blue.py` (синие враги острова) — правят `index.html` напрямую.
   - `NOTES.md` — журнал изменений и устройство систем. Читать перед крупной правкой.
 - `dev/tools/` — тесты и утилиты на Playwright (Chrome + swiftshader):

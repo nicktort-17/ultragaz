@@ -12,9 +12,9 @@ function gzExitOk(){if(!story||story.lv.id!=='l1'||GZ.mode>=1||mode!=='solo')ret
 const _gzc=new THREE.Color();
 function gzMats(){const u=guns[3]&&guns[3].userData;if(!u||!u.glb)return null;if(u.gzM)return u.gzM;const R={liq:[],lab:[],bub:[],foam:[]};const list=[];u.model.traverse(o=>{if(o.isMesh)list.push(o)});
  for(const o of list){const n=o.name;
-  if(/^Кола[ _]внутри/.test(n)){o.material=o.material.clone();o.material.transparent=true;R.liq.push({m:o.material,c:new THREE.Color(0x4a1a0a),e:new THREE.Color(0x1a0600)})}
+  if(/^(Кола[ _]внутри|cola)/.test(n)){o.material=o.material.clone();o.material.transparent=true;R.liq.push({m:o.material,c:new THREE.Color(0x4a1a0a),e:new THREE.Color(0x1a0600)})}
   else if(/^(Красный[ _]пояс|Эмблема\.)/.test(n)){o.material=o.material.clone();R.lab.push({m:o.material,c:o.material.color.clone()})}
-  else if(/^Пузырёк/.test(n))R.bub.push(o);else if(/^Пена[ _]на[ _]носике/.test(n))R.foam.push(o)}
+  else if(/^(Пузырёк|bub)/.test(n))R.bub.push(o);else if(/^(Пена[ _]на[ _]носике|heart)/.test(n))R.foam.push(o)}
  return u.gzM=R}
 function gzLook(k){GZ.look=k;const R=gzMats();if(!R)return;
  for(const L of R.liq){L.m.color.copy(L.c).lerp(_gzc.setHex(0x3f9ae0),k);L.m.emissive.copy(L.e).lerp(_gzc.setHex(0x0b2a40),k);L.m.opacity=1-.28*k;L.m.roughness=.05;const tr=k>.02;if(L.m.transparent!==tr){L.m.transparent=tr;L.m.needsUpdate=true}L.m.depthWrite=!tr}
