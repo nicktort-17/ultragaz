@@ -359,6 +359,24 @@ atlas('hero', dict(arm=(metal, '#e6e6e6', '#ffffff', '#8e8e8e', '#5a5a5a', .2, .
     alu=(metal, '#c4c8cc', '#f4f6f8', '#82888e', '#9a9ea4', .8, .25, .5), blu=(metal, '#1646c8', '#5a8cff', '#0a1f6a', '#0e2a80', .35, .32, .5), blud=(metal, '#0e2f94', '#3a68e0', '#071848', '#0a1f5c', .4, .36, .5), ice=(metal, '#6cb4f4', '#d0ecff', '#2f74c0', '#4a8cd0', .3, .3, .35), red=(metal, '#c4141f', '#ff6a5c', '#7a0a12', '#8a3036', .25, .32, .4)), {})
 atlas('queen', dict(honey=(syrup, '#ff9d1c', '#ffd468', '#e07808', '#c86f10', 0, .40, 1), amber=(syrup, '#ee7a0a', '#ffb03c', '#b85004', '#a64a17', 0, .40, 1), deep=(syrup, '#a03e0a', '#e07a1c', '#7a2c06', '#4b1f0d', 0, .40, 1), burnt=(syrup, '#84300a', '#c8601a', '#521a04', '#3a1206', 0, .42, 1),
     dark=(syrup, '#4a1c0c', '#86401a', '#260d05', '#1c0a04', 0, .25, 1), sug=(sugar, '#f4e6cc', '#fffaf0', '#b89a70', '#d8bc90', 0, .8, 1), spike=(crystal, '#4a1c0e', '#a0501f', '#240a05', '#3a160a', 0, .2, 1), gold=(metal, '#f2b430', '#fff0a0', '#b0740e', '#a86c10', .35, .34, .6)), {})
+# ---------- Грязнулька: кожа без шума, леопард
+def leo(im, d, r, base, hi, dark, chip, worn=1.0):
+    d.rectangle((0, 0, T, FACE), fill=base)
+    for j in range(10):
+        for i in range(12):
+            x, y = (i + .5 * (j % 2)) * 46 + r.uniform(-6, 6), j * 46 + r.uniform(-6, 6); s = r.uniform(15, 20); d.polygon(blob(r, x, y, s * .8, 8), fill=chip); a0 = r.uniform(0, 6.28)
+            for k in range(3): a = a0 + k * 2.1; d.polygon(blob(r, x + math.cos(a) * s * .72, y + math.sin(a) * s * .72, s * .55, 7), fill=dark)
+
+
+def clean(im, d, r, base, hi, dark, chip, worn=1.0):
+    d.rectangle((0, 0, T, FACE), fill=base)
+    for _ in range(9): x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(40, 90), 7), fill=mix(base, hi if r.random() < .5 else dark, .10 * worn))
+
+
+_c = lambda b, h, k, ro=.6, m=0, w=1: (clean, b, h, k, k, m, ro, w)
+atlas('beach', dict(skn=_c('#fab486', '#ffd0a8', '#e09068'), sknd=_c('#d4845c', '#f0a880', '#a85c40'), hr=_c('#ffd878', '#fff4c0', '#e0a848', .5), hrd=_c('#d8a048', '#f4c870', '#a87028', .6), hrr=_c('#8c5c34', '#bc8448', '#5c3820', .7),
+    pink=_c('#ec2c84', '#ff74b4', '#a8145c', .35), pnk2=_c('#b01860', '#e84090', '#700c40', .45), den=(cloth, '#48648c', '#7c9cc0', '#2c4064', '#385078', 0, .85, .5), dend=(cloth, '#34486c', '#5c7ca0', '#20304c', '#283c5c', 0, .85, .5), leo=(leo, '#dc8c2c', '#f0b050', '#3c2018', '#a85c20', 0, .7, .5),
+    gold=_c('#ffcc40', '#fff0a0', '#d8940c', .35, .1), foam=_c('#fff0dc', '#ffffff', '#e8c8a8', .7), blk=_c('#1c1420', '#3c2c40', '#100810', .4), wht=_c('#fff8f0', '#ffffff', '#e0d0c8', .4), lip=_c('#d8285c', '#ff6c90', '#900c38', .25), plas=_c('#f080b8', '#ffc8e4', '#c84c8c', .2)), {})
 # ---------- набор деталей уровня 2
 atlas('l2kit', dict(cop=(metal, '#b4562c', '#ec9c5c', '#5c2020', '#8c4028', .45, .42, .5), cop2=(metal, '#d86c24', '#ffb868', '#74202c', '#a84820', .55, .38, .4), drk=(metal, '#2c3444', '#6c7c90', '#121824', '#1c2230', .45, .48, .4), stl=(metal, '#78828c', '#c4ccd0', '#3c4454', '#545c68', .5, .42, .5), brs=(metal, '#e8a41c', '#fff090', '#8c480c', '#b87010', .6, .32, .4), red=(metal, '#d81c34', '#ff7c64', '#700a2c', '#98102c', .2, .4, .5),
     tan=(paint, '#f0d090', '#fff4cc', '#b07840', '#d0a060', 0, .6, .5), hzp=(hazard, '#ecb024', '#ffe488', '#1c1a20', '#8c5010', .2, .5, .5), wd=(wood, '#9c6030', '#d49c5c', '#4c2c20', '#643c1c', 0, .7, .6), wd2=(wood, '#744820', '#ac783c', '#38201c', '#4c2c18', 0, .7, .6), crt=(syrup, '#f08a0c', '#ffd04c', '#b04404', '#d06804', 0, .4, 1), crl=(syrup, '#ffae1c', '#fff08c', '#d87008', '#f09010', 0, .35, 1),
