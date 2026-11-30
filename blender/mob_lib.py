@@ -8,15 +8,18 @@ import exch_lib as X
 from exch_lib import cyl, ball, torus, tube, loft, prism
 
 ATL = {}; DENS = 300.0; T, FACE, EDGE = 512, 440, 64
+LIT = 0.0; LDIR = (-.35, -.62, .70)   # LIT — доля нарисованного света (сверху-спереди) в цвете вершин
 SYR_A = .74; EMI = 0.0      # EMI — доля собственного свечения (в игре добавляет шейдер)
 SYR = set()      # краски, которые идут в полупрозрачный материал syr
 WARM = set()     # краски с тёплой тенью (сироп, кожа): затенение уходит в красное
+NOAO = set()     # части без затенения (рисунок лица)
+SW = {}          # мелкие заливки: имя → (плитка, номер клетки 110 px)
 GLV = {}         # светящиеся краски в цвете вершин (материал glowv): имя → (r,g,b) как на экране
 
 
 def reset(name, tex):
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    X.PAL.clear(); X.PARTS.clear(); X.MATS.clear(); X.CUR = None; SYR.clear(); GLV.clear(); WARM.clear()
+    X.PAL.clear(); X.PARTS.clear(); X.MATS.clear(); X.CUR = None; SYR.clear(); GLV.clear(); WARM.clear(); SW.clear(); NOAO.clear()
     ATL.clear(); ATL.update(json.load(open(os.path.join(tex, name + '.json')))); ATL['name'] = name; ATL['dir'] = tex
     for k in ATL['mat']: X.PAL[k] = (1, 1, 1, 0, .5)
 
@@ -238,6 +241,10 @@ def _mats():
 
 def _uv(f, ul, key, edge, rnd):
     """развёртка грани: проекция на её плоскость, плотность DENS пикс/м, случайный сдвиг внутри плитки"""
+    if key in SW:
+        t, c = SW[key]; ox, oy = ATL['mat'][t]
+        for i, l in enumerate(f.loops): l[ul].uv = ((ox + c % 4 * 110 + 55 + 30 * math.cos(i * 2.1)) / ATL['size'], 1 - (oy + c // 4 * 110 + 55 + 30 * math.sin(i * 2.1)) / ATL['size'])
+        return
     S = ATL['size']; ox, oy = ATL['mat'][key]; n = f.normal; up = V((0, 0, 1)) if abs(n.z) < .9 else V((0, 1, 0))
     if edge:  # полоска кромки: U вдоль самой длинной стороны
         e = max(f.edges, key=lambda e: e.calc_length()); u = (e.verts[1].co - e.verts[0].co).normalized(); v = n.cross(u)
@@ -287,12 +294,13 @@ def finish(out, rdir=None, views=(('34', 35, 12), ('front', 0, 4), ('side', 90, 
             tone = rnd.uniform(.93, 1.04); ctr = f.calc_center_median()
             for l in f.loops:
                 k = 1.0
-                if not gl:
+                if not gl and name not in NOAO:
                     p = W[name] @ (l.vert.co + (ctr - l.vert.co) * .05) + nn * .014; ao = 0
                     for d in dirs:
                         h = bvh.ray_cast(p, d if d.dot(nn) > 0 else -d, aoD)
                         if h[0] is not None: ao += 1 - h[3] / aoD
                     k = max(globals().get('AOF', .14), 1 - ao / len(dirs) * 1.1) * (.84 + .16 * ((W[name] @ l.vert.co).z - zmin) / max(.01, zmax - zmin)) * (1 if dec else tone)
+                    if LIT: k *= 1 - LIT * (.5 - .5 * nn.dot(V(LDIR).normalized()))
                 l[cl] = (k ** .55, k, k ** 1.35, 1) if kn in WARM else (k, k, k, 1)
                 if kn in GLV: t = (tone - .985) * 2.4 + 1; l[cl] = (*[min(1, v * t) for v in GLV[kn]], 1)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])

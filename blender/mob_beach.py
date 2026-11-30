@@ -1,276 +1,355 @@
-# Грязнулька (kind 'beach', взрослая, 28 лет). Лист — pipeline/beach/ref/sheet-01.png.
-# Координаты в метрах: Z вверх, лицо в −Y, левая сторона +X; строится в масштабе K, в игре корень 1/K.
-# Кости названы как суставы рига (hips, spine, neck, head, hairC, back, back2, lockL/R, lSh…rKn, пальцы lF0..lF4);
-# позы GPOSE ложатся как раньше. Часть «body:имя» — мягкие веса w_<имя>, остальные части жёстко сидят на кости до «:».
-# Лица — отдельные меши face_scared|happy|wink|blink (в игре виден один), всё остальное — один меш girl.
+# Грязнулька (взрослая, 28 лет). Строго по развёртке pipeline/beach/ref/sheet-01.png, приёмами базовых мобов.
+# 1 единица = 100 пикселей листа (рост 4.04); X — левая сторона, −Y — лицо. В игре корень ≈ .445.
+# Узлы: hips → spine → neck → head → face_*, hairC → back → back2, lockL/R; spine → lSh → lEl → lWr → lF0..lF4 (и r…); hips → lHip → lKn.
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import exch_lib as X
 import mob_lib as ML
 from mob_lib import *
 TEX, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; os.makedirs(OUT, exist_ok=True)
-reset('beach', TEX); ML.DENS = 200; ML.AOF = .62; WARM.update(('skn', 'sknd', 'hr', 'hrd', 'leo', 'foam')); glv(iris='#2f9c84')
-C, S = math.cos, math.sin; K = 4.0; U = .05; rn = random.Random(4)
-k3 = lambda p: V(p) * K
-def W(col, pts, rad, n=6, **kw): worm(col, [k3(p) for p in pts], [r * K for r in rad] if isinstance(rad, (list, tuple)) else rad * K, n, **kw)
-def H(col, pts, bev=.0, sx=0): hull(col, [k3(p) for p in pts], bev * K, sx=sx)
-def SK(rings, colf, a=None, b=None, close=True): skin([[k3(p) for p in r] for r in rings], colf, a, b, close)
-def T(c, R, r, n=14, m=5, rot=(0, 0, 0)): torus('gold', k3(c), R * K, r * K, n, m, rot)
-def Bx(col, c, sz, rot=(0, 0, 0), bev=.004, taper=None): box(col, k3(c), k3(sz), rot, bev * K, taper)
-def PT(n): part(n, (0, 0, 0))
-def ring(z, rx, f, b, cx=0, cy=0, n=14, pw=1.0):
-    """кольцо: f — вперёд (−Y), b — назад"""
-    out = []
-    for i in range(n):
-        a = (i + .5) / n * math.tau; s, c = S(a), -C(a); out.append((cx + math.copysign(abs(s) ** pw, s) * rx, cy + c * (f if c < 0 else b), z))
+reset('beach', TEX); ML.DENS = 300; ML.AOF = .80; ML.LIT = .24; WARM.update(('skn', 'sknd', 'blsh', 'hr', 'hrd', 'hrk', 'leo'))
+for i_, n_ in enumerate(('nail', 'lip', 'lipd', 'blk', 'wht', 'brn', 'eysh', 'lens', 'lens2', 'iris', 'chk')): X.PAL[n_] = (1, 1, 1, 0, .5); SW[n_] = ('misc', i_)
+C, S, tau = math.cos, math.sin, math.tau
+Z = lambda py: (517 - py) / 100
+
+
+def LB(col, rings, bev=.007, caps=(1, 1), colf=None):
+    """тело по кольцам с фаской на рёбрах (светлая кромка, как на листе)"""
+    bm = bmesh.new(); kl = bm.faces.layers.int.new('k'); R = [[bm.verts.new(V(p)) for p in r] for r in rings]; n = len(R[0]); cols = [col]
+
+    def ix(c):
+        if c not in cols: cols.append(c)
+        return cols.index(c)
+    for i in range(len(R) - 1):
+        for j in range(n):
+            f = bm.faces.new((R[i][j], R[i][(j + 1) % n], R[i + 1][(j + 1) % n], R[i + 1][j])); f[kl] = ix((colf(i, j) if colf else None) or col)
+    if caps[0]: bm.faces.new(R[0][::-1])[kl] = ix((colf(-1, 0) if colf else None) or col)
+    if caps[1]: bm.faces.new(R[-1])[kl] = ix((colf(len(R), 0) if colf else None) or col)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=.0012); bmesh.ops.recalc_face_normals(bm, faces=bm.faces); ML._bevel(bm, bev); ML._merge(bm, cols)
+
+
+def oct(z, x1, x0, yf, yb, c=.55, tilt=0.0, s=1):
+    """восьмиугольник: наружный/внутренний край по x, перёд/зад; tilt — перёд ниже на столько"""
+    a, b = .5 * c * (x1 - x0), .5 * c * (yb - yf); P = [(x0 + a, yf), (x1 - a, yf), (x1, yf + b), (x1, yb - b), (x1 - a, yb), (x0 + a, yb), (x0, yb - b), (x0, yf + b)]; m = (yf + yb) / 2; return [(s * x, y, z + tilt * (y - m) / max(yb - yf, 1e-6)) for x, y in P]
+
+
+def limb(pts, rad, s=1, n=8, ph=.5):
+    """кольца поперёк ломаной; rad — (поперёк в плоскости XZ, вдоль Y)"""
+    pts = [V((s * p[0], p[1], p[2])) for p in pts]; out = []
+    for i, p in enumerate(pts):
+        d = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized(); u = V((0, 1, 0)) - d * d.y; u.normalize(); w = d.cross(u); r = rad[i] if isinstance(rad[i], tuple) else (rad[i], rad[i]); out.append([p + w * C(a) * r[0] + u * S(a) * r[1] for a in [(j + ph) / n * tau for j in range(n)]])
     return out
 
 
-# ---------------- скелет
-J = {'hips': (None, (0, 0, .93 + U)), 'spine': ('hips', (0, 0, 1.02 + U)), 'neck': ('spine', (0, 0, 1.415 + U)), 'head': ('neck', (0, 0, 1.485 + U)), 'hairC': ('head', (0, 0, 1.58 + U)), 'back': ('hairC', (0, .10, 1.56 + U)), 'back2': ('back', (0, .13, 1.33 + U)), 'lockL': ('hairC', (.095, -.03, 1.56 + U)), 'lockR': ('hairC', (-.095, -.03, 1.56 + U))}
-HX, SX = .09, .175
-for s, n in ((1, 'l'), (-1, 'r')):
-    J.update({n + 'Hip': ('hips', (s * HX, 0, .90 + U)), n + 'Kn': (n + 'Hip', (s * HX, 0, .49 + U)), n + 'Sh': ('spine', (s * SX, 0, 1.36 + U)), n + 'El': (n + 'Sh', (s * SX, 0, 1.08 + U)), n + 'Wr': (n + 'El', (s * SX, 0, .825 + U))})
-    for k in range(4): J['%sF%d' % (n, k)] = (n + 'Wr', (s * SX + (k - 1.5) * .0175 * s, 0, .755 + U))
-    J[n + 'F4'] = (n + 'Wr', (s * (SX + .0), -.028, .795 + U))
-ss = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0, min(1, (x - a) / (b - a))))
+M2 = lambda s, P: [(s * x, y, z) for x, y, z in P]
+def mirr(P): return [(s * x, y, z) for s in (1, -1) for x, y, z in P]
 
 
-def w_torso(p):
-    z = p.z - U; sp, nk = ss(.97, 1.07, z), ss(1.39, 1.46, z); w = {'hips': 1 - sp, 'spine': sp * (1 - nk), 'neck': sp * nk}
-    lg = ss(.92, .84, z) * .55; sd = .5 + .5 * max(-1, min(1, p.x / .05)); return {'lHip': lg * sd, 'rHip': lg * (1 - sd), **{k: v * (1 - lg) for k, v in w.items()}}
-
-
-def w_leg(p): n = 'l' if p.x > 0 else 'r'; z = p.z - U; k = ss(.55, .43, z); t = ss(.80, .96, z) * .8; return {n + 'Kn': k, n + 'Hip': (1 - k) * (1 - t), 'hips': (1 - k) * t}
-def w_arm(p): n = 'l' if p.x > 0 else 'r'; z = p.z - U; e = ss(1.12, 1.04, z); t = ss(1.35, 1.40, z) * .6; return {n + 'El': e, n + 'Sh': (1 - e) * (1 - t), 'spine': (1 - e) * t}
-
-
-def w_shorts(p): z = p.z - U; sd = .5 + .5 * max(-1, min(1, p.x / .03)); t = ss(.94, .82, z) * .85; return {'hips': 1 - t, 'lHip': t * sd, 'rHip': t * (1 - sd)}
-def w_shirt(p): z = p.z - U; t = ss(1.0, 1.12, z); a = ss(.13, .19, abs(p.x)) * ss(1.12, 1.2, z) * .75; n = 'l' if p.x > 0 else 'r'; return {n + 'Sh': a, 'hips': (1 - t) * .5 * (1 - a), 'spine': (t + (1 - t) * .5) * (1 - a)}
-def w_sleeve(p): n = 'l' if p.x > 0 else 'r'; return {n + 'Sh': .85, 'spine': .15}
-def w_hair(p): z = p.z - U; b = ss(1.56, 1.40, z); c = ss(1.36, 1.22, z); return {'hairC': 1 - b, 'back': b * (1 - c), 'back2': b * c}
-def w_lock(p): n = 'lockL' if p.x > 0 else 'lockR'; t = ss(1.60, 1.50, p.z - U); return {n: t, 'hairC': 1 - t}
-
-
-# ---------------- торс
-PT('body:torso'); Z = lambda z: z + U
-TR = [(.845, .150, .095, .115), (.885, .168, .105, .132), (.93, .166, .102, .128), (.98, .143, .090, .098), (1.03, .112, .080, .076), (1.075, .100, .075, .070), (1.13, .108, .078, .075), (1.19, .126, .086, .082), (1.25, .138, .090, .088), (1.30, .146, .084, .088), (1.345, .150, .070, .080), (1.375, .122, .058, .068), (1.395, .078, .048, .056), (1.42, .052, .046, .050)]
-SK([ring(Z(z), rx, f, b, n=16) for z, rx, f, b in TR] + [ring(Z(1.50), .046, .046, .046, cy=-.004, n=16), ring(Z(1.54), .046, .046, .046, cy=-.006, n=16)], lambda i, j: 'sknd' if i == 14 and j in (6, 7, 8, 9) else 'skn', 'skn', 'skn')
-for s in (1, -1): H('skn', [(s * .012, -.048, Z(1.392)), (s * .10, -.066, Z(1.385)), (s * .10, -.052, Z(1.372)), (s * .02, -.056, Z(1.378)), (s * .10, -.03, Z(1.40))], 0)
-# грудь и бандо: гранёные чаши одним телом с тканью, кольцо посередине
-for s in (1, -1):
-    c = V((s * .064, -.066, Z(1.262))); rg = []
-    for dy, kx, kz in ((.05, 1.10, 1.06), (.0, 1.12, 1.10), (-.030, 1.0, 1.0), (-.052, .74, .74), (-.064, .34, .34)): rg.append([(c.x + S(a) * .064 * kx, c.y + dy, c.z - .004 * (1 - kx) + C(a) * .064 * kz) for a in [(i + .5) / 12 * math.tau for i in range(12)]])
-    SK(rg, lambda i, j: 'skn' if j in (11, 0, 10, 1) and i < 2 else 'pnk2' if j in (5, 6) else 'pink', None, 'pink')
-SK([ring(Z(1.222), .1365, .094, .094, n=16), ring(Z(1.226), .141, .099, .099, n=16), ring(Z(1.262), .148, .100, .100, n=16), ring(Z(1.288), .1495, .097, .097, n=16), ring(Z(1.293), .143, .086, .090, n=16)], lambda i, j: 'pnk2' if i in (0, 3) else 'pink')
-for s in (1, -1): H('pnk2', [(s * .008, -.126, Z(1.268)), (s * .045, -.129, Z(1.278)), (s * .045, -.129, Z(1.246)), (s * .008, -.126, Z(1.254)), (s * .02, -.10, Z(1.262))], .001); W('pink', [(s * .085, -.102, Z(1.315)), (s * .10, -.085, Z(1.36)), (s * .088, -.02, Z(1.405)), (s * .05, .04, Z(1.43))], .0055, 5)
-T((0, -.128, Z(1.261)), .016, .0055, 12, 6, (90, 0, 0))
-H('sknd', [(0, -.0805, Z(1.052)), (.0035, -.0805, Z(1.060)), (0, -.0805, Z(1.070)), (-.0035, -.0805, Z(1.060)), (0, -.07, Z(1.06))], 0)
-# ---------------- шорты, ремень-цепь, бахрома
-PT('body:shorts')
-SR = [(.838, .168, .108, .128), (.885, .184, .118, .143), (.93, .179, .114, .138), (.968, .158, .100, .114), (.972, .161, .103, .117), (.998, .149, .097, .103), (1.0, .141, .090, .096)]
-SK([ring(Z(z), rx, f, b, n=18) for z, rx, f, b in SR], lambda i, j: 'dend' if i in (3, 4) else 'den', 'den')
-for s in (1, -1):
-    n_ = 12; LG = lambda z, k: [(s * .0875 + S((i + .5) / n_ * math.tau) * .096 * k, .006 - C((i + .5) / n_ * math.tau) * (.112 if C((i + .5) / n_ * math.tau) > 0 else .130) * k, Z(z)) for i in range(n_)]
-    SK([LG(.90, .90), LG(.862, 1.0), LG(.826, 1.02), LG(.806, 1.035), LG(.806, .92)], lambda i, j: 'dend' if i in (2, 3) else 'den')
-    for i in range(22): a = (i + rn.uniform(-.3, .3)) / 22 * math.tau; r = 1.04; x, y = s * .0875 + S(a) * .096 * r * .97, .006 - C(a) * (.112 if C(a) > 0 else .130) * r * .97; W('foam', [(x, y, Z(.812)), (x + rn.uniform(-.004, .004), y, Z(.800 - rn.uniform(.004, .022)))], [.0065, .0022], 4)
-    H('dend', [(s * x, y, Z(z)) for x, y, z in ((.035, .141, .925), (.100, .124, .93), (.098, .128, .862), (.066, .143, .848), (.034, .144, .868), (.06, .11, .89))], .002)
-    H('dend', [(s * x, y, Z(z)) for x, y, z in ((.075, -.106, .962), (.13, -.066, .962), (.140, -.066, .925), (.098, -.100, .935), (.10, -.06, .94))], .002); ball('gold', k3((s * .082, -.1075, Z(.957))), .004 * K, 1)
-Bx('dend', (0, -.112, Z(.925)), (.022, .012, .09), (4, 0, 0), .002); cyl('gold', k3((0, -.098, Z(.986))), k3((0, -.112, Z(.986))), .009 * K, .008 * K, 8)
-for a in (.55, -.55, 1.5, -1.5, 2.5, -2.5): x, y = S(a) * .158, -C(a) * (.104 if C(a) > 0 else .115); Bx('dend', (x, y, Z(.985)), (.014, .014, .038), (0, 0, math.degrees(a)), .002)
-chain('gold', [k3((S(a) * .176, -C(a) * (.120 if C(a) > 0 else .134), Z(.968 - .020 * max(0, C(a)) ** 2))) for a in [i / 28 * math.tau for i in range(29)]], .020 * K, .0068 * K)
-W('gold', [(.06, -.116, Z(.955)), (.075, -.122, Z(.915)), (.09, -.118, Z(.885)), (.115, -.104, Z(.905)), (.135, -.088, Z(.955))], .0045, 5)
-# татуировка-крышка на боку
-PT('spine:tat'); tc = V((-.098, -.076, Z(1.018)))
-# ---------------- ноги и босоножки
-PT('body:leg')
-for s in (1, -1):
-    LR = [(.90, .070, .080, .100, 0, .004), (.84, .084, .094, .110, 0, .004), (.77, .087, .098, .104, .002, .0), (.68, .078, .090, .088, .003, -.004), (.58, .058, .070, .066, .001, -.004), (.53, .052, .064, .054, .001, -.004), (.49, .050, .066, .050, 0, -.002), (.45, .047, .054, .054, 0, .002), (.40, .057, .048, .074, .005, .008), (.34, .058, .046, .078, .005, .010), (.27, .046, .041, .060, .002, .010), (.19, .034, .036, .040, 0, .010), (.12, .029, .034, .034, 0, .010), (.085, .030, .036, .036, 0, .010)]
-    SK([ring(Z(z), rx, f, b, s * (HX + dx), dy, 10) for z, rx, f, b, dx, dy in LR], lambda i, j: 'sknd' if i in (6, 7) and j in (4, 5) else 'skn', 'skn', 'skn')
-    H('skn', [(s * HX + x, y, Z(z)) for x, y, z in ((-.022, -.062, .515), (.022, -.062, .515), (-.026, -.067, .49), (.026, -.067, .49), (0, -.071, .50), (-.016, -.06, .462), (.016, -.06, .462), (0, -.03, .49))], 0)
-for s, n in ((1, 'l'), (-1, 'r')):
-    PT(n + 'Kn:foot'); x0 = s * HX; bz = Z(.03)
-    H('skn', [(x0 + x, y, z) for x, y, z in ((-.026, .046, bz), (.026, .046, bz), (-.028, .040, bz + .05), (.028, .040, bz + .05), (-.028, -.02, bz + .075), (.028, -.02, bz + .075), (-.034, -.12, bz + .022), (.036, -.11, bz + .022), (-.036, -.13, bz - .012), (.038, -.12, bz - .012), (-.02, -.05, bz + .058), (.022, -.05, bz + .056), (0, .056, bz + .02))], .004)
-    for k in range(5): tx = x0 + s * (-.028 + k * .0145); ty = -.134 - (.012 - .006 * k if k else .016); r = .0105 if k == 0 else .0078; W('skn', [(tx, -.11, bz + .004), (tx, ty, bz - .003), (tx, ty - .008, bz - .007)], [r, r, r * .6], 6); H('pink', [(tx + a * r * .6, ty - b, bz + .0035 - b * .4) for a in (1, -1) for b in (.001, .009)] + [(tx, ty - .004, bz - .001)], 0)
-    H('plas', [(x0 + x, y, z) for x, y, z in ((-.042, -.158, 0), (.044, -.148, 0), (-.034, .050, 0), (.034, .050, 0), (-.030, .066, 0), (.030, .066, 0), (-.044, -.158, bz - .046), (.046, -.148, bz - .046), (-.036, .062, bz - .03), (.036, .062, bz - .03))], .005)
-    H('pink', [(x0 + x, y, z) for x, y, z in ((-.044, -.164, bz - .044), (.046, -.152, bz - .044), (-.036, .064, bz - .026), (.036, .064, bz - .026), (-.044, -.164, bz - .012), (.046, -.152, bz - .012), (-.036, .064, bz + .002), (.036, .064, bz + .002))], .003)
-    for k, (y, zt) in enumerate(((-.105, .030), (-.078, .044))): W('plas', [(x0 - .041, y + .012, bz - .016), (x0 - .038, y + .004, bz + zt * .55), (x0 - .014, y, bz + zt + .010), (x0 + .016, y, bz + zt + .010), (x0 + .040, y + .004, bz + zt * .5), (x0 + .043, y + .012, bz - .016)], .0085, 5)
-    SK([ring(bz + z, rx, ry, ry, x0, .010, 12) for z, rx, ry in ((.072, .034, .040), (.074, .038, .044), (.094, .037, .043), (.096, .032, .038))], lambda i, j: 'plas'); Bx('gold', (x0 + s * .039, .004, bz + .084), (.008, .02, .024), (0, 0, 0), .002)
-    for sg in (1, -1): W('plas', [(x0 + sg * .030, .046, bz - .01), (x0 + sg * .034, .034, bz + .04), (x0 + sg * .034, .018, bz + .08)], .006, 5)
-# ---------------- руки
-PT('body:arm')
-for s in (1, -1):
-    AR = [(1.385, .022, .024, -.030), (1.372, .042, .042, -.020), (1.335, .048, .048, -.008), (1.28, .042, .046, 0), (1.21, .037, .042, .0), (1.14, .034, .037, .0), (1.08, .031, .033, .0), (1.03, .034, .035, .001), (.98, .033, .033, .001), (.91, .026, .026, 0), (.85, .021, .021, 0), (.82, .020, .020, 0)]
-    SK([ring(Z(z), rx, ry, ry, s * (SX + dx), 0, 9) for z, rx, ry, dx in AR], lambda i, j: 'skn', 'skn', 'skn')
-for s, n in ((1, 'l'), (-1, 'r')):
-    PT(n + 'El:gold')
-    for z, r, t in ((.862, .034, 8), (.880, .035, -6), (.899, .037, 5)): T((s * SX, 0, Z(z)), r, .0062, 12, 5, (t, t * .6, 0))
-    PT(n + 'Wr:palm'); x0 = s * SX; H('skn', [(x0 + x * s, y, Z(z)) for x, y, z in ((-.016, -.018, .825), (.016, -.018, .825), (-.016, .018, .825), (.016, .018, .825), (-.036, -.012, .795), (.036, -.012, .795), (-.036, .013, .795), (.036, .013, .795), (-.037, -.011, .752), (.036, -.011, .754), (-.036, .010, .752), (.036, .010, .754))], .004)
-    for k in range(4):
-        PT('%sF%d:f' % (n, k)); p = V(J['%sF%d' % (n, k)][1]); L = (.070, .080, .077, .062)[k]
-        W('skn', [p + V((0, 0, .012)), p + V((0, 0, -L * .5)), p + V((0, 0, -L))], [.0100, .0088, .0062], 6); W('pink', [p + V((0, .003, -L * .80)), p + V((0, .0045, -L - .006)), p + V((0, .003, -L - .030))], [.0052, .0056, .0014], 5)
-    PT(n + 'F4:f'); p = V(J[n + 'F4'][1]); q = V((-s * .012, -.018, -.030)); W('skn', [p + V((0, .012, .012)), p + q * .5 + V((0, 0, -.006)), p + q * 1.15], [.0125, .0108, .0074], 6); W('pink', [p + q, p + q * 1.45, p + q * 2.0], [.005, .0055, .0014], 5)
-# ---------------- рубашка: спущена с плеч, полы по бокам и сзади
-PT('body:shirt'); n_ = 18
-def shr(z, rx, b, f, gap):
-    out = []
-    for i in range(n_ + 1): a = gap + (math.tau - 2 * gap) * i / n_; out.append((S(a) * rx, -C(a) * (f if C(a) > 0 else b) + (.004 if i % 2 else -.004), Z(z) + .006 * S(a * 5)))
-    return out
-for th in (0, 1):
-    off = -.006 * th; SK([shr(1.315, .205 + off, .125 + off, .06 + off, 1.28), shr(1.27, .208 + off, .128 + off, .075 + off, 1.18), shr(1.20, .186 + off, .126 + off, .10 + off, 1.02), shr(1.12, .170 + off, .124 + off, .115 + off, .86), shr(1.04, .182 + off, .140 + off, .125 + off, .84), shr(.955, .204 + off, .168 + off, .13 + off, .92)], lambda i, j: 'leo', close=False)
-for th in (shr(1.315, .205, .125, .06, 1.28),): W('leo', th, .0085, 5)
-W('leo', shr(.955, .203, .166, .13, .92), .006, 5)
-for a, zs in ((1, 0), (-1, 1)): W('leo', [shr(z, rx, b, f, g)[0 if a > 0 else -1] for z, rx, b, f, g in ((1.315, .205, .125, .06, 1.28), (1.27, .208, .128, .075, 1.18), (1.20, .186, .126, .10, 1.02), (1.12, .170, .124, .115, .86), (1.04, .182, .140, .125, .84), (.955, .204, .168, .13, .92))], .0065, 5)
-PT('body:sleeve')
-for s in (1, -1):
-    SK([ring(Z(z), rx, ry, ry, s * (SX + dx), 0, 12) for z, rx, ry, dx in ((1.29, .050, .054, -.004), (1.298, .060, .064, -.002), (1.25, .066, .068, .004), (1.18, .070, .070, .006), (1.145, .074, .073, .006), (1.135, .078, .077, .006), (1.118, .076, .075, .006), (1.115, .052, .054, .004))], lambda i, j: 'sknd' if i == 6 else 'leo')
-# ---------------- голова
-HZ = Z(1.585); PT('head:skull'); NH = 20
-PROF = [(.135, .030, .035, .030), (.122, .060, .075, .02), (.095, .083, .100, .012), (.055, .093, .108, .008), (.020, .0945, .108, .004), (-.012, .0925, .105, .0), (-.040, .087, .100, -.006), (-.066, .076, .090, -.014), (-.090, .059, .078, -.022), (-.110, .040, .062, -.030), (-.121, .022, .042, -.038)]
-HR = []
-for dz, rx, ry, oy in PROF:
-    row = []
-    for i in range(NH):
-        a = (i + .5) / NH * math.tau; x = S(a) * rx; y = -C(a) * ry + oy
-        if C(a) > .2: y -= .006 * math.exp(-((abs(x) - .056) / .022) ** 2 - ((dz + .028) / .022) ** 2); y += .007 * math.exp(-((abs(x) - .040) / .022) ** 2 - ((dz - .004) / .018) ** 2); y -= .004 * math.exp(-(x / .03) ** 2 - ((dz + .064) / .02) ** 2)
-        row.append((x, y, HZ + dz))
-    HR.append(row)
-SK(HR[::-1], lambda i, j: 'skn', 'skn', 'skn')
-bmh = X.CUR['bm']; bmh.normal_update(); FB = BVHTree.FromBMesh(bmh)
-H('skn', [(x, y, HZ + z) for x, y, z in ((-.007, -.104, .020), (.007, -.104, .020), (0, -.114, -.004), (-.006, -.124, -.030), (.006, -.124, -.030), (-.015, -.105, -.036), (.015, -.105, -.036), (0, -.112, -.041), (0, -.08, 0))], .001)
-for s in (1, -1):
-    H('skn', [(s * x, y, HZ + z) for x, y, z in ((.090, -.006, .020), (.104, .004, .026), (.108, .014, .010), (.098, .004, -.030), (.090, .0, -.028), (.10, -.006, .0), (.086, .02, 0))], .002)
-    T((s * .106, -.034, HZ - .066), .036, .0078, 14, 6, (0, 90, -38 * s))
-
-
-def face(col, pts, lay=1, mir=0):
-    """плоский рисунок на лице: точки (x, dz) сверху вниз на поверхность головы"""
-    for s in ((1, -1) if mir else (1,)):
-        t = bmesh.new(); t.faces.new([t.verts.new((s * x, 0, z)) for x, z in pts]); bmesh.ops.triangulate(t, faces=t.faces); bmesh.ops.subdivide_edges(t, edges=t.edges, cuts=2, use_grid_fill=True)
-        bm = X.CUR['bm']; L = bm.faces.layers.int['c']; id_ = X._ids().index(col); m = {}
-        for v in t.verts:
-            h = FB.ray_cast(V((v.co.x, -1, HZ + v.co.z)) * K, V((0, 1, 0))); p = h[0] if h[0] else V((v.co.x, -.05, HZ + v.co.z)) * K; m[v] = bm.verts.new(p + V((0, -1, 0)) * (.0009 + .0008 * lay) * K)
-        for f in t.faces:
-            q = [m[v] for v in f.verts]; a, b, c = q[0].co, q[1].co, q[2].co
-            if (b - a).cross(c - a).y > 0: q = q[::-1]
-            bm.faces.new(q)[L] = id_
-        t.free()
-
-
-def band(col, pts, w, lay=2, mir=0):
-    """штрих переменной ширины"""
-    n = len(pts); A, B = [], []
-    for i, (x, z) in enumerate(pts):
-        a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; d = V((b[0] - a[0], b[1] - a[1], 0)).normalized(); A.append((x - d.y * w[i], z + d.x * w[i])); B.append((x + d.y * w[i], z - d.x * w[i]))
-    for i in range(n - 1): face(col, [A[i], A[i + 1], B[i + 1], B[i]], lay, mir)
-
-
-def ngon(cx, cz, r, rz=None, n=8): return [(cx + S(i / n * math.tau) * r, cz + C(i / n * math.tau) * (rz or r)) for i in range(n)]
-
-
-def eye(s, wide=0):
-    k = 1.22 if wide else 1; m = lambda P: [(s * (.037 + (x - .037) * 1.10), z * 1.2 + .001) for x, z in P]; E = [(.015, .000), (.023, .011 * k), (.036, .015 * k), (.049, .013 * k), (.061, .010), (.052, -.005 * k), (.036, -.010 * k), (.023, -.007 * k)]
-    face('pnk2', m([(.014, .003), (.022, .017 * k), (.038, .024 * k), (.056, .021 * k), (.070, .018), (.061, .010), (.036, .012)]), 1); face('wht', m(E), 2); face('iris', m(ngon(.037, .003, .0105, .0115)), 3); face('blk', m(ngon(.037, .003, .0048 if not wide else .0040, .0056)), 4); face('wht', m(ngon(.0335, .0085, .0030, n=5)), 5)
-    band('blk', m([(.013, .000), (.023, .0125 * k), (.037, .0175 * k), (.051, .0155 * k), (.064, .0135), (.074, .0215)]), [.0012, .0026, .0034, .0036, .0034, .0004], 4); band('blk', m([(.058, .006), (.050, -.0055 * k), (.037, -.0105 * k)]), [.0016, .0010, .0005], 3)
-    for x, z in ((.046, .021 * k), (.054, .020 * k), (.061, .019)): band('blk', m([(x, z - .004), (x + .006, z + .0055)]), [.0016, .0003], 5)
-
-
-def shut(s, happy=0):
-    m = lambda P: [(s * (.037 + (x - .037) * 1.10), z * 1.2 + .001) for x, z in P]; q = 1 if happy else -1
-    if not happy: face('pnk2', m([(.014, .002), (.024, .014), (.040, .020), (.056, .016), (.066, .006), (.050, -.005), (.036, -.0075), (.022, -.004)]), 1)
-    band('blk', m([(.014, .000), (.025, q * .007), (.038, q * .009), (.051, q * .006), (.063, .002), (.073, .008)] if not happy else [(.015, -.002), (.025, .008), (.038, .011), (.051, .007), (.063, -.002), (.072, .002)]), [.0010, .0024, .0032, .0034, .0032, .0004], 3)
-    for x, z, dz in ((.046, -.008, -.007), (.054, -.006, -.006), (.061, -.001, -.005)) if not happy else ((.050, .008, .008), (.057, .004, .008), (.064, .0, .007)): band('blk', m([(x, z), (x + .006, z + dz)]), [.0016, .0003], 4)
-
-
-def brow(s, dz=0, tilt=0): band('hrr', [(s * x, z + dz + tilt * (.045 - x)) for x, z in ((.014, .030), (.030, .0375), (.048, .041), (.070, .034))], [.0040, .0046, .0040, .0010], 2)
-
-
-def lips(kind):
-    z0 = -.068
-    if kind in ('calm', 'smirk'):
-        r = .006 if kind == 'smirk' else 0; face('lip', [(-.027, z0), (-.010, z0 + .0095), (0, z0 + .0065), (.010, z0 + .0095 + r * .3), (.028, z0 + r), (.008, z0 - .001), (-.008, z0 - .0015)], 2); face('lip', [(-.027, z0 - .0005), (-.008, z0 - .003), (.008, z0 - .0025), (.028, z0 + r - .0005), (.012, z0 - .0125), (0, z0 - .0150), (-.012, z0 - .0130)], 2); face('pink', [(-.009, z0 - .007), (.005, z0 - .0065), (.003, z0 - .0095), (-.006, z0 - .0095)], 3)
-    else:
-        w, t, b = (.034, .010, .030) if kind == 'laugh' else (.022, .016, .020); O = [(-w, z0 + (.010 if kind == 'laugh' else 0)), (-w * .6, z0 + t), (0, z0 + t * .85), (w * .6, z0 + t), (w, z0 + (.010 if kind == 'laugh' else 0)), (w * .72, z0 - b * .62), (w * .3, z0 - b), (-w * .3, z0 - b), (-w * .72, z0 - b * .62)]; I = [(x * .80, z0 - .002 + (z - z0 + .002) * .76) for x, z in O]
-        face('lip', O, 2); face('blk', I, 3); face('wht', [(x * .95, z) for x, z in I[:5]] + [(w * .60, z0 + t * .2), (-w * .60, z0 + t * .2)], 4); face('lip', [(-w * .42, z0 - b * .52), (0, z0 - b * .36), (w * .42, z0 - b * .52), (w * .2, z0 - b * .74), (-w * .2, z0 - b * .74)], 4)
-
-
-def base():
-    face('blk', ngon(-.030, -.052, .0030, n=6), 2)
-    for s in (1, -1): face('sknd', [(s * x, z) for x, z in ((.006, -.0405), (.012, -.0395), (.011, -.0425))], 2); face('lip', [(s * x, z) for x, z in ((.058, -.016), (.070, -.012), (.066, -.028), (.052, -.034))], 1) if 0 else None
-
-
-for n, f in (('scared', lambda: (eye(1, 1), eye(-1, 1), brow(1, .012, .42), brow(-1, .012, .42), lips('open'))), ('happy', lambda: (shut(1, 1), shut(-1, 1), brow(1, .008), brow(-1, .008), lips('laugh'))), ('wink', lambda: (eye(1), shut(-1), brow(1, .008, -.15), brow(-1, -.005, -.2), lips('smirk'))), ('blink', lambda: (shut(1), shut(-1), brow(1, .002), brow(-1, .002), lips('calm')))):
-    PT('face:' + n); base(); f()
-# ---------------- волосы
-PT('hairC:cap'); NC = 20; CP = [(.188, .012, .014, .02), (.182, .040, .048, .02), (.158, .075, .085, .018), (.130, .104, .118, .016), (.090, .116, .128, .016), (.045, .120, .130, .022), (.0, .121, .128, .030), (-.045, .118, .122, .036), (-.085, .108, .112, .040)]
-SK([[(S(a) * rx * .96 * (1 + .03 * S(a * 7 + i)), -C(a) * ry + oy, HZ + dz) for a in [(j + .5) / NC * math.tau for j in range(NC)]] for i, (dz, rx, ry, oy) in enumerate(CP)], lambda i, j: None if i >= 3 and (j < 5 or j > 14) and not (i == 3 and j in (4, 15)) else 'hrr' if j in (0, 19) or i == 0 else ('hr', 'hrd', 'hr')[(j + i) % 3], 'hrr')
-# пробор и боковые волны
-def wave(c0, d, L, amp, n, ph, out):
-    """волнистая прядь: c0 — корень, d — куда свисает, amp — размах волны, out — наружу"""
-    c0, d, out = V(c0), V(d), V(out); sd = d.cross(out).normalized(); return [c0 + d * L * t + out * (amp * .8 * S(t * 12 + ph)) * min(1, t * 3) + sd * (amp * C(t * 12 + ph)) * min(1, t * 3) for t in [k / (n - 1) for k in range(n)]]
-
-
-for s in (1, -1):
-    W(['hrr', 'hr', 'hr', 'hrd', 'hr'], [(s * .004, -.066, HZ + .160), (s * .052, -.100, HZ + .146), (s * .100, -.086, HZ + .100), (s * .124, -.052, HZ + .040), (s * .120, -.026, HZ - .02)], [.016, .036, .040, .036, .012], 7, jit=.05, seed=3)
-    W(['hrr', 'hrd', 'hr', 'hr'], [(s * .012, -.02, HZ + .172), (s * .078, -.04, HZ + .152), (s * .126, -.01, HZ + .085), (s * .140, .02, HZ), (s * .130, .035, HZ - .07)], [.026, .046, .048, .044, .02], 7, jit=.05, seed=8)
-W(['hrr', 'hr', 'hr'], [(.006, -.070, HZ + .160), (.040, -.112, HZ + .128), (.082, -.104, HZ + .078), (.100, -.086, HZ + .030)], [.010, .022, .018, .003], 6, seed=2)
-for i in range(11):
-    a = math.pi + (i - 5) / 5 * 1.5; q = (S(a), -C(a)); W([('hrr', 'hrd', 'hr')[0 if t == 0 else 1 + (i + t) % 2] for t in range(5)], [(q[0] * .010, .012 + q[1] * .010, HZ + .190), (q[0] * .058, .016 + q[1] * .062, HZ + .176), (q[0] * .100, .018 + q[1] * .100, HZ + .128), (q[0] * .124, .022 + q[1] * .118, HZ + .070), (q[0] * .124, .030 + q[1] * .122, HZ - .02)], [.008, .024, .036, .040, .024], 6, jit=.05, seed=70 + i)
-PT('body:lock')
-for s in (1, -1):
-    for k, (x, y, L, r) in enumerate(((.124, -.020, .37, .032), (.142, .010, .43, .040))): P_ = wave((s * x, y, HZ + .03), (s * .10, -.10, -1), L, .020, 9, k * 2.2 + (0 if s > 0 else 1.2), (s * .7, -.7, 0)); W([('hr', 'hr', 'hrd')[(q + k) % 3] for q in range(9)], P_, [r * .5, r * .9, r, r * 1.06, r, r * .98, r * .84, r * .56, .003], 7, jit=.07, seed=k + 5, twist=.09 * s)
-PT('body:hair')
-for i in range(13):
-    a = math.pi + (i - 6) / 6 * 1.42; ux, uy = S(a), -C(a); L = (.50 if i % 2 == 0 else .40) - .012 * abs(i - 6); W([('hr', 'hr', 'hrd')[(i + q) % 3] for q in range(10)], wave((ux * .096, .022 + uy * .098, HZ + .06), (ux * .24, uy * .20, -1), L, .030, 10, i * 1.9, (ux, uy, 0)), [.016, .040, .048, .050, .050, .048, .044, .036, .022, .003], 7, jit=.07, seed=i, twist=.07 * (1 if i % 2 else -1))
-for i in range(6):
-    a = math.pi + (i - 2.5) / 2.5 * 1.0; ux, uy = S(a), -C(a); W([('hr', 'hrd', 'hr')[(i + q) % 3] for q in range(9)], wave((ux * .10, .03 + uy * .120, HZ + .05), (ux * .30, uy * .30, -1), .31 + .05 * (i % 2), .032, 9, i * 2.3 + 1, (ux, uy, 0)), [.012, .034, .040, .042, .040, .038, .030, .020, .003], 6, jit=.08, seed=40 + i, twist=-.08)
-# очки на макушке
-PT('hairC:glass')
-for s in (1, -1):
-    c = V((s * .050, -.136, HZ + .150)); u, v = V((1, 0, 0)), V((0, .50, .86)); w = u.cross(v); F = lambda k, d: [tuple(c + u * x * k * s + v * z * k + w * d) for x, z in ((-.034, -.021), (.034, -.024), (.046, .012), (.038, .027), (-.030, .025), (-.040, .004))]
-    SK([F(.74, -.006), F(.74, .008), F(1.04, .010), F(1.08, .0), F(1.0, -.008)], lambda i, j: 'pink' if i else 'pnk2', 'pnk2', 'pnk2'); H('blk', F(.76, .003) + F(.7, .0), 0); H('plas', [tuple(c + u * x + v * z + w * .0065) for x, z in ((-.018, .008), (-.006, .014), (-.013, -.012), (-.020, -.012))], 0)
-    W('pink', [c + u * s * .040 + v * .012, (s * .128, -.06, HZ + .142), (s * .146, .03, HZ + .110)], .0068, 5)
-Bx('pink', (0, -.141, HZ + .156), (.028, .012, .013), (-28, 0, 0), .002)
-# пена: комья на волосах, плече, бедре
-def foam(c, r, n, seed, d=(0, 0, 0)):
+def foam(c, r, n, seed, spread=1.0):
     q = random.Random(seed)
-    for i in range(n): k = 1 if i == 0 else q.uniform(.35, .75); gblob(lambda p, e: 'foam', k3(V(c) + V((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-.8, .6))) * r * (1.0 if i else 0)), [r * k * K] * 3, 8, 5, seed=seed + i, jit=.10)
+    for i in range(n): k = 1 if i == 0 else q.uniform(.45, .85); o = V((q.uniform(-1, 1), q.uniform(-1, 1), q.uniform(-.8, .6))) * r * spread if i else V(); gblob(lambda p, e: 'foam', V(c) + o, (r * k, r * k, r * k * .9), 8, 5, seed=seed + i, jit=.07)
 
 
-PT('hairC:foam'); foam((.085, .0, HZ + .185), .040, 7, 1); foam((.145, -.012, HZ + .085), .032, 6, 2); foam((.150, -.03, HZ + .02), .018, 3, 3)
-PT('lSh:foam'); foam((SX + .010, -.014, Z(1.375)), .032, 7, 9); foam((SX + .030, -.040, Z(1.335)), .017, 4, 10)
-PT('lHip:foam'); foam((HX + .080, -.036, Z(.775)), .020, 5, 12); foam((HX + .078, -.046, Z(.735)), .012, 3, 13)
-# татуировка: рисунок на боку
-PT('body:torso'); tb = X.CUR['bm']; tb.normal_update(); TB = BVHTree.FromBMesh(tb)
-def tat(R0, R1, teeth):
-    L = tb.faces.layers.int['c']; n = 24; P = []
-    for r0, zig in ((R0, 0), (R1, teeth)):
+def drop(p, L, r):
+    """потёк пены: слезинка, утолщение внизу"""
+    gblob(lambda q, e: 'foam', V(p) - V((0, 0, L * .42)), (r, r, L * .62), 9, 7, lambda a, e: 1.0 if e < -.3 else .62 + .38 * (.5 - S(e) * .5) if e > .2 else .92, .03, 3)
+
+
+# ================= туловище
+part('hips', (0, -.03, 2.40)); part('spine', (0, -.10, 2.62), 'hips')
+TR = [(2.30, .44, -.33, .24), (2.46, .41, -.350, .20), (2.58, .335, -.350, .12), (2.71, .232, -.325, .05), (2.82, .262, -.285, .09), (2.93, .305, -.255, .13), (3.06, .350, -.235, .165), (3.16, .385, -.205, .170), (3.235, .345, -.165, .150), (3.285, .195, -.135, .120), (3.33, .115, -.115, .095)]
+LB('skn', [oct(z, w, -w, f, b, .62) for z, w, f, b in TR], .007)
+# ключицы, рёберная дуга, пупок, лопатки
+for s in (1, -1):
+    hull('skn', M2(s, [(.02, -.126, 3.283), (.20, -.163, 3.238), (.35, -.140, 3.258), (.34, -.10, 3.24), (.18, -.12, 3.22), (.03, -.10, 3.25), (.20, -.138, 3.262)]), .004)
+    hull('skn', M2(s, [(.050, -.300, 2.83), (.20, -.258, 2.89), (.25, -.20, 2.84), (.21, -.258, 2.795), (.085, -.316, 2.765), (.1, -.2, 2.82)]), .004)      # рёбра
+    hull('skn', M2(s, [(.07, .172, 3.16), (.27, .176, 3.18), (.30, .165, 3.02), (.16, .176, 2.96), (.17, .195, 3.07), (.16, .10, 3.07)]), .008)                                    # лопатки
+hull('sknd', [(0, -.345, 2.665), (.012, -.342, 2.63), (0, -.348, 2.585), (-.012, -.342, 2.63), (0, -.30, 2.63)], 0)
+# грудь и бандо: несколько крупных плоскостей, как на листе
+def hullc(colf, pts, bev=.007):
+    """выпуклое тело, краска грани — по её нормали и середине"""
+    bm = bmesh.new(); kl = bm.faces.layers.int.new('k')
+    for p in pts: bm.verts.new(V(p))
+    r = bmesh.ops.convex_hull(bm, input=bm.verts); bmesh.ops.delete(bm, geom=list({g for g in r['geom_interior'] + r['geom_unused'] if isinstance(g, bmesh.types.BMVert)}), context='VERTS'); bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(5), verts=bm.verts, edges=bm.edges); bm.normal_update(); cols = []
+    for f in bm.faces:
+        c = colf(f.normal, f.calc_center_median())
+        if c not in cols: cols.append(c)
+        f[kl] = cols.index(c)
+    ML._bevel(bm, bev); ML._merge(bm, cols)
+
+
+for s in (1, -1):
+    hull('skn', M2(s, [(.030, -.165, 3.215), (.160, -.185, 3.245), (.300, -.160, 3.215), (.365, -.150, 3.12), (.335, -.270, 3.125), (.200, -.372, 3.125), (.085, -.350, 3.085), (.030, -.260, 3.10), (.20, -.10, 2.98), (.08, -.16, 3.0)]), .006)
+    hullc(lambda n, c: 'pnkd' if n.z < -.30 else 'pink', M2(s, [(.062, -.355, 3.070), (.150, -.395, 3.125), (.255, -.380, 3.140), (.335, -.295, 3.145), (.372, -.190, 3.120), (.378, -.170, 3.02), (.345, -.270, 2.955), (.160, -.428, 3.045), (.262, -.418, 3.040), (.330, -.345, 3.045), (.095, -.375, 2.955), (.190, -.375, 2.900), (.290, -.315, 2.900), (.062, -.350, 2.990), (.20, -.12, 2.94), (.20, -.12, 3.10), (.34, -.12, 3.0)]), .008)
+    hullc(lambda n, c: 'pnkd' if n.z < -.2 else 'pink', M2(s, [(.052, -.378, 3.052), (.052, -.378, 3.008), (.052, -.33, 3.052), (.052, -.33, 3.008), (.145, -.408, 3.075), (.145, -.400, 2.985), (.14, -.34, 3.09), (.14, -.34, 2.97)]), .005)
+    for dz, L in ((.018, .07), (-.006, .06)): hull('pnkd', M2(s, [(.066, -.392, 3.032 + dz), (.066 + L, -.4185, 3.036 + dz * 1.7), (.068, -.386, 3.022 + dz), (.07, -.370, 3.03 + dz)]), 0)
+    worm('pink', M2(s, [(.275, -.300, 3.140), (.262, -.205, 3.235), (.190, -.130, 3.310), (.105, .02, 3.345), (.04, .115, 3.340)]), [.010, .0095, .009, .009, .009], 5)
+LB('pink', [oct(z, w, -w, f, b, .62) for z, w, f, b in ((2.935, .300, -.20, .130), (2.94, .322, -.215, .152), (3.02, .354, -.225, .172), (3.095, .376, -.215, .182), (3.10, .345, -.18, .16))], .005, (0, 0), lambda i, j: 'pnkd' if i == 1 else None)
+torus('gold', (0, -.375, 3.03), .058, .0185, 12, 6, (90, 0, 0)); hull('sknd', [(.012, -.30, 3.12), (-.012, -.30, 3.12), (0, -.335, 3.05), (0, -.30, 2.98), (0, -.26, 3.05)], 0)
+# татуировки-крышки внизу живота
+tb = X.CUR['bm']; tb.normal_update(); TBV = BVHTree.FromBMesh(tb)
+
+
+def tat(cx, cz, rings):
+    L = tb.faces.layers.int['c']; n = 28; P = []
+    for r0, zg in rings:
         row = []
-        for i in range(n): r = r0 + (zig if i % 2 else 0); a = i / n * math.tau; o = V((.092 + S(a) * r * .72, -.30, Z(1.022) + C(a) * r)) * K; h = TB.ray_cast(o, V((-.10, 1, 0)).normalized()); row.append(tb.verts.new((h[0] if h[0] else o) + V((.4, -.9, 0)) * .0022 * K))
-        P.append(row)
+        for i in range(n): r = r0 + (zg if i % 2 else 0); a = i / n * tau; h = TBV.ray_cast(V((cx + S(a) * r * .92, -2, cz + C(a) * r * .85)), V((0, 1, 0))); row.append((h[0] or V((cx, -.3, cz))) + V((0, -.004, 0)))
+        P.append([tb.verts.new(p) for p in row])
     for i in range(n):
         q = [P[0][i], P[0][(i + 1) % n], P[1][(i + 1) % n], P[1][i]]
         if (q[1].co - q[0].co).cross(q[2].co - q[0].co).y > 0: q = q[::-1]
-        tb.faces.new(q)[L] = X._ids().index('sknd')
-tat(.020, .025, .004); tat(.0, .009, .0)
-X.PARTS.pop('spine:tat', None)
+        tb.faces.new(q)[L] = X._ids().index('blsh')
 
-# ================= сборка: один скелет, один меш + четыре лица
-out = os.path.join(OUT, 'beach.glb'); hide = [n for n in X.PARTS if n.startswith('face:') and n != 'face:wink']; objs = finish(out, None, aoD=.10 * K)
-bpy.ops.object.select_all(action='DESELECT'); ad = bpy.data.armatures.new('rig'); arm = bpy.data.objects.new('rig', ad); bpy.context.scene.collection.objects.link(arm); bpy.context.view_layer.objects.active = arm; bpy.ops.object.mode_set(mode='EDIT')
-for n, (pa, p) in J.items():
-    b = ad.edit_bones.new(n); b.head = k3(p); b.tail = k3(V(p) + V((0, 0, .04))); b.parent = ad.edit_bones[pa] if pa else None
-bpy.ops.object.mode_set(mode='OBJECT'); WF = {k[2:]: v for k, v in globals().items() if k.startswith('w_')}
-for n, o in objs.items():
-    kind, sub = n.split(':'); vg = {b: o.vertex_groups.new(name=b) for b in J}
-    for v in o.data.vertices:
-        w = WF[sub](o.matrix_world @ v.co / K) if kind == 'body' else {'head' if kind == 'face' else kind: 1}; t = sum(w.values())
-        for b, x in sorted(w.items(), key=lambda q: -q[1])[:4]:
-            if x / t > .004: vg[b].add([v.index], x / t, 'REPLACE')
-ms = [o for n, o in objs.items() if not n.startswith('face:')]
-for o in ms: o.select_set(True)
-bpy.context.view_layer.objects.active = ms[0]; bpy.ops.object.join(); girl = ms[0]; girl.name = girl.data.name = 'girl'; GS = [girl]
-for n, o in objs.items():
-    if n.startswith('face:'): o.name = o.data.name = 'face_' + n[5:]; GS.append(o)
-for o in GS: o.parent = arm; md = o.modifiers.new('a', 'ARMATURE'); md.object = arm
-bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_image_format='AUTO', export_vertex_color='MATERIAL', export_all_vertex_colors=False, export_skins=True, export_animations=False, export_rest_position_armature=True)
-print('RESULT skinned', len(J), 'костей', sum(len(p.vertices) - 2 for o in GS for p in o.data.polygons), 'треугольников', os.path.getsize(out) // 1024, 'КБ'); bpy.ops.wm.save_as_mainfile(filepath=out[:-4] + '.blend')
+
+for s in (1, -1): tat(s * .205, 2.625, ((.048, 0), (.060, .008))); tat(s * .205, 2.625, ((.030, 0), (.036, 0)))
+
+# ================= шорты
+part('hips')
+SR = [(2.02, .10, -.27, .17, 0), (2.14, .33, -.365, .27, 0), (2.25, .515, -.385, .305, .02), (2.36, .485, -.392, .285, .05), (2.455, .430, -.392, .240, .07), (2.462, .442, -.402, .250, .07), (2.545, .408, -.388, .205, .07), (2.548, .375, -.36, .18, .07)]
+LB('den', [oct(z, w, -w, f, b, .60, t) for z, w, f, b, t in SR], .010, (1, 1), lambda i, j: 'dend' if i in (4, 5, 6) else None)
+for s in (1, -1):
+    hull('den', M2(s, [(.05, .312, 2.33), (.26, .322, 2.335), (.285, .300, 2.20), (.16, .312, 2.13), (.04, .310, 2.20), (.15, .345, 2.24), (.15, .22, 2.25)]), .008); hull('dend', M2(s, [(.075, .338, 2.325), (.235, .338, 2.33), (.235, .330, 2.22), (.155, .338, 2.165), (.075, .338, 2.215), (.15, .25, 2.25)]), .006)      # ягодица и карман
+    hull('denl', M2(s, [(.075, .344, 2.315), (.235, .344, 2.32), (.235, .342, 2.303), (.075, .344, 2.298), (.15, .3, 2.31)]), 0)
+    for x, y, r in ((.17, -.402, 0), (.395, -.285, 50), (.425, .05, 90), (.24, .258, 165)): box('den', (s * x, y, 2.50 - (.03 if y < -.2 else -.02 if y > .2 else 0)), (.042, .03, .115), (0, 0, s * r), .006)
+    hull('dend', M2(s, [(.20, -.394, 2.43), (.40, -.318, 2.445), (.455, -.22, 2.40), (.38, -.335, 2.36), (.24, -.394, 2.385), (.3, -.28, 2.40)]), .004)      # карман спереди
+    for x, z, w, h, q in ((.375, 2.285, .07, .035, -.365), (.30, 2.235, .05, .025, -.385)): hull('denl', M2(s, [(x - w, q + .0, z + h), (x + w * .8, q + .035, z + h * .7), (x + w, q + .045, z - h * .4), (x, q + .02, z - h), (x - w * .8, q, z - h * .5), (x, q + .10, z)]), 0); hull('skn', M2(s, [(x - w * .4, q - .006, z + h * .3), (x + w * .4, q + .012, z + h * .2), (x, q, z - h * .5), (x, q + .08, z)]), 0)
+hull('dend', [(.028, -.398, 2.43), (-.018, -.398, 2.43), (.024, -.392, 2.20), (-.010, -.384, 2.16), (.018, -.30, 2.09), (0, -.3, 2.3)], .004); cyl('gold', (.0, -.36, 2.475), (0, -.428, 2.478), .026, .022, 8, bev=.004)
+CH = [V((S(a) * .478, (-.398 if C(a) > 0 else .262) * abs(C(a)) ** .8, 2.435 - .135 * max(0, C(a)) ** 1.6 - .02 * max(0, -C(a)))) for a in [i / 40 * tau for i in range(41)]]
+CH = [p + V((p.x, p.y, 0)).normalized() * .030 for p in CH]; chain('gold', CH, .066, .0235)
+
+# ================= ноги
+ss_ = lambda t: max(0, min(1, t)) ** .85
+for nm, s in (('l', 1), ('r', -1)):
+    part(nm + 'Hip', (s * .29, -.03, 2.30), 'hips')
+    LG = [(2.42, .42, .10, -.24, .20), (2.18, .548, .035, -.330, .275), (1.97, .575, .052, -.335, .268), (1.77, .577, .100, -.285, .262), (1.50, .566, .268, -.150, .212), (1.415, .540, .300, -.115, .165), (1.36, .515, .325, -.07, .13)]
+    LB('skn', [oct(z, o, i, f, b, .62, 0, s) for z, o, i, f, b in LG], .007)
+    hull('skn', M2(s, [(.34, -.135, 1.50), (.50, -.135, 1.50), (.335, -.128, 1.42), (.495, -.128, 1.42), (.36, -.155, 1.465), (.48, -.155, 1.465), (.42, -.05, 1.46)]), .010)      # колено
+    # штанина: косой край от паха к бедру, бахрома клиньями
+    def hem(dz, k):
+        P = oct(0, .548 + k, .020 - k * .4, -.345 - k, .292 + k, .60); return [(s * x, y, 2.00 + .20 * ss_((x - .03) / .52) + dz + (.015 if y > .2 else 0)) for x, y, z in P]
+    LB('den', [oct(2.36, .47, .10, -.36, .27, .6, 0, s), hem(.09, .028), hem(.02, .038), hem(-.005, .040), hem(-.005, .0)], .008, (1, 0), lambda i, j: 'dend' if i in (2, 3) else None)
+    E = [V(p) for p in hem(-.002, .034)]; rn = random.Random(5 if s > 0 else 9)
+    for j in range(8):
+        a, b = E[j], E[(j + 1) % 8]; L = (b - a).length; m = max(1, round(L / .085))
+        for q in range(m):
+            p0, p1 = a + (b - a) * (q / m), a + (b - a) * ((q + 1) / m); n = V(((p0.x + p1.x) / 2 - s * .28, (p0.y + p1.y) / 2 + .03, 0)).normalized(); t = p0 + (p1 - p0) * rn.uniform(.35, .65) + V((0, 0, -rn.uniform(.065, .115))) - n * .004; hull('denl', [p + n * o + V((0, 0, dz)) for p in (p0, p1) for o in (.008, -.020) for dz in (.022, -.016)] + [t + n * .004, t - n * .010], 0)
+    part(nm + 'Kn', (s * .425, .02, 1.42), nm + 'Hip')
+    LB('skn', [oct(z, o, i, f, b, .62, 0, s) for z, o, i, f, b in ((1.52, .48, .33, -.04, .12), (1.43, .525, .312, -.095, .165), (1.375, .548, .318, -.112, .195), (1.245, .742, .350, -.055, .375), (1.135, .755, .340, -.030, .390), (.72, .752, .572, .075, .295), (.56, .742, .580, .055, .310))], .007, (1, 1), lambda i, j: 'sknd' if i in (1, 2) and j == 0 else None)
+    # стопа
+    hull('skn', M2(s, [(.585, .055, .66), (.740, .055, .66), (.585, .300, .66), (.740, .300, .66), (.590, .375, .50), (.735, .375, .50), (.600, .385, .405), (.725, .385, .405), (.575, .16, .46), (.755, .16, .46), (.575, .20, .36), (.76, .20, .36)]), .012)
+    hull('skn', M2(s, [(.585, .06, .60), (.735, .06, .60), (.575, .22, .36), (.765, .22, .36), (.585, -.04, .40), (.815, -.04, .38), (.565, -.13, .262), (.910, -.11, .250), (.565, -.13, .195), (.910, -.11, .195), (.60, -.145, .295), (.86, -.13, .280), (.60, .1, .30), (.8, .1, .30)]), .012)
+    for k in range(5):
+        x = .592 + k * .0735; y1 = (-.215, -.222, -.205, -.182, -.155)[k]; w = (.043, .032, .031, .030, .028)[k]; hull('skn', M2(s, [(x + a * w, y, z) for a in (-1, 1) for y, z in ((-.10, .262), (-.10, .192), (y1 + .035, .258), (y1, .225), (y1, .195))]), .008); hull('nail', M2(s, [(x + a * w * .62, y, z) for a in (-1, 1) for y, z in ((y1 + .030, .262), (y1 - .004, .230), (y1 + .02, .22))]), .003)
+    # платформа, каблук, ремешки
+    PL = [(.548, .125), (.80, .13), (.915, .06), (.940, -.06), (.925, -.16), (.85, -.232), (.625, -.232), (.548, -.17)]
+    LB('plas', [M2(s, [(.74 + (x - .74) * k, y * k, z) for x, y in PL]) for z, k in ((0, .985), (.012, 1.0), (.17, 1.0), (.185, .99))], .010)
+    HL = [(.590, .245), (.735, .245), (.775, .29), (.775, .375), (.735, .425), (.590, .425), (.552, .375), (.552, .29)]
+    LB('plas', [M2(s, [(.663 + (x - .663) * k, y, z) for x, y in HL]) for z, k in ((0, .94), (.012, .96), (.36, 1.0), (.375, .98))], .010)
+    hull('plas', M2(s, [(.565, .25, .375), (.765, .25, .375), (.565, .25, .25), (.765, .25, .25), (.555, .10, .185), (.885, .10, .185), (.56, .13, .08), (.82, .13, .08), (.56, .18, .33), (.80, .18, .33)]), .008)
+    AN = lambda z, k: oct(z, .752 + k, .570 - k, .055 - k, .305 + k, .62, 0, s)
+    LB('plas', [AN(.585, -.01), AN(.583, .020), AN(.668, .022), AN(.666, -.01)], .007, (0, 0)); box('gold', (s * .785, .16, .626), (.018, .05, .065), bev=.005)
+    hull('plas', M2(s, [(.628, .040, .60), (.695, .040, .60), (.655, -.062, .415), (.735, -.062, .415), (.680, -.135, .315), (.770, -.135, .315), (.64, .06, .58), (.69, .06, .58), (.67, -.04, .38), (.73, -.04, .38), (.70, -.11, .29), (.75, -.11, .29)]), .005)
+    hull('plas', M2(s, [(.550, -.06, .20), (.552, -.06, .30), (.60, -.075, .335), (.74, -.085, .355), (.86, -.075, .325), (.930, -.055, .275), (.932, -.055, .20), (.548, -.155, .20), (.552, -.155, .275), (.60, -.165, .305), (.74, -.172, .318), (.86, -.160, .295), (.932, -.14, .255), (.934, -.14, .20)]), .006)
+    for x in (.572, .752): worm('plas', M2(s, [(x, .20, .60), (x + (.006 if x > .7 else -.006), .29, .50), (x, .30, .40), (x, .27, .34)]), [.016, .016, .016, .018], 5)
+
+# ================= руки
+SHL, ELB, WRI = (.375, -.02, 3.185), (.575, .015, 2.62), (.875, -.02, 2.275)
+for nm, s in (('l', 1), ('r', -1)):
+    part(nm + 'Sh', (s * SHL[0], SHL[1], SHL[2]), 'spine')
+    LB('skn', limb([(.315, -.005, 3.235), (.365, -.005, 3.215), (.425, -.005, 3.135), (.462, .0, 3.00), (.520, .012, 2.80), (.572, .015, 2.63), (.592, .015, 2.56)], [(.055, .10), (.092, .135), (.102, .138), (.084, .118), (.074, .100), (.072, .096), (.05, .07)], s), .012)
+    part(nm + 'El', (s * ELB[0], ELB[1], ELB[2]), nm + 'Sh')
+    LB('skn', limb([(.555, .015, 2.685), (.582, .015, 2.635), (.625, .01, 2.565), (.690, .0, 2.475), (.800, -.012, 2.345), (.880, -.02, 2.255), (.90, -.02, 2.23)], [(.045, .07), (.078, .100), (.094, .120), (.092, .116), (.066, .088), (.050, .074), (.04, .06)], s), .012)
+    for t, r, tk in ((.0, .108, .0235), (.052, .112, .0235)):
+        c = V((s * (.812 + t * .66), -.012, 2.328 - t * .75)); d = V((s * .66, 0, -.75)); u = V((0, 1, 0)); w = d.cross(u); LB('gold', [[c + d * dd + w * C(a) * rr * .86 + u * S(a) * rr for a in [(j + .5) / 12 * tau for j in range(12)]] for dd, rr in ((-tk * .7, r - .03), (-tk, r - .008), (-tk * .5, r + .010), (tk * .5, r + .010), (tk, r - .008), (tk * .7, r - .03))], .005, (0, 0))
+    # кисть
+    part(nm + 'Wr', (s * WRI[0], WRI[1], WRI[2]), nm + 'El'); wr = V((s * .872, -.02, 2.272)); d = V((s * .56, 0, -.83)).normalized(); o = V((s * .83, 0, .56)).normalized(); pt = lambda t, n, y: wr + d * t + o * n + V((0, y, 0))
+    hull('skn', [pt(t, n, y) for t, n, y in ((-.03, .046, -.062), (-.03, .046, .062), (-.03, -.046, -.062), (-.03, -.046, .062), (.10, .054, -.105), (.10, .054, .088), (.10, -.050, -.110), (.10, -.046, .085), (.245, .046, -.132), (.265, .048, -.04), (.262, .046, .05), (.240, .040, .122), (.235, -.032, -.130), (.255, -.034, -.04), (.25, -.034, .05), (.225, -.030, .120))], .010)
+    for k in range(4):
+        y = (-.104, -.036, .034, .100)[k]; L = (.118, .130, .122, .100)[k]; r = (.035, .036, .035, .031)[k]; t0 = (.238, .258, .252, .230)[k]; kn = pt(t0, .006, y); part('%sF%d' % (nm, k), kn, nm + 'Wr'); d1 = V((s * .40, (k - 1.5) * .05, -.92)).normalized(); d2 = V((s * .20, (k - 1.5) * .07, -.98)).normalized(); p1 = kn + d1 * L * .95; p2 = p1 + d2 * L * .78
+        LB('skn', limb([kn - d1 * .035, kn + d1 * .01, kn + d1 * L * .5, p1, p1 + d2 * .012], [r * .8, r * 1.08, r, r * .98, r * .7], 1, 6), .006); ball('skn', p1, r * .97, 1); part('%sF%db' % (nm, k), p1, '%sF%d' % (nm, k)); w = V((0, 1, 0))
+        LB('skn', limb([p1 - d2 * .015, p1 + d2 * .008, p1 + d2 * L * .45, p2], [r * .7, r * .97, r * .86, r * .62], 1, 6), .006)
+        hull('nail', [p2 - d2 * .052 + o * r * .52 + w * a * r * .62 for a in (-1, 1)] + [p2 - d2 * .04 + o * r * .95 + w * a * r * .30 for a in (-1, 1)] + [p2 + d2 * .012 + o * r * .30 + w * a * r * .66 for a in (-1, 1)] + [p2 + d2 * .012 - o * r * .10 + w * a * r * .5 for a in (-1, 1)] + [p2 + d2 * .070 + o * .004 + w * a * .014 for a in (-1, 1)] + [p2 + d2 * .070 - o * .008 + w * a * .010 for a in (-1, 1)], .003)
+    tb0 = pt(.085, -.020, -.085); part(nm + 'F4', tb0, nm + 'Wr'); d1 = V((s * .22, -.50, -.84)).normalized(); d2 = V((s * -.02, -.22, -.97)).normalized(); p1 = tb0 + d1 * .115; p2 = p1 + d2 * .095
+    LB('skn', limb([tb0 - d1 * .05, tb0 + d1 * .02, p1, p1 + d2 * .05, p2], [.040, .047, .038, .035, .022], 1, 6), .006); f = V((0, -1, 0)); w = V((1, 0, 0)); hull('nail', [p2 - d2 * .045 + f * .022 + w * a * .018 for a in (-1, 1)] + [p2 + d2 * .01 + f * .018 + w * a * .020 for a in (-1, 1)] + [p2 + d2 * .01 - f * .004 + w * a * .016 for a in (-1, 1)] + [p2 + d2 * .062 + w * a * .012 for a in (-1, 1)], .003)
+
+# ================= рубашка: замкнутая оболочка, изнанка сплошная
+part('spine')
+def shirt(rows, th=.030):
+    """rows: столбцы от полы вокруг спины к другой поле; столбец — точки сверху вниз (снаружи). Изнанка — та же ткань, сдвинутая внутрь"""
+    R = []
+    for i, col in enumerate(rows):
+        a, b = rows[max(0, i - 1)], rows[min(len(rows) - 1, i + 1)]; out = [V(p) for p in col]; inn = []
+        for j, p in enumerate(out):
+            t = (V(b[j]) - V(a[j])).normalized(); dn = (V(col[min(j + 1, len(col) - 1)]) - V(col[max(j - 1, 0)])).normalized(); n = dn.cross(t); n = n.normalized() if n.length > .01 else V((0, 1, 0)); q = V((p.x, p.y + .05, 0)); n = n if n.dot(q) >= 0 else -n; inn.append(p - n * th)
+        R.append(out + inn[::-1])
+    LB('leo', R, .006, (1, 1))
+
+
+COL = [((.455, -.150, 2.93), (.415, -.215, 2.70), (.485, -.225, 2.42), (.560, -.250, 2.13)), ((.515, -.085, 2.90), (.490, -.125, 2.68), (.570, -.140, 2.40), (.665, -.150, 2.12)), ((.555, .050, 2.80), (.540, .040, 2.62), (.610, .050, 2.36), (.690, .060, 2.13)),
+       ((.480, .180, 2.70), (.470, .200, 2.56), (.545, .250, 2.32), (.615, .300, 2.14)), ((.300, .255, 2.60), (.300, .270, 2.48), (.360, .345, 2.28), (.400, .420, 2.13)), ((.110, .285, 2.55), (.115, .300, 2.44), (.130, .385, 2.26), (.150, .460, 2.12))]
+shirt([[(-x, y, z) for x, y, z in c] for c in COL] + [list(c) for c in COL[::-1]])
+# отворот-валик поверх спины, от рукава к рукаву
+RL = [(.515, -.02, 2.865), (.535, .09, 2.775), (.45, .205, 2.675), (.29, .285, 2.590), (.10, .318, 2.540)]; RL = RL + [(-x, y, z) for x, y, z in RL[::-1]]
+for pf in (((-.030, .045), (.022, .050), (.048, .005), (.036, -.058), (-.012, -.070), (-.036, -.02)), ((.0, .120), (.034, .118), (.050, .070), (.040, .030), (.0, .03))): LB('leo', [[V(p) + V((p[0], p[1], 0)).normalized() * u + V((0, 0, v)) for u, v in pf] for p in RL], .008)
+for s in (1, -1):      # планка-отворот полы
+    P = [V((s * x, y, z)) for x, y, z in ((.450, -.160, 2.95), (.405, -.232, 2.70), (.475, -.243, 2.42), (.552, -.268, 2.125))]; LB('leo', [[p + V((s * a, b, 0)) for a, b in ((-.030, -.012), (.020, -.026), (.062, -.004), (.056, .016), (-.026, .022))] for p in P], .006)
+# рукава с отворотом
+for nm, s in (('l', 1), ('r', -1)):
+    part(nm + 'Sh')
+    LB('leo', limb([(.462, .0, 2.990), (.490, .008, 2.895), (.545, .012, 2.735), (.562, .013, 2.682)], [(.088, .122), (.122, .150), (.146, .172), (.142, .168)], s, 8), .008)
+    LB('leo', limb([(.520, .010, 2.812), (.524, .010, 2.800), (.560, .013, 2.695), (.566, .014, 2.676), (.558, .013, 2.70)], [(.120, .150), (.166, .192), (.178, .204), (.150, .178), (.10, .13)], s, 8), .008)
+
+# ================= голова
+HZ = Z(147); part('neck', (0, .0, 3.31), 'spine'); LB('skn', [oct(z, w, -w, f, b, .6) for z, w, f, b in ((3.27, .112, -.105, .10), (3.36, .100, -.110, .095), (3.50, .100, -.125, .085), (3.56, .09, -.11, .08))], .008); hull('sknd', [(.07, -.117, 3.42), (-.07, -.117, 3.42), (0, -.135, 3.30), (.05, -.06, 3.4), (-.05, -.06, 3.4), (.09, -.10, 3.50), (-.09, -.10, 3.50)], 0)
+part('head', (0, .02, 3.46), 'neck')
+PV = dict(A0=(0, -.235, .235), A1=(0, -.291, .135), A2=(0, -.296, .050), A3=(0, -.289, .012), A4=(0, -.362, -.092), A5=(0, -.296, -.112), A6=(0, -.298, -.140), A8=(0, -.292, -.205), A9=(0, -.280, -.222), A10=(0, -.292, -.262), A11=(0, -.245, -.285), A12=(0, -.10, -.245),
+          B0=(.075, -.222, .240), B1=(.095, -.272, .138), B2=(.058, -.287, .055), B3=(.040, -.270, .004), B4=(.034, -.276, -.060), BW=(.040, -.294, -.098), B5=(.044, -.284, -.120), B7=(.072, -.262, -.170), B9=(.045, -.270, -.225), B10=(.052, -.276, -.262), B11=(.048, -.225, -.282),
+          C0=(.140, -.165, .245), C1=(.165, -.215, .145), C2=(.140, -.258, .066), C3=(.098, -.262, -.034), C4=(.122, -.262, -.070), C5=(.112, -.246, -.150), C7=(.102, -.232, -.222), C11=(.095, -.150, -.258),
+          D1=(.200, -.100, .145), D2=(.182, -.200, .030), D4=(.186, -.150, -.050), D5=(.166, -.120, -.145), D7=(.152, -.055, -.195), D11=(.125, -.03, -.22), E1=(.205, .04, .16), E4=(.190, .02, -.06), E7=(.150, .03, -.195), E11=(.10, .06, -.20))
+FQ = ('A0 B0 B1 A1', 'B0 C0 C1 B1', 'C0 E1 D1', 'C0 D1 C1', 'A1 B1 B2 A2', 'B1 C1 C2 B2', 'C1 D1 D2 C2', 'A2 B2 B3 A3', 'B2 C2 D2 C3 B3', 'A3 B3 B4 A4', 'A4 B4 BW', 'A4 BW A5', 'BW B5 A5', 'A5 B5 A6', 'B4 B5 BW', 'B3 C3 B4', 'C3 C4 B4', 'B4 C4 C5 B5', 'C3 D2 C4', 'D2 D4 C4', 'C4 D4 D5 C5', 'B5 C5 B7', 'A6 B5 B7', 'A6 B7 A8', 'B7 B9 A8', 'A8 B9 A9', 'B7 C5 C7 B9', 'C5 D5 C7', 'A9 B9 B10 A10', 'B9 C7 B10', 'A10 B10 B11 A11', 'B10 C7 C11 B11', 'C7 D5 D7', 'C7 D7 C11', 'A11 B11 A12', 'B11 C11 A12', 'C11 D7 D11', 'C11 D11 E11', 'C11 E11 A12', 'D1 E1 E4 D4', 'D1 D4 D2', 'D4 E4 E7 D5', 'D5 E7 D7', 'D7 E7 E11 D11')
+HK = 1.04; bm = bmesh.new(); bv = {}
+for s in (1, -1):
+    for n, (x, y, z) in PV.items():
+        key = n if x == 0 else n + ('+' if s > 0 else '-')
+        if key not in bv: bv[key] = bm.verts.new((s * x * HK, y * HK, HZ + z * HK))
+    for f in FQ:
+        vs = [bv[n if PV[n][0] == 0 else n + ('+' if s > 0 else '-')] for n in f.split()]
+        try: bm.faces.new(vs if s > 0 else vs[::-1])
+        except ValueError: pass
+bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+if sum(f.normal.y * f.calc_area() for f in bm.faces) > 0: bmesh.ops.reverse_faces(bm, faces=bm.faces)
+bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bmh = X.CUR['bm']; Lc = bmh.faces.layers.int['c']; mp = {v: bmh.verts.new(v.co) for v in bm.verts}
+for f in bm.faces: bmh.faces.new([mp[v] for v in f.verts])[Lc] = X._ids().index('skn')
+bm.free(); bmh.normal_update(); FB = BVHTree.FromBMesh(bmh)
+hull('hrk', mirr([(.17, -.13, HZ + .23), (.205, .0, HZ + .10), (.20, .04, HZ - .06), (.13, .06, HZ - .20), (.10, .20, HZ - .10), (.13, .22, HZ + .12), (.08, .12, HZ + .26), (.06, -.16, HZ + .255)]), 0)      # затылок
+for s in (1, -1):
+    hull('skn', M2(s, [(.198, -.045, HZ + .0), (.222, -.030, HZ + .035), (.240, .015, HZ + .030), (.236, .015, HZ - .03), (.210, -.02, HZ - .085), (.198, -.035, HZ - .07), (.19, .02, HZ - .02)]), .006); hull('sknd', M2(s, [(.222, -.022, HZ + .012), (.236, .006, HZ + .010), (.222, -.014, HZ - .035), (.21, .0, HZ)]), 0)
+    cxh = V((s * .228, -.030, HZ - .185)); LB('gold', [[cxh + V((S(a) * rx * .62 * s, -S(a) * rx * .78, C(a) * rz)) + V((s * .78, .62, 0)) * t for a in [(j + .5) / 12 * tau for j in range(12)]] for rx, rz, t in ((.066, .084, -.020), (.094, .114, -.020), (.094, .114, .020), (.066, .084, .020), (.066, .084, -.020))], .005, (0, 0))
+
+
+def proj(x, z): h = FB.ray_cast(V((x, -2, HZ + z)), V((0, 1, 0))); return h[0] if h[0] else V((x, -.20, HZ + z))
+
+
+def face(col, pts, lay=1):
+    """плоский рисунок, лежащий на лице"""
+    t = bmesh.new(); t.faces.new([t.verts.new((x, 0, z)) for x, z in pts]); bmesh.ops.triangulate(t, faces=t.faces); bmesh.ops.subdivide_edges(t, edges=t.edges, cuts=2, use_grid_fill=True); bm = X.CUR['bm']; L = bm.faces.layers.int['c']; id_ = X._ids().index(col); m = {v: bm.verts.new(proj(v.co.x, v.co.z) + V((0, -.0035 - .0022 * lay, 0))) for v in t.verts}
+    for f in t.faces:
+        q = [m[v] for v in f.verts]; n = (q[1].co - q[0].co).cross(q[2].co - q[0].co); bm.faces.new(q[::-1] if n.y > 0 else q)[L] = id_
+    t.free()
+
+
+def slab(col, pts, th=.012, bev=.0): hull(col, [proj(x, z) + V((0, d, 0)) for x, z in pts for d in (-th, .02)], bev)      # выпуклая накладка
+
+
+def stroke(col, pts, w, lay=3):
+    n = len(pts); A, B = [], []
+    for i, (x, z) in enumerate(pts): a, b = pts[max(0, i - 1)], pts[min(n - 1, i + 1)]; d = V((b[0] - a[0], b[1] - a[1], 0)).normalized(); A.append((x - d.y * w[i], z + d.x * w[i])); B.append((x + d.y * w[i], z - d.x * w[i]))
+    for i in range(n - 1): face(col, [A[i], A[i + 1], B[i + 1], B[i]], lay)
+
+
+ng = lambda cx, cz, r, rz=None, n=10: [(cx + S(i / n * tau) * r, cz + C(i / n * tau) * (rz or r)) for i in range(n)]
+
+
+def lash(s, up=1, dy=0):
+    for x, z, dx, dz, w in ((.100, .030, -.004, .018, .006), (.126, .032, .008, .026, .0075), (.150, .033, .022, .030, .0095), (.172, .032, .038, .030, .010), (.186, .024, .048, .018, .010)): hull('blk', [proj(s * a, b + dy) + V((0, o, 0)) for a, b in ((x - w, z - .010), (x + w, z - .012)) for o in (-.016, .01)] + [proj(s * min(x + dx, .20), z + dz * up + dy) + V((s * max(0, x + dx - .20), -.020, 0))], 0)
+
+
+def eye(s, wide=0):
+    m = lambda P: [(s * x, z) for x, z in P]
+    if wide: E = [(.052, .002), (.066, .032), (.095, .048), (.130, .046), (.158, .024), (.160, -.002), (.135, -.030), (.098, -.036), (.068, -.022)]; c = (s * .108, .006)
+    else: E = [(.052, -.006), (.076, .016), (.108, .028), (.140, .030), (.165, .026), (.150, -.006), (.118, -.026), (.082, -.022)]; c = (s * .112, .003)
+    face('eysh', m([(.046, .004), (.070, .050 + wide * .014), (.115, .062 + wide * .018), (.160, .058 + wide * .01), (.188, .040), (.150, .015), (.09, .01)]), 1); face('wht', m(E), 2); face('iris', ng(*c, .029 if not wide else .026), 3); face('blk', ng(*c, .015 if not wide else .011), 4); face('wht', ng(c[0] - .010, c[1] + .012, .0075, n=6), 5)
+    U_ = [(.044, -.012), (.070, .018), (.104, .032), (.140, .034), (.168, .030), (.196, .046)] if not wide else [(.046, -.002), (.064, .036), (.095, .053), (.130, .051), (.160, .028), (.192, .036)]
+    stroke('blk', m(U_), [.004, .0095, .0120, .0135, .0125, .001], 4); stroke('brn', m([(.160, .006), (.148, -.010 - wide * .006), (.118, -.029 - wide * .008), (.085, -.024 - wide * .008)]), [.004, .0035, .003, .001], 3); lash(s, 1, .004 + wide * .010)
+
+
+def shut(s, happy=0):
+    m = lambda P: [(s * x, z) for x, z in P]
+    face('eysh', m([(.048, .000), (.072, .040), (.115, .054), (.160, .046), (.186, .022), (.150, .0), (.09, -.006)]), 1); face('blsh', m([(.062, .004), (.084, .030), (.115, .038), (.148, .030), (.160, .006), (.11, -.008)]), 2)
+    stroke('blk', m([(.044, -.004), (.075, -.014), (.110, -.018), (.145, -.013), (.172, .0), (.196, .016)] if not happy else [(.044, -.014), (.074, .010), (.108, .018), (.142, .012), (.168, -.004), (.192, .0)]), [.003, .0100, .0135, .0140, .0125, .001], 4); lash(s, -.0 if not happy else .6, -.040 if not happy else -.024)
+
+
+def brow(s, dz=0, tilt=0):
+    P = [(.050, .072), (.085, .088), (.130, .098), (.185, .074)]; P = [(s * x, z + dz + tilt * (.115 - x)) for x, z in P]
+    for i in range(3): w0, w1 = (.011, .013, .011, .002)[i:i + 2]; slab('brn', [(P[i][0], P[i][1] + w0), (P[i][0], P[i][1] - w0), (P[i + 1][0], P[i + 1][1] + w1), (P[i + 1][0], P[i + 1][1] - w1)], .007)
+
+
+def lips(kind):
+    z0 = -.168
+    if kind in ('calm', 'smirk'):
+        q = .014 if kind == 'smirk' else 0; slab('lip', [(-.066, z0 + q), (-.030, z0 + .020), (-.014, z0 + .027), (0, z0 + .018), (0, z0 - .002), (-.03, z0 - .002)], .020, .003); slab('lip', [(.062, z0 + .004), (.030, z0 + .019), (.014, z0 + .027), (0, z0 + .018), (0, z0 - .002), (.03, z0 - .002)], .020, .003); slab('lip', [(-.056, z0 + q * .6 - .004), (.054, z0 - .002), (.032, z0 - .032), (.012, z0 - .040), (-.014, z0 - .040), (-.034, z0 - .032)], .022, .004); stroke('lipd', [(-.064, z0 + q), (-.03, z0 + .002), (0, z0 - .003), (.03, z0), (.062, z0 + .004)], [.0015, .0035, .0035, .0035, .0015], 11); face('pink', [(-.022, z0 - .016), (.008, z0 - .016), (.004, z0 - .026), (-.018, z0 - .026)], 11)
+        stroke('brn', [(-.066, z0 + q), (-.078, z0 + q + .010)], [.0025, .004], 3); stroke('brn', [(.062, z0 + .004), (.073, z0 + .010)], [.0025, .003], 3)
+    else:
+        O = [(-.088, z0 + .034), (-.048, z0 + .030), (-.018, z0 + .030), (0, z0 + .024), (.018, z0 + .030), (.048, z0 + .030), (.088, z0 + .034), (.072, z0 - .020), (.040, z0 - .056), (0, z0 - .066), (-.040, z0 - .056), (-.072, z0 - .020)] if kind == 'laugh' else [(-.046, z0 + .010), (-.030, z0 + .036), (-.012, z0 + .046), (0, z0 + .040), (.012, z0 + .046), (.030, z0 + .036), (.046, z0 + .010), (.054, z0 - .030), (.040, z0 - .048), (0, z0 - .052), (-.040, z0 - .048), (-.054, z0 - .030)]
+        cz = z0 - (.010 if kind == 'laugh' else .004); I = [(x * .82, cz + (z - cz) * .78) for x, z in O]; n = len(O)
+        for i in range(n): slab('lip', [O[i], O[(i + 1) % n], I[i], I[(i + 1) % n]], .018)
+        face('lipd', I, 2); face('wht', [(I[0][0] * .94, I[0][1] - .004)] + I[1:6] + [(I[6][0] * .94, I[6][1] - .004), (I[6][0] * .80, I[6][1] - .026), (I[5][0] * .7, I[5][1] - .034), (0, I[3][1] - .036), (I[1][0] * .7, I[1][1] - .034), (I[0][0] * .80, I[0][1] - .026)] if kind == 'laugh' else I[1:6] + [(I[5][0] * 1.15, I[5][1] - .018), (0, I[3][1] - .022), (I[1][0] * 1.15, I[1][1] - .018)], 4); face('lip', [(I[8][0] * .9, I[8][1] + .022), (0, I[9][1] + .034), (I[10][0] * .9, I[10][1] + .022), I[10], I[9], I[8]], 4)
+        face('pink', [(-.030, O[9][1] + .020), (.002, O[9][1] + .020), (-.004, O[9][1] + .010), (-.024, O[9][1] + .010)], 10)
+
+
+def base():
+    face('blk', ng(-.118, -.102, .0085, n=8), 3)
+    for s in (1, -1): face('sknd', [(s * x, z) for x, z in ((.010, -.104), (.032, -.098), (.030, -.112), (.014, -.114))], 2); face('chk', [(s * x, z) for x, z in ((.118, -.052), (.150, -.040), (.176, -.050), (.168, -.082), (.136, -.092), (.116, -.076))], 1)
+
+
+for n, f in (('scared', lambda: (eye(1, 1), eye(-1, 1), brow(1, .020, .40), brow(-1, .020, .40), lips('open'))), ('happy', lambda: (shut(1, 1), shut(-1, 1), brow(1, .008, .05), brow(-1, .008, .05), lips('laugh'))), ('wink', lambda: (eye(1), shut(-1, 1), brow(1, .006, -.22), brow(-1, -.012, -.22), lips('smirk'))), ('blink', lambda: (shut(1), shut(-1), brow(1), brow(-1), lips('calm')))):
+    part('face_' + n, (0, .02, 3.46), 'head'); NOAO.add('face_' + n); base(); f()
+
+# ================= волосы
+part('hairC', (0, .05, HZ + .05), 'head')
+def lock(pts, w, t, col='hr', org=(0, .08), seed=1, bev=.012):
+    """прядь: ребро посередине, ломаные широкие грани; нормаль — от оси головы"""
+    P = [V(p) for p in pts]; R = []
+    for i, p in enumerate(P):
+        d = (P[min(i + 1, len(P) - 1)] - P[max(i - 1, 0)]).normalized(); n = V((p.x - org[0], p.y - org[1], .0)); n = n - d * n.dot(d); n = n.normalized() if n.length > .01 else V((0, 1, 0)); sd = d.cross(n); k = .16 if i % 2 else -.16; R.append([p + sd * w[i] * a + n * t[i] * b for a, b in ((-1, -.1), (-.42 + k, .86), (.30 + k, 1.0), (1, .0), (.45, -.75), (-.45, -.75))])
+    LB(col, R, bev, (1, 1), lambda i, j: 'hrd' if i >= 0 and j == 2 and i % 2 else None)
+
+
+hull('hrk', mirr([(.10, -.17, HZ + .255), (.20, -.09, HZ + .22), (.235, .06, HZ + .16), (.23, .16, HZ - .02), (.12, .30, HZ + .02), (.12, .26, HZ + .20), (.07, .10, HZ + .285), (.05, -.06, HZ + .295), (.20, .10, HZ - .20)]), .006)      # корни
+hull('hrk', mirr([(.17, .05, HZ - .10), (.30, .10, HZ - .30), (.36, .14, HZ - .62), (.22, .20, HZ - .80), (.16, .30, HZ - .50), (.20, .30, HZ - .10), (.12, .10, HZ + .02)]), .006)      # тёмная масса за шеей
+hull('hrk', mirr([(.10, .16, HZ + .24), (.23, .14, HZ + .10), (.33, .16, HZ - .22), (.36, .18, HZ - .55), (.22, .22, HZ - .88), (.10, .24, HZ - 1.02), (.12, .42, HZ - .70), (.16, .46, HZ - .40), (.14, .36, HZ - .05), (.10, .28, HZ + .18)]), .008)      # сплошная основа под прядями
+# чёлка: правая сторона (на листе слева) и левая; лоб и щёки открыты
+part('lockR', (-.16, -.10, HZ + .12), 'hairC'); lock([(-.10, -.195, HZ + .265), (-.225, -.215, HZ + .170), (-.268, -.185, HZ + .045), (-.385, -.140, HZ - .065), (-.350, -.075, HZ - .200), (-.470, -.005, HZ - .330), (-.500, .060, HZ - .490), (-.420, .075, HZ - .64)], [.045, .080, .078, .105, .105, .125, .105, .015], [.03, .05, .05, .065, .065, .075, .065, .01])
+part('lockL', (.16, -.10, HZ + .12), 'hairC'); lock([(.10, -.195, HZ + .265), (.235, -.210, HZ + .160), (.385, -.150, HZ - .030), (.320, -.085, HZ - .205), (.475, -.015, HZ - .375), (.485, .045, HZ - .530), (.400, .065, HZ - .68)], [.045, .085, .105, .100, .130, .100, .015], [.03, .05, .065, .06, .075, .065, .01])
+part('hairC')
+for s in (1, -1):      # висок и бок
+    lock([(s * .05, -.03, HZ + .305), (s * .180, -.03, HZ + .250), (s * .300, .03, HZ + .115), (s * .355, .10, HZ - .060), (s * .310, .16, HZ - .220), (s * .44, .20, HZ - .40), (s * .45, .22, HZ - .58)], [.06, .14, .165, .155, .145, .14, .02], [.03, .07, .085, .085, .08, .08, .01])
+XB = lambda px: (987 - px) / 100
+YP = [(4.1, .02), (3.95, .12), (3.77, .30), (3.60, .41), (3.42, .50), (3.25, .53), (3.05, .53), (2.90, .48), (2.72, .40), (2.40, .30)]
+
+
+def YB(x, z):
+    """глубина затылка: профиль из вида сбоку, к бокам уходит вперёд"""
+    for (z0, y0), (z1, y1) in zip(YP, YP[1:]):
+        if z >= z1: return y0 + (y1 - y0) * (z0 - z) / (z0 - z1) - .62 * (x / .62) ** 2 * .55
+    return YP[-1][1]
+
+
+def tile(out, ridge, up=.085, th=.16, sq=.9):
+    """кусок волос: контур лежит на затылке, хребет приподнят"""
+    P = []
+    for a, b in out: x, z = XB(a), Z(b); y = YB(x, z); cx_, cz_ = sum(XB(q[0]) for q in out) / len(out), sum(Z(q[1]) for q in out) / len(out); P += [(x, y, z), (cx_ + (x - cx_) * .45 - .06 * cx_, y - th, cz_ + (z - cz_) * .6)]
+    for a, b in ridge: x, z = XB(a), Z(b); P.append((x * 1.02, YB(x, z) + up, z))
+    hullc(lambda n, c: 'hrd' if n.z < -.35 or n.y < -.1 else 'hr', P, .009)
+
+
+tile([(970, 124), (956, 132), (940, 157), (946, 176), (972, 168), (976, 146)], [(957, 151), (966, 134)]); tile([(988, 118), (1000, 122), (1012, 142), (1016, 166), (1004, 184), (992, 190), (976, 166), (980, 138)], [(998, 152), (991, 126)], .10); tile([(1008, 130), (1026, 146), (1037, 163), (1032, 188), (1022, 200), (1006, 180), (1010, 156)], [(1020, 160), (1014, 142)])
+tile([(982, 158), (960, 164), (935, 182), (943, 206), (956, 220), (980, 220), (998, 192), (994, 174)], [(952, 192), (978, 170), (976, 200)], .10)
+part('back', (0, .22, HZ - .05), 'hairC')
+tile([(992, 184), (1008, 172), (1026, 194), (1044, 222), (1038, 232), (1026, 254), (1014, 252), (1000, 228), (996, 206)], [(1032, 226), (1008, 190)], .12); tile([(974, 214), (1000, 202), (1002, 222), (994, 246), (984, 262), (964, 246), (968, 228)], [(984, 220), (980, 246)], .13); tile([(1038, 200), (1050, 204), (1060, 224), (1052, 238), (1036, 250), (1026, 240), (1032, 220)], [(1050, 222)], .08); tile([(938, 196), (954, 212), (972, 236), (966, 250), (948, 248), (930, 230), (930, 210)], [(944, 220), (960, 240)], .09); tile([(1020, 176), (1034, 180), (1046, 204), (1040, 214), (1024, 198)], [(1036, 196)], .07)
+part('back2', (0, .38, HZ - .55), 'back')
+tile([(1006, 214), (992, 232), (988, 252), (984, 276), (1006, 270), (1024, 258), (1018, 238)], [(1002, 256), (1006, 226)], .14); tile([(1022, 236), (1036, 238), (1034, 256), (1020, 270), (1012, 256)], [(1026, 248)], .09); tile([(962, 236), (984, 240), (984, 264), (966, 262), (954, 250)], [(970, 250)], .10)
+# очки
+part('hairC'); g0 = V((0, -.285, Z(124.5))); gv = V((0, .42, .907)); gw = V((0, -.907, .42))
+for s in (1, -1):
+    OP = [(.030, .052), (.090, .066), (.268, .078), (.262, .030), (.222, -.074), (.092, -.080), (.066, -.050), (.040, .0)]; F = lambda k, d: [g0 + V((s * (.150 + (x - .150) * k), 0, 0)) + gv * y * k + gw * d for x, y in OP]
+    LB('pink', [F(.66, -.018), F(.66, .016), F(.98, .024), F(1.0, .014), F(1.0, -.018), F(.66, -.018)], .005, (0, 0), lambda i, j: 'pnkd' if i in (0, 3, 4) else None); hull('lens', F(.70, .006) + F(.70, -.012), 0); hull('lens2', [g0 + V((s * x, 0, 0)) + gv * y + gw * .0085 for x, y in ((.085, .035), (.150, .042), (.115, -.035), (.092, -.03))] + [g0 + V((s * .11, 0, 0)) + gw * .002], 0)
+    a, b = g0 + V((s * .262, .0, 0)) + gv * .055 + gw * (-.004), V((s * .292, .03, HZ + .10)); d = (b - a).normalized(); u = d.cross(V((1, 0, 0))).normalized(); LB('pink', [[p + V((1, 0, 0)) * q * .014 + u * r * .022 for q, r in ((-1, -1), (1, -1), (1, 1), (-1, 1))] for p in (a, a + (b - a) * .5, b)], .004)
+hull('pink', [g0 + V((x, 0, 0)) + gv * y + gw * d for x in (-.045, .045) for y in (.018, .050) for d in (-.014, .018)], .005)
+# пена
+part('hairC'); foam((-.235, -.02, Z(124)), .105, 8, 21, .75); foam((-.12, .04, Z(117)), .085, 5, 22, .75); drop((-.315, -.06, Z(128)), .15, .055); foam((-.42, -.06, Z(153)), .075, 6, 23, .8); drop((-.470, -.08, Z(157)), .16, .050); foam((.395, -.09, Z(150)), .062, 5, 24, .9); drop((.430, -.08, Z(153)), .12, .040)
+part('rSh'); foam((-.395, -.02, 3.285), .100, 9, 31, .85); drop((-.445, -.115, 3.23), .17, .052); drop((-.485, .02, 3.20), .16, .048); drop((-.375, -.135, 3.235), .10, .038)
+part('lSh'); foam((.425, -.045, 3.245), .066, 6, 33, .85); drop((.470, -.085, 3.19), .14, .038)
+part('lHip'); foam((.535, -.265, 2.20), .075, 7, 41, .75); drop((.510, -.295, 2.17), .17, .050); drop((.560, -.265, 2.14), .26, .056)
+part('lKn'); foam((.750, .04, 1.00), .045, 4, 43, .7); drop((.757, .05, .99), .11, .038)
+objs = finish(os.path.join(OUT, 'beach.glb'), None, aoD=.34)

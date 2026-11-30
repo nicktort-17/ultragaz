@@ -362,10 +362,13 @@ atlas('queen', dict(honey=(syrup, '#ff9d1c', '#ffd468', '#e07808', '#c86f10', 0,
 # ---------- Грязнулька: кожа без шума, леопард
 def leo(im, d, r, base, hi, dark, chip, worn=1.0):
     d.rectangle((0, 0, T, FACE), fill=base)
-    for j in range(10):
-        for i in range(12):
-            x, y = (i + .5 * (j % 2)) * 46 + r.uniform(-6, 6), j * 46 + r.uniform(-6, 6); s = r.uniform(15, 20); d.polygon(blob(r, x, y, s * .8, 8), fill=chip); a0 = r.uniform(0, 6.28)
-            for k in range(3): a = a0 + k * 2.1; d.polygon(blob(r, x + math.cos(a) * s * .72, y + math.sin(a) * s * .72, s * .55, 7), fill=dark)
+    for _ in range(10): x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(40, 80), 7), fill=mix(base, hi, .25))
+    for j in range(8):
+        for i in range(8):
+            x, y = (i + .5 * (j % 2)) * 66 + r.uniform(-9, 9), j * 60 + r.uniform(-9, 9); k = r.random(); s = r.uniform(23, 31)
+            if k < .30: a0 = r.uniform(0, 6.28); [d.polygon(blob(r, x + math.cos(a0 + q * 1.25) * s * .85, y + math.sin(a0 + q * 1.25) * s * .85, s * .62, 7), fill=dark) for q in range(4)]
+            elif k < .85: d.polygon(blob(r, x, y, s * 1.12, 8), fill=dark)
+            else: d.polygon(blob(r, x, y, s * .55, 7), fill=dark)
 
 
 def clean(im, d, r, base, hi, dark, chip, worn=1.0):
@@ -373,10 +376,15 @@ def clean(im, d, r, base, hi, dark, chip, worn=1.0):
     for _ in range(9): x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(40, 90), 7), fill=mix(base, hi if r.random() < .5 else dark, .10 * worn))
 
 
+def _sw(im, d, r, base, hi, dark, chip, worn=1.0):
+    """мелкие заливки лица: клетки 128 px, порядок — SW в mob_beach.py"""
+    for i, c in enumerate(('#e8287c', '#d42858', '#8c1438', '#181018', '#fff6ee', '#4c2c1c', '#e8855c', '#3c1830', '#744060', '#6c9c90', '#ff946c')): d.rectangle((i % 4 * 110, i // 4 * 110, i % 4 * 110 + 109, i // 4 * 110 + 109), fill=c)
+
+
 _c = lambda b, h, k, ro=.6, m=0, w=1: (clean, b, h, k, k, m, ro, w)
-atlas('beach', dict(skn=_c('#fab486', '#ffd0a8', '#e09068'), sknd=_c('#d4845c', '#f0a880', '#a85c40'), hr=_c('#ffd878', '#fff4c0', '#e0a848', .5), hrd=_c('#d8a048', '#f4c870', '#a87028', .6), hrr=_c('#8c5c34', '#bc8448', '#5c3820', .7),
-    pink=_c('#ec2c84', '#ff74b4', '#a8145c', .35), pnk2=_c('#b01860', '#e84090', '#700c40', .45), den=(cloth, '#48648c', '#7c9cc0', '#2c4064', '#385078', 0, .85, .5), dend=(cloth, '#34486c', '#5c7ca0', '#20304c', '#283c5c', 0, .85, .5), leo=(leo, '#dc8c2c', '#f0b050', '#3c2018', '#a85c20', 0, .7, .5),
-    gold=_c('#ffcc40', '#fff0a0', '#d8940c', .35, .1), foam=_c('#fff0dc', '#ffffff', '#e8c8a8', .7), blk=_c('#1c1420', '#3c2c40', '#100810', .4), wht=_c('#fff8f0', '#ffffff', '#e0d0c8', .4), lip=_c('#d8285c', '#ff6c90', '#900c38', .25), plas=_c('#f080b8', '#ffc8e4', '#c84c8c', .2)), {})
+atlas('beach', dict(skn=_c('#f8a870', '#ffbe8c', '#f09860', .6, 0, .4), sknd=_c('#c8744c', '#dc8c60', '#b0643c', .6), blsh=_c('#d87858', '#e88c6c', '#c86848', .6), hr=_c('#f8d484', '#fff0bc', '#ecc068', .55, 0, .5), hrd=_c('#dcb05c', '#f4d488', '#cc9c48', .55, 0, .5), hrk=_c('#64441c', '#80582c', '#4c3014', .7),
+    pink=_c('#ec2c84', '#ff6cac', '#d82074', .45), pnkd=_c('#b41c64', '#d83c88', '#981050', .55), den=(cloth, '#48608c', '#6c8cb4', '#34486c', '#3c5478', 0, .85, .3), dend=(cloth, '#34486c', '#4c6890', '#24344c', '#2c4060', 0, .85, .25), denl=_c('#c4ccd8', '#e4e8ec', '#a4acbc', .85),
+    leo=(leo, '#e09430', '#f4b050', '#40241c', '#4c2c1c', 0, .75, .5), gold=_c('#fcbc30', '#ffe890', '#e09c18', .28, .12), foam=_c('#fff4ec', '#ffffff', '#f4e0dc', .7), plas=_c('#ec70ac', '#fcb4d8', '#d8589c', .22), misc=(_sw, '#ffffff', '#ffffff', '#ffffff', '#ffffff', 0, .75, 0)), {})
 # ---------- набор деталей уровня 2
 atlas('l2kit', dict(cop=(metal, '#b4562c', '#ec9c5c', '#5c2020', '#8c4028', .45, .42, .5), cop2=(metal, '#d86c24', '#ffb868', '#74202c', '#a84820', .55, .38, .4), drk=(metal, '#2c3444', '#6c7c90', '#121824', '#1c2230', .45, .48, .4), stl=(metal, '#78828c', '#c4ccd0', '#3c4454', '#545c68', .5, .42, .5), brs=(metal, '#e8a41c', '#fff090', '#8c480c', '#b87010', .6, .32, .4), red=(metal, '#d81c34', '#ff7c64', '#700a2c', '#98102c', .2, .4, .5),
     tan=(paint, '#f0d090', '#fff4cc', '#b07840', '#d0a060', 0, .6, .5), hzp=(hazard, '#ecb024', '#ffe488', '#1c1a20', '#8c5010', .2, .5, .5), wd=(wood, '#9c6030', '#d49c5c', '#4c2c20', '#643c1c', 0, .7, .6), wd2=(wood, '#744820', '#ac783c', '#38201c', '#4c2c18', 0, .7, .6), crt=(syrup, '#f08a0c', '#ffd04c', '#b04404', '#d06804', 0, .4, 1), crl=(syrup, '#ffae1c', '#fff08c', '#d87008', '#f09010', 0, .35, 1),
