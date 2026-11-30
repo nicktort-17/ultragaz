@@ -42,6 +42,7 @@ function ugBake(C){const t0=performance.now(),B=C.box||[mapB.x0-2,mapB.x1+2,C.y[
  for(let j=0;j<ny;j++)for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const q=at(i,j,k),x=B[0]+i*c,y=B[2]+j*c,z=B[4]+k*c;if(occ(x,y,z)){S[q]=1;continue}let a=0;for(const d of DR){let t=s*.6;while(t<7&&!occ(x+d[0]*t,y+d[1]*t,z+d[2]*t))t+=s*.95;a+=Math.min(1,t/7)}A[q]=Math.min(1,a/DR.length*1.22)}
  // лампы, площадки и полосы: [x,y,z, цвет, сила, радиус, полуразмеры]
  const LS=[];for(const v of vLights)LS.push([v.p.x,v.p.y,v.p.z,v.c,v.i,v.d,0,0,0]);for(const l of C.L||[])LS.push(l);
+ if(C.props&&typeof L2M!=='undefined')for(const p of L2M.props){const q=C.props[p[0]];if(q)LS.push([p[1]+Math.sin(p[4])*q[3],p[2]+q[4],p[3]+Math.cos(p[4])*q[3],q[0],q[1],q[2],q[5]||0,0,q[6]||0])}
  if(C.pools)for(const p of pools)LS.push([(p.x0+p.x1)/2,p.y+.5,(p.z0+p.z1)/2,C.pools[0],C.pools[1],C.pools[2],Math.max(0,(p.x1-p.x0)/2-1.5),0,Math.max(0,(p.z1-p.z0)/2-1.5)]);
  for(const [lx,ly,lz,lc,li,R,hx,hy,hz] of LS){const [r,g,b]=ugRGB(lc),I=li*C.gk,lm=r*.3+g*.59+b*.11+.05,lo=(p,h,o)=>Math.max(0,Math.ceil((p-h-R-o)/c)),hi=(p,h,o,n)=>Math.min(n-1,Math.floor((p+h+R-o)/c));
   for(let j=lo(ly,hy,B[2]);j<=hi(ly,hy,B[2],ny);j++)for(let k=lo(lz,hz,B[4]);k<=hi(lz,hz,B[4],nz);k++)for(let i=lo(lx,hx,B[0]);i<=hi(lx,hx,B[0],nx);i++){const q=at(i,j,k);if(S[q])continue;const x=B[0]+i*c,y=B[2]+j*c,z=B[4]+k*c,

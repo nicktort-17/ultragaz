@@ -640,21 +640,22 @@ setTimeout(ugtLoad,300);
    в сетку по миру (ugBake): цвет, главное направление света и открытость точки; стены заслоняют свет. Сетка лежит в двух
    текстурах, каждый PBR-материал читает её в шейдере. Так одновременно светят десятки цветных ламп, а не LPOOL ближайших.
    vibePost — цветокоррекция: экспозиция, сочность, контраст, раздельное тонирование, мягкая постеризация с дизерингом. */
-const VIBE={"l1":{"bg":"#0a1430","fog":["#143a5c",26,118],"hemi":["#7ac8e8","#5c1c4c",0.46],"sun":["#ffc878",0.42],"gk":2.5,"pool":0.3,"ao":0.85,"sh":"#4a3cc0","env":["#6cc0d8",0.5],"y":[-2,18],"g":{"exp":1.06,"sat":1.14,"vib":0.22,"con":0.26,"sh":[0.0,0.01,0.05],"hi":[1.06,1.01,0.9],"vig":0.3},
-"bl":[0.3,0.5,0.84],"z":[{"b":[-21,21,-19,23],"c":"#ffb040","amb":"#2090c0","ai":0.2},{"b":[-15,15,-77,-30],"c":"#ff8030","amb":"#a0206c","ai":0.24},{"b":[-25,25,-137,-88],"c":"#ffc04c","amb":"#4040d8","ai":0.26},{"b":[-5,5,22,35],"c":"#ff3c48","amb":"#701040","ai":0.15},{"b":[-5,5,-30,-18],"c":"#ff3c48","amb":"#701040","ai":0.15},{"b":[-5,5,-88,-76],"c":"#ff3c48","amb":"#701040","ai":0.15},{"b":[-5,5,-148,-136],"c":"#40ff9c","amb":"#106048","ai":0.15}],"L":[[-19.4,1.3,2,"#ff1840",0.5,8,0,0,19],[19.4,1.3,2,"#ff1840",0.5,8,0,0,19],[-13.4,1.3,-53,"#ff1840",0.6,8,0,0,22],[13.4,1.3,-53,"#ff1840",0.6,8,0,0,22],[-23.4,1.3,-112,"#ff1840",0.5,8,0,0,23],[23.4,1.3,-112,"#ff1840",0.5,8,0,0,23],[0,12.4,2,"#68d8ff",0.22,17,9,0,17],[0,13.4,-53,"#ff5ca0",0.2,17,6,0,19],[0,15.4,-112,"#6c8cff",0.3,20,12,0,20]]},
-"l2":{"bg":"#140828","fog":["#3c1450",28,125],"hemi":["#a884f0","#8c2c30",0.36],"sun":["#ffb070",0.3],"gk":1.85,"pool":0.3,"ao":0.85,"sh":"#5c30c8","env":["#b878d0",0.45],"y":[-4,36],"g":{"exp":1.04,"sat":1.12,"vib":0.2,"con":0.26,"sh":[0.025,0.0,0.05],"hi":[1.08,1.0,0.88],"vig":0.32},
-"bl":[0.3,0.5,0.84],"z":[{"b":[-25,25,-24,34],"c":"#ffb450","amb":"#5c38c0","ai":0.22},{"b":[-21,21,-69,-27],"c":"#ff9834","amb":"#a8205c","ai":0.2},{"b":[-31,31,-152,-97],"c":"#b880ff","amb":"#4434d0","ai":0.34},{"b":[-33,33,-228,-160],"c":"#ffc05c","amb":"#7030b8","ai":0.2}],"keep":["#ff5a20"],"pools":["#ff9a20",0.66,16],"L":[[0,18.6,8,"#ff9ccc",0.3,16,10,0,12],[0,14,29,"#ff4ca8",0.5,13,0,0,0],[0,15,-224,"#ff4ca8",0.8,22,2,2,0],[0,15,-149,"#ff4ca8",0.7,18,2,2,0],[0,1,-188,"#ff8018",0.35,14,26,0,26]]},
-"l3":{"fog":["#ff8c6c",60,270],"bg":"#ff8c6c","hemi":["#ff9cc0","#5048b0",0.52],"sun":["#ffa040",1.3],"gk":1.4,"pool":0.4,"ao":0.45,"sh":"#7c48d8","env":["#ffb0a0",0.75],"y":[-11,24],"max":80000,"box":[-17,17,-11,24,-100,60],"g":{"exp":1.04,"sat":1.14,"vib":0.2,"con":0.28,"sh":[0.02,0.0,0.05],"hi":[1.05,1.0,0.93],"vig":0.3},
+const VIBE={"l1":{"bg":"#0c1420","fog":["#24344a",28,125],"hemi":["#a8c8e0","#4c3038",0.46],"sun":["#ffdca8",0.4],"gk":2.3,"pool":0.3,"ao":0.8,"sh":"#5c60b0","env":["#b8c8d8",0.55],"y":[-2,18],"g":{"exp":1.06,"sat":1.16,"vib":0.16,"con":0.28,"sh":[0.0,0.008,0.035],"hi":[1.05,1.01,0.92],"vig":0.3},
+"bl":[0.3,0.5,0.84],"z":[{"b":[-21,21,-19,23],"c":"#ffb450","amb":"#4878a0","ai":0.16},{"b":[-15,15,-77,-30],"c":"#ff8c3c","amb":"#6c4468","ai":0.16},{"b":[-25,25,-137,-88],"c":"#ffc060","amb":"#4468a8","ai":0.18},{"b":[-5,5,22,35],"c":"#ff8048","amb":"#503040","ai":0.14},{"b":[-5,5,-30,-18],"c":"#ff8048","amb":"#503040","ai":0.14},{"b":[-5,5,-88,-76],"c":"#ff8048","amb":"#503040","ai":0.14},{"b":[-5,5,-148,-136],"c":"#58f0a0","amb":"#205848","ai":0.14}],"L":[[-19.2,2.2,2,"#ff2038",0.42,6,0,0,19],[19.2,2.2,2,"#ff2038",0.42,6,0,0,19],[-13.2,2.2,-53,"#ff2038",0.5,6.5,0,0,22],[13.2,2.2,-53,"#ff2038",0.5,6.5,0,0,22],[-23.2,2.2,-112,"#ff2038",0.45,6.5,0,0,23],[23.2,2.2,-112,"#ff2038",0.45,6.5,0,0,23],[0,12.4,2,"#90c8f0",0.3,17,9,0,17],[0,13.4,-53,"#90c8f0",0.22,17,6,0,19],[0,15.4,-112,"#90c8f0",0.34,20,12,0,20]]},
+"l2":{"bg":"#100c14","fog":["#34202c",28,130],"hemi":["#b8b0d0","#7c4028",0.36],"sun":["#ffc898",0.3],"gk":1.7,"pool":0.3,"ao":0.82,"sh":"#5854a8","env":["#d8b898",0.55],"y":[-4,36],"g":{"exp":1.06,"sat":1.12,"vib":0.16,"con":0.28,"sh":[0.01,0.0,0.04],"hi":[1.06,1.0,0.9],"vig":0.32},
+"bl":[0.3,0.5,0.84],"z":[{"b":[-25,25,-24,34],"c":"#ffc470","amb":"#3c5490","ai":0.14},{"b":[-21,21,-69,-27],"c":"#ffb05c","amb":"#4c4870","ai":0.14},{"b":[-31,31,-152,-97],"c":"#ffc070","amb":"#2c4c90","ai":0.3},{"b":[-33,33,-228,-160],"c":"#ffc878","amb":"#44548c","ai":0.16}],"keep":["#ff5a20"],"pools":["#ff9820",0.62,16],"props":{"window":["#ff8c58",0.24,10,1.2,1.5],"rose":["#ff6c8c",0.55,17,1.6,0],"lampw":["#ffc470",0.2,8,0.9,0],"skyglass":["#ffd088",0.36,17,0,-1,6,12],"furnace":["#ff6420",0.55,10,2,1]},
+"L":[]},
+"l3":{"fog":["#ff8c6c",62,275],"bg":"#ff8c6c","hemi":["#f0a8bc","#5c5498",0.52],"sun":["#ffac58",1.25],"gk":1.4,"pool":0.4,"ao":0.45,"sh":"#7460c0","env":["#ffc8b0",0.8],"y":[-11,24],"max":80000,"box":[-17,17,-11,24,-100,60],"g":{"exp":1.04,"sat":1.14,"vib":0.16,"con":0.26,"sh":[0.015,0.0,0.04],"hi":[1.05,1.0,0.94],"vig":0.3},
 "z":[],"L":[]},
-"l4":{"fog":["#8cdcff",80,330],"bg":"#68c4ff","hemi":["#78ccff","#6cac48",0.56],"sun":["#fff0b0",1.18],"gk":1.4,"pool":0.4,"ao":0.4,"sh":"#4c60e0","env":["#c8ecff",0.8],"y":[-3,30],"max":80000,"g":{"exp":1.02,"sat":1.14,"vib":0.2,"con":0.26,"sh":[0.0,0.01,0.05],"hi":[1.03,1.01,0.95],"vig":0.26},
+"l4":{"fog":["#8cdcff",84,330],"bg":"#68c4ff","hemi":["#98d0f8","#8ca468",0.56],"sun":["#fff0c0",1.1],"gk":1.4,"pool":0.4,"ao":0.4,"sh":"#6478c8","env":["#d8ecfa",0.85],"y":[-3,30],"max":80000,"g":{"exp":1.02,"sat":1.14,"vib":0.16,"con":0.24,"sh":[0.0,0.008,0.04],"hi":[1.03,1.01,0.96],"vig":0.26},
 "z":[],"L":[]},
-"l5":{"bg":"#0c0824","fog":["#1c0c38",30,165],"hemi":["#8478f0","#a0244c",0.6],"sun":["#ffc050",0.55],"gk":3.0,"pool":0.3,"ao":0.8,"sh":"#5030c0","env":["#a884d0",0.6],"y":[-24,44],"max":110000,"box":[-48,48,-24,44,-210,58],"g":{"exp":1.12,"sat":1.12,"vib":0.2,"con":0.26,"sh":[0.03,0.0,0.05],"hi":[1.08,1.02,0.88],"vig":0.32},
-"bl":[0.3,0.5,0.84],"z":[{"b":[-7,7,33,55],"amb":"#6c30c0","ai":0.2},{"b":[-29,29,-13,34],"amb":"#a02858","ai":0.24},{"b":[-31,31,-92,-33],"amb":"#8c1030","ai":0.24},{"b":[-46,46,-202,-112],"amb":"#6434d0","ai":0.3}],"L":[[0,-5,10,"#ff1c34",0.6,20,20,0,18],[0,-4,-62,"#ff1c34",0.7,20,22,0,22],[0,-6,-156,"#20ff90",0.5,24,30,0,30]]},
-"zavod":{"bg":"#3cb0c8","fog":["#58b8c8",45,150],"hemi":["#8cdcf0","#a83444",0.52],"sun":["#ffd080",0.62],"gk":1.2,"pool":0.4,"ao":0.7,"sh":"#5044c8","env":["#a8dce8",0.6],"y":[-1,17],"box":[-37,37,-1,17,-37,37],"g":{"exp":1.06,"sat":1.14,"vib":0.2,"con":0.3,"sh":[0.0,0.01,0.05],"hi":[1.06,1.01,0.92],"vig":0.3},
-"bl":[0.28,0.45,0.88],"z":[{"b":[-37,37,-37,37],"c":"#ffb848","amb":"#2088b0","ai":0.1}],"L":[[0,15.4,-24,"#ffe0a0",0.35,18,30,0,1],[0,15.4,-8,"#ffe0a0",0.35,18,30,0,1],[0,15.4,8,"#ffe0a0",0.35,18,30,0,1],[0,15.4,24,"#ffe0a0",0.35,18,30,0,1],[0,1.6,0,"#ff2038",0.6,11,6,0,6],[0,4.6,-29,"#ff2038",0.5,9,8,0,0],[0,4.6,29,"#ff2038",0.5,9,8,0,0],[0,10.5,-34.5,"#ff2038",0.6,12,7,0,0],[0,10.5,34.5,"#ff2038",0.6,12,7,0,0]]},
-"plaza":{"fog":["#a0dcff",85,240],"bg":"#8cd0ff","hemi":["#78c0ff","#c88c58",0.5],"sun":["#ffe09c",1.1],"ao":0.4,"sh":"#5068e0","env":["#c0e4ff",0.8],"g":{"exp":1.02,"sat":1.14,"vib":0.2,"con":0.26,"sh":[0.0,0.01,0.05],"hi":[1.03,1.01,0.95],"vig":0.28},
+"l5":{"bg":"#06060e","fog":["#100e1c",32,170],"hemi":["#8c98d8","#6c3428",0.6],"sun":["#ffd088",0.6],"gk":4.2,"pool":0.35,"ao":0.78,"sh":"#5460b0","env":["#d8c8a8",0.9],"y":[-24,44],"max":110000,"box":[-48,48,-24,44,-210,58],"g":{"exp":1.2,"sat":1.16,"vib":0.18,"con":0.26,"sh":[0.008,0.008,0.035],"hi":[1.06,1.02,0.9],"vig":0.32},
+"bl":[0.3,0.5,0.84],"z":[{"b":[-7,7,33,55],"amb":"#40508c","ai":0.24},{"b":[-29,29,-13,34],"amb":"#40508c","ai":0.28},{"b":[-31,31,-92,-33],"amb":"#4c4880","ai":0.28},{"b":[-46,46,-202,-112],"amb":"#40508c","ai":0.34}],"L":[[0,-5,10,"#ff2438",0.6,20,20,0,18],[0,-4,-62,"#ff2438",0.7,20,22,0,22],[0,-6,-156,"#28ff90",0.5,24,30,0,30]]},
+"zavod":{"bg":"#a8c0c8","fog":["#9cb8c4",45,150],"hemi":["#c8e0ec","#80504c",0.5],"sun":["#ffe0a8",0.6],"gk":1.2,"pool":0.4,"ao":0.65,"sh":"#6468b4","env":["#c8dce4",0.7],"y":[-1,17],"box":[-37,37,-1,17,-37,37],"g":{"exp":1.05,"sat":1.14,"vib":0.16,"con":0.28,"sh":[0.0,0.008,0.035],"hi":[1.05,1.01,0.94],"vig":0.3},
+"bl":[0.28,0.45,0.88],"z":[{"b":[-37,37,-37,37],"c":"#ffc470"}],"L":[[0,15.4,-24,"#d8ecff",0.35,18,30,0,1],[0,15.4,-8,"#d8ecff",0.35,18,30,0,1],[0,15.4,8,"#d8ecff",0.35,18,30,0,1],[0,15.4,24,"#d8ecff",0.35,18,30,0,1],[0,1.6,0,"#ff2038",0.55,10,6,0,6],[0,4.6,-29,"#ff2038",0.45,8,8,0,0],[0,4.6,29,"#ff2038",0.45,8,8,0,0],[0,10.5,-34.5,"#ff2038",0.55,11,7,0,0],[0,10.5,34.5,"#ff2038",0.55,11,7,0,0]]},
+"plaza":{"fog":["#b8e0fa",85,240],"bg":"#9cd4fc","hemi":["#98ccfa","#b89470",0.5],"sun":["#ffe4ac",1.05],"ao":0.4,"sh":"#6878c8","env":["#d0e8fa",0.85],"g":{"exp":1.02,"sat":1.14,"vib":0.16,"con":0.24,"sh":[0.0,0.008,0.04],"hi":[1.03,1.01,0.96],"vig":0.28},
 "bl":[0.4,0.4,0.92],"z":[],"L":[]},
-"dbg":{"g":{"exp":1.04,"sat":1.14,"vib":0.2,"con":0.28,"sh":[0.0,0.0,0.04],"hi":[1.04,1.0,0.94],"vig":0.28},
+"dbg":{"g":{"exp":1.04,"sat":1.14,"vib":0.16,"con":0.26,"sh":[0.0,0.0,0.03],"hi":[1.04,1.0,0.95],"vig":0.28},
 "bl":[0.28,0.45,0.88]}};
 const UG_MAX=2.6,ug1=()=>{const t=new THREE.DataTexture(new Uint8Array([0,0,0,255]),1,1,THREE.RGBAFormat);t.needsUpdate=true;return t};
 const UGU={ugA:{value:ug1()},ugB:{value:ug1()},ugO:{value:new THREE.Vector4(0,0,0,1)},ugN:{value:new THREE.Vector4(1,1,1,1)},ugK:{value:new THREE.Vector4(0,0,1,1)},ugSh:{value:new THREE.Color(1,1,1)},ugEnv:{value:new THREE.Color(1,1,1)}};
@@ -694,6 +695,7 @@ function ugBake(C){const t0=performance.now(),B=C.box||[mapB.x0-2,mapB.x1+2,C.y[
  for(let j=0;j<ny;j++)for(let k=0;k<nz;k++)for(let i=0;i<nx;i++){const q=at(i,j,k),x=B[0]+i*c,y=B[2]+j*c,z=B[4]+k*c;if(occ(x,y,z)){S[q]=1;continue}let a=0;for(const d of DR){let t=s*.6;while(t<7&&!occ(x+d[0]*t,y+d[1]*t,z+d[2]*t))t+=s*.95;a+=Math.min(1,t/7)}A[q]=Math.min(1,a/DR.length*1.22)}
  // лампы, площадки и полосы: [x,y,z, цвет, сила, радиус, полуразмеры]
  const LS=[];for(const v of vLights)LS.push([v.p.x,v.p.y,v.p.z,v.c,v.i,v.d,0,0,0]);for(const l of C.L||[])LS.push(l);
+ if(C.props&&typeof L2M!=='undefined')for(const p of L2M.props){const q=C.props[p[0]];if(q)LS.push([p[1]+Math.sin(p[4])*q[3],p[2]+q[4],p[3]+Math.cos(p[4])*q[3],q[0],q[1],q[2],q[5]||0,0,q[6]||0])}
  if(C.pools)for(const p of pools)LS.push([(p.x0+p.x1)/2,p.y+.5,(p.z0+p.z1)/2,C.pools[0],C.pools[1],C.pools[2],Math.max(0,(p.x1-p.x0)/2-1.5),0,Math.max(0,(p.z1-p.z0)/2-1.5)]);
  for(const [lx,ly,lz,lc,li,R,hx,hy,hz] of LS){const [r,g,b]=ugRGB(lc),I=li*C.gk,lm=r*.3+g*.59+b*.11+.05,lo=(p,h,o)=>Math.max(0,Math.ceil((p-h-R-o)/c)),hi=(p,h,o,n)=>Math.min(n-1,Math.floor((p+h+R-o)/c));
   for(let j=lo(ly,hy,B[2]);j<=hi(ly,hy,B[2],ny);j++)for(let k=lo(lz,hz,B[4]);k<=hi(lz,hz,B[4],nz);k++)for(let i=lo(lx,hx,B[0]);i<=hi(lx,hx,B[0],nx);i++){const q=at(i,j,k);if(S[q])continue;const x=B[0]+i*c,y=B[2]+j*c,z=B[4]+k*c,
@@ -1057,14 +1059,14 @@ function storyMats(){if(SM)return SM;const E={envMap:ENV};const T1=(n,f)=>tex(n,
  const tank=T1(256,(g,w,h)=>{g.fillStyle='#6b4a32';g.fillRect(0,0,w,h);speck(g,w,h,900,.16);g.fillStyle='#4a301e';g.fillRect(0,0,w,8);g.fillRect(0,0,8,h);g.fillStyle='#8f6a4b';for(let x=16;x<w;x+=24){g.beginPath();g.arc(x,4,2.5,0,7);g.fill()}for(let y=16;y<h;y+=24){g.beginPath();g.arc(4,y,2.5,0,7);g.fill()}streak(g,w,h,6,'210,120,30',.35)});
  const syr=tex(256,256,(g,w,h)=>{g.fillStyle='#d06808';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*32,c=Math.random()<.5?'255,200,70':'120,26,8';
    for(const dx of[-w,0,w])for(const dy of[-h,0,h]){const gr=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);gr.addColorStop(0,'rgba('+c+',.2)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.fillRect(x+dx-r,y+dy-r,r*2,r*2)}}},1,1,true);syr.magFilter=THREE.LinearFilter;
- ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');
- SM={conc:M(0xffffff,{map:conc,roughness:.88}),ribs:M(0xffffff,{map:ribs,roughness:.5,metalness:.35,...E,envMapIntensity:.35}),ceilL:M(0xffffff,{map:ceil,roughness:.9}),
-  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x2c2458,{metalness:.6,roughness:.4,...E}),
+ ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');const dado=ugtTex('dado','#9c0c28');
+ SM={dado:M(0xffffff,{map:dado,roughness:.5}),conc:M(0xffffff,{map:conc,roughness:.88}),ribs:M(0xffffff,{map:ribs,roughness:.5,metalness:.35,...E,envMapIntensity:.35}),ceilL:M(0xffffff,{map:ceil,roughness:.9}),
+  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x343a46,{metalness:.6,roughness:.4,...E}),
   hz:M(0xffffff,{map:hz,roughness:.6}),door:M(0xffffff,{map:doorT,metalness:.5,roughness:.35,...E,envMapIntensity:.6}),
-  steel:M(0x9cb4d8,{metalness:.6,roughness:.32,...E}),dark:M(0x281c4c,{metalness:.5,roughness:.45}),red:M(0xe8142c,{roughness:.4,metalness:.1}),yel:M(0xffb020,{metalness:.2,roughness:.4}),
-  cab:M(0x14946c,{roughness:.5,metalness:.3}),glass:M(0xcfeaff,{roughness:.04,metalness:.1,transparent:true,opacity:.2,...E,depthWrite:false}),cola:M(0x5a1a06,{roughness:.1,transparent:true,opacity:.9,emissive:0x3a0c00,...E}),
+  steel:M(0xa8b4be,{metalness:.6,roughness:.32,...E}),dark:M(0x2a2e38,{metalness:.5,roughness:.45}),red:M(0xd4142a,{roughness:.4,metalness:.1}),yel:M(0xffb020,{metalness:.2,roughness:.4}),
+  cab:M(0x2c7c5c,{roughness:.5,metalness:.3}),glass:M(0xcfeaff,{roughness:.04,metalness:.1,transparent:true,opacity:.2,...E,depthWrite:false}),cola:M(0x5a1a06,{roughness:.1,transparent:true,opacity:.9,emissive:0x3a0c00,...E}),
   tile:M(0xffffff,{map:tile,roughness:.35,metalness:.05,...E,envMapIntensity:.3}),pit:M(0xffffff,{map:pit,roughness:.9}),plat:M(0xffffff,{map:plat,roughness:.8}),
-  tank:M(0xffffff,{map:tank,roughness:.42,metalness:.55,...E,envMapIntensity:.5}),ceilD:M(0x1c1040,{roughness:.9}),rust:M(0xb8481c,{roughness:.5,metalness:.6,...E,envMapIntensity:.5}),pipe:M(0x6c8ccc,{metalness:.7,roughness:.3,...E}),
+  tank:M(0xffffff,{map:tank,roughness:.42,metalness:.55,...E,envMapIntensity:.5}),ceilD:M(0x1c1e24,{roughness:.9}),rust:M(0xb8481c,{roughness:.5,metalness:.6,...E,envMapIntensity:.5}),pipe:M(0x8494a0,{metalness:.7,roughness:.3,...E}),
   crust:M(0xf08c1c,{roughness:.3,metalness:.05,...E,envMapIntensity:.5}),bottle:M(0x4a1f12,{roughness:.1,metalness:.1,transparent:true,opacity:.88,...E}),syrT:syr};
  SM.syr=new THREE.MeshStandardMaterial({color:0xc09070,map:syr,roughness:.04,metalness:.25,envMap:ENV,envMapIntensity:1.3,transparent:true,opacity:.93,emissive:0xffffff,emissiveMap:syr,emissiveIntensity:.38,depthWrite:false});
  return SM}
@@ -1488,6 +1490,13 @@ const lvIdx=id=>LEVELS.findIndex(l=>l.id===id);
 const lvUnlocked=i=>i===0||dbgWho(nick)||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
 
 /* ---------- Уровень 1: ЛИНИЯ РОЗЛИВА ---------- */
+/* стены цеха: красная эмаль с белой полосой до 2 м, неоновая трубка над ней, стальные колонны через 8 м и трубопроводы под потолком */
+function l1Walls(x0,x1,z0,z1,H){const m=SM,PZ=[-12,10,12,-8,-44,-62,-40,-104,-120,-124],cz=(z0+z1)/2,L=z1-z0;
+ for(const s of[-1,1]){const x=s<0?x0:x1,i=-s;decoW(x+i*.05,0,cz,.1,2,L,m.dado);decoW(x+i*.12,2.08,cz,.07,.07,L-1,mats.neon);decoW(x+i*.07,2.02,cz,.06,.2,L,m.dark);
+  for(let z=z0+4;z<z1-1;z+=8)if(!PZ.some(p=>Math.abs(p-z)<1.9)){decoW(x+i*.16,0,z,.3,H,.5,m.frame);decoW(x+i*.2,0,z,.42,.5,.62,m.hz,1);decoW(x+i*.2,H-.5,z,.5,.5,.9,m.frame)}
+  for(const [y,r,mt] of[[H-1.9,.22,m.red],[H-2.5,.14,m.pipe],[H-2.9,.14,m.yel]]){const p=deco(new THREE.CylinderGeometry(r,r,L,8),mt,x+i*.55,y,cz);p.rotation.x=Math.PI/2}
+  for(let z=z0+4;z<z1-1;z+=8)decoW(x+i*.4,H-3.2,z,.6,1.7,.12,m.dark)}
+ for(const [z,i] of[[z0,1],[z1,-1]])for(const s of[-1,1]){const w=(x1-x0)/2-3;decoW(s*(3+w/2),0,z+i*.05,w,2,.1,m.dado);decoW(s*(3.2+w/2),2.08,z+i*.12,w-.6,.07,.07,mats.neon)}}
 function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714);scene.fog=new THREE.Fog(0x2c231c,30,120);
  const hemi=new THREE.HemisphereLight(0xffe6cc,0x3a2c22,.66),sun=shadowLight(new THREE.DirectionalLight(0xffe2c4,.5),38,90);addLights([hemi,sun]);followSun(sun,9,40,7);
  mapB={x0:-24,x1:24,z0:-148,z1:34};const R={floor:m.conc,wall:m.ribs,ceil:m.ceilL},D={c:0,w:6,h:5};
@@ -1498,7 +1507,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  corridorZ(0,-87,-77,7,0,7,R);
  roomBox(-24,24,-136,-88,16,R,{s:[D],n:[D]});addDoor(0,0,-136.5,6,5,false);corridorZ(0,-147,-137,7,0,7,R,'n');wsign('ВЫХОД',0,5.4,-136.95,Math.PI,3.6,.8,'#f6eee2','#2a7a4a');
  for(let i=0;i<4;i++)addBeacon(i);
- for(const [x0,x1,z0,z1] of[[-20,20,-18,22],[-14,14,-76,-30],[-24,24,-136,-88]]){decoW(x0+.06,1,(z0+z1)/2,.1,.5,z1-z0,m.red);decoW(x1-.06,1,(z0+z1)/2,.1,.5,z1-z0,m.red)}
+ for(const [x0,x1,z0,z1] of[[-20,20,-18,22],[-14,14,-76,-30],[-24,24,-136,-88]])l1Walls(x0,x1,z0,z1,x0===-14?14:x0===-20?13:16);
  // --- ПРИЁМКА ---
  wsign('ПРИЁМКА',0,8.6,-17.95,0,7,1.3);wsign('ЦЕХ №2 · ПРЕССЫ →',0,6,-17.94,0,5,.6,'#2b0a0e','#f2b84b');
  addBelt(0,9,30,3.4,4,0,true);addBelt(0,-5,30,3.4,-4,0,true);
@@ -1509,7 +1518,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  decoW(0,11,2,40,.7,.9,m.yel);decoW(-4,10.3,2,2.2,.7,1.6,m.dark);deco(new THREE.CylinderGeometry(.04,.04,5,4),m.steel,-4,7.8,2);
  {const hk=deco(new THREE.TorusGeometry(.4,.1,8,16,Math.PI*1.4),m.steel,-4,5.1,2);hk.rotation.z=2}
  plight(-16,8,2,0xffb070,.35,22);plight(16,8,2,0xffb070,.35,22);trusses(-20,20,-18,22,13);skylights(-20,20,-18,22,13);for(const [x,z] of[[-8,14],[8,14],[-8,-10],[8,-10],[0,2]])hangLamp(x,z,13,0);
- poster(0,-19.94,2.8,-12,Math.PI/2);poster(1,19.94,2.8,10,-Math.PI/2);poster(2,-19.94,2.8,12,Math.PI/2);poster(3,19.94,2.8,-8,-Math.PI/2);
+ poster(0,-19.94,3.25,-12,Math.PI/2);poster(1,19.94,3.25,10,-Math.PI/2);poster(2,-19.94,3.25,12,Math.PI/2);poster(3,19.94,3.25,-8,-Math.PI/2);
  // --- ПРЕСС-ЦЕХ ---
  wsign('ПРЕСС-ЦЕХ',0,8.8,-75.95,0,7,1.3);wsign('ПРЕСС-ЦЕХ',0,8.8,-30.05,Math.PI,7,1.3);
  addBelt(0,-53,7.2,42,0,-3.2,false);
@@ -1517,7 +1526,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  for(const [x,z] of[[-8,-40],[8,-46],[-8,-52],[8,-58],[-8,-64],[8,-70]]){addBoxW(x,0,z,1.6,2.4,1.2,m.cab,2);deco(new THREE.BoxGeometry(1,.5,.05),new THREE.MeshBasicMaterial({color:0x7ee08a}),x,1.7,z+(z%12?.62:-.62))}
  for(const s of[-1,1]){addBoxW(s*12,4.1,-53,4,.4,40,m.grate,2);for(const z of[-38,-48,-58,-68])addBoxW(s*10.2,0,z,.5,4.1,.5,m.dark);rails(s*9.95,4.5,-53,40,false);addPad(s*8.5,0,-34.5,s*4.4,17.5,0)}
  for(const x of[-10,10])decoW(x,12.4,-53,.5,.5,44,m.pipe);
- trusses(-14,14,-76,-30,14);skylights(-14,14,-76,-30,14);for(const z of[-36,-48,-60,-72])hangLamp(z%24?-6:6,z,14,0);poster(0,-13.94,2.8,-44,Math.PI/2);poster(0,13.94,2.8,-62,-Math.PI/2);poster(2,13.94,2.8,-40,-Math.PI/2);
+ trusses(-14,14,-76,-30,14);skylights(-14,14,-76,-30,14);for(const z of[-36,-48,-60,-72])hangLamp(z%24?-6:6,z,14,0);poster(0,-13.94,3.25,-44,Math.PI/2);poster(0,13.94,3.25,-62,-Math.PI/2);poster(2,13.94,3.25,-40,-Math.PI/2);
  // --- КАРУСЕЛЬ ---
  wsign('КАРУСЕЛЬ РОЗЛИВА',0,9.5,-135.95,0,10,1.4);
  buildCarousel(0,-112,11);
@@ -1525,7 +1534,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
   for(const y of[2,8])deco(new THREE.CylinderGeometry(3.08,3.08,.4,32),m.red,x,y,z);deco(new THREE.SphereGeometry(3,24,12,0,Math.PI*2,0,Math.PI/2),m.steel,x,10,z)}
  for(const s of[-1,1]){addBoxW(s*21.5,5.6,-112,5,.4,30,m.grate,2);rails(s*19.15,6,-112,30,false);addPad(s*15,0,-112,s*4.6,20,0)}
  plight(-14,9,-124,0xff9a60,.35,26);plight(14,9,-100,0xff9a60,.35,26);trusses(-24,24,-136,-88,16,8);skylights(-24,24,-136,-88,16);for(const [x,z] of[[-13,-98],[13,-98],[-13,-126],[13,-126],[0,-112]])hangLamp(x,z,16,x?0:.5);
- poster(3,-23.94,2.8,-104,Math.PI/2);poster(1,23.94,2.8,-120,-Math.PI/2);poster(2,-23.94,2.8,-124,Math.PI/2);dust([[-18,18,-16,20,1,10],[-12,12,-74,-32,1,11],[-22,22,-134,-90,1,12]],700)}
+ poster(3,-23.94,3.25,-104,Math.PI/2);poster(1,23.94,3.25,-120,-Math.PI/2);poster(2,-23.94,3.25,-124,Math.PI/2);dust([[-18,18,-16,20,1,10],[-12,12,-74,-32,1,11],[-22,22,-134,-90,1,12]],700)}
 
 /* ================= ход уровня ================= */
 function newStory(id){const lv=LEVELS[Math.max(0,lvIdx(id))];return{lv,room:-1,phase:'idle',wi:0,wt:0,cp:new V3(...lv.start),cpYaw:0,t0:0,endT:0,maxR:0,doneT:0,rein:new Set(),wipe:false,tries:0}}
@@ -4104,10 +4113,10 @@ function exMats(){if(EXM)return EXM;const E={envMap:ENV};
  const arrow=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.fillStyle='#fff';g.beginPath();g.moveTo(64,10);g.lineTo(118,70);g.lineTo(86,70);g.lineTo(86,118);g.lineTo(42,118);g.lineTo(42,70);g.lineTo(10,70);g.fill();return new THREE.CanvasTexture(c)})();
  ugtUse(marble,'exmar');ugtUse(floor,'exflo');ugtUse(ceil,'exceil');ugtUse(top,'extop');
  EXM={marble:M(0xffffff,{map:marble,roughness:.22,metalness:.25,...E,envMapIntensity:.55}),floor:M(0xffffff,{map:floor,roughness:.16,metalness:.2,...E,envMapIntensity:.6}),panel:M(0xffffff,{map:panel,roughness:.35,metalness:.35,...E,envMapIntensity:.45}),ceil:M(0xffffff,{map:ceil,roughness:.8}),
-  gold:M(0xe0a040,{metalness:.9,roughness:.26,...E,envMapIntensity:1.1}),dgold:M(0x7a5420,{metalness:.85,roughness:.38,...E}),black:M(0x1c1638,{metalness:.5,roughness:.35,...E,envMapIntensity:.5}),steel:M(0x7d838c,{metalness:.85,roughness:.3,...E}),
+  gold:M(0xe0a040,{metalness:.9,roughness:.26,...E,envMapIntensity:1.1}),dgold:M(0x7a5420,{metalness:.85,roughness:.38,...E}),black:M(0x16161e,{metalness:.5,roughness:.35,...E,envMapIntensity:.5}),steel:M(0x7d838c,{metalness:.85,roughness:.3,...E}),
   colS:M(0xffffff,{map:side,roughness:.3,metalness:.3,...E,envMapIntensity:.5}),colT:M(0xffffff,{map:top,roughness:.24,metalness:.25,...E,envMapIntensity:.55}),
   glass:new THREE.MeshStandardMaterial({color:0x9fd8c8,roughness:.04,metalness:.2,transparent:true,opacity:.16,...E,depthWrite:false,side:THREE.DoubleSide}),seal:new THREE.MeshStandardMaterial({color:0x6fe0a8,roughness:.05,metalness:.3,transparent:true,opacity:.34,...E,depthWrite:false}),
-  neonG:new THREE.MeshBasicMaterial({color:EX_G}),neonR:new THREE.MeshBasicMaterial({color:EX_R}),neonA:new THREE.MeshBasicMaterial({color:EX_A}),grid:new THREE.MeshBasicMaterial({map:grid,color:0x9a2a34}),wood:M(0x6c2418,{roughness:.45,metalness:.1}),leather:M(0x9c1830,{roughness:.55}),arrow};
+  neonG:new THREE.MeshBasicMaterial({color:EX_G}),neonR:new THREE.MeshBasicMaterial({color:EX_R}),neonA:new THREE.MeshBasicMaterial({color:EX_A}),grid:new THREE.MeshBasicMaterial({map:grid,color:0x9a2a34}),wood:M(0x5c2c18,{roughness:.45,metalness:.1}),leather:M(0x7c1828,{roughness:.55}),arrow};
  return EXM}
 /* экран с графиком: up — растёт (зелёный), иначе падает */
 const EX_SC={};
@@ -4356,7 +4365,7 @@ function exChainUpd(dt){const C=L5.chain,S=story,near=P.pos.z<-240;C.sh.visible=
  const n=Math.floor(lvT/1.9);if(S.room===3&&S.phase==='fight'&&C.n!==n){C.n=n;const h=k=>{const v=Math.sin(n*12.9898+k*78.233)*43758.5453;return v-Math.floor(v)};exDrop((h(1)-.5)*13,EX_PZ+(h(2)-.5)*13,1.15,1.7+h(3)*.9,16,0x9a948a,true,EX_F)}
  const pull=S.phase==='exit'||S.phase==='done'?Math.min(1,(C.pull=(C.pull||0)+dt/4.5)):0;if(S.phase==='fight')C.pull=0;const y=EX_F+23-pull*17.5;C.bot.position.y=y;C.bt.position.y=y;C.im.position.y=-pull*0;C.im.visible=pull<.85;C.hat.material.color.setHex(pull>.3?0x2bff84:0x04140a);if(pull>=1)L5.escDone=true;exFlash(pull>.72?(pull-.72)/.28:0,'#d8ffe8')}
 /* воздух: 0 биржа, 1 шахта, 2 море, 3 небо */
-function exAir(k){if(!L5||!scene.fog)return;const c=[[0x0c0824,0x1c0c38,30,165],[0x18061c,0x240a24,28,120],[0x04306c,0x064884,14,80],[0x68c4ff,0x8cdcff,90,420]][k];scene.background=new THREE.Color(c[0]);scene.fog.color.setHex(c[1]);scene.fog.near=c[2];scene.fog.far=c[3];L5.hemi.intensity=[.6,.5,.66,.85][k];L5.dl.intensity=[.55,.45,.35,1.1][k];L5.hemi.color.setHex([0x8478f0,0x8850d8,0x3c9cf0,0x8cd4ff][k]);L5.hemi.groundColor.setHex([0xa0244c,0xa01830,0x10407c,0x6cac48][k])}
+function exAir(k){if(!L5||!scene.fog)return;const c=[[0x06060e,0x100e1c,32,170],[0x0c080c,0x16101a,28,120],[0x04306c,0x064884,14,80],[0x68c4ff,0x8cdcff,90,420]][k];scene.background=new THREE.Color(c[0]);scene.fog.color.setHex(c[1]);scene.fog.near=c[2];scene.fog.far=c[3];L5.hemi.intensity=[.6,.5,.66,.85][k];L5.dl.intensity=[.55,.45,.35,1.1][k];L5.hemi.color.setHex([0x8c98d8,0x8c80c0,0x3c9cf0,0x8cd4ff][k]);L5.hemi.groundColor.setHex([0x6c3428,0x702820,0x10407c,0x6cac48][k])}
 function exFlash(k,col){let e=document.getElementById('exfl');if(!e){if(k<=0)return;e=document.createElement('div');e.id='exfl';e.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0';($('syr').parentNode||document.body).appendChild(e)}e.style.background=col||'#fff';e.style.opacity=Math.max(0,Math.min(1,k))}
 
 /* ---------- сброс и очистка ---------- */

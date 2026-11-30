@@ -79,14 +79,14 @@ function storyMats(){if(SM)return SM;const E={envMap:ENV};const T1=(n,f)=>tex(n,
  const tank=T1(256,(g,w,h)=>{g.fillStyle='#6b4a32';g.fillRect(0,0,w,h);speck(g,w,h,900,.16);g.fillStyle='#4a301e';g.fillRect(0,0,w,8);g.fillRect(0,0,8,h);g.fillStyle='#8f6a4b';for(let x=16;x<w;x+=24){g.beginPath();g.arc(x,4,2.5,0,7);g.fill()}for(let y=16;y<h;y+=24){g.beginPath();g.arc(4,y,2.5,0,7);g.fill()}streak(g,w,h,6,'210,120,30',.35)});
  const syr=tex(256,256,(g,w,h)=>{g.fillStyle='#d06808';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*32,c=Math.random()<.5?'255,200,70':'120,26,8';
    for(const dx of[-w,0,w])for(const dy of[-h,0,h]){const gr=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);gr.addColorStop(0,'rgba('+c+',.2)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.fillRect(x+dx-r,y+dy-r,r*2,r*2)}}},1,1,true);syr.magFilter=THREE.LinearFilter;
- ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');
- SM={conc:M(0xffffff,{map:conc,roughness:.88}),ribs:M(0xffffff,{map:ribs,roughness:.5,metalness:.35,...E,envMapIntensity:.35}),ceilL:M(0xffffff,{map:ceil,roughness:.9}),
-  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x2c2458,{metalness:.6,roughness:.4,...E}),
+ ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');const dado=ugtTex('dado','#9c0c28');
+ SM={dado:M(0xffffff,{map:dado,roughness:.5}),conc:M(0xffffff,{map:conc,roughness:.88}),ribs:M(0xffffff,{map:ribs,roughness:.5,metalness:.35,...E,envMapIntensity:.35}),ceilL:M(0xffffff,{map:ceil,roughness:.9}),
+  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x343a46,{metalness:.6,roughness:.4,...E}),
   hz:M(0xffffff,{map:hz,roughness:.6}),door:M(0xffffff,{map:doorT,metalness:.5,roughness:.35,...E,envMapIntensity:.6}),
-  steel:M(0x9cb4d8,{metalness:.6,roughness:.32,...E}),dark:M(0x281c4c,{metalness:.5,roughness:.45}),red:M(0xe8142c,{roughness:.4,metalness:.1}),yel:M(0xffb020,{metalness:.2,roughness:.4}),
-  cab:M(0x14946c,{roughness:.5,metalness:.3}),glass:M(0xcfeaff,{roughness:.04,metalness:.1,transparent:true,opacity:.2,...E,depthWrite:false}),cola:M(0x5a1a06,{roughness:.1,transparent:true,opacity:.9,emissive:0x3a0c00,...E}),
+  steel:M(0xa8b4be,{metalness:.6,roughness:.32,...E}),dark:M(0x2a2e38,{metalness:.5,roughness:.45}),red:M(0xd4142a,{roughness:.4,metalness:.1}),yel:M(0xffb020,{metalness:.2,roughness:.4}),
+  cab:M(0x2c7c5c,{roughness:.5,metalness:.3}),glass:M(0xcfeaff,{roughness:.04,metalness:.1,transparent:true,opacity:.2,...E,depthWrite:false}),cola:M(0x5a1a06,{roughness:.1,transparent:true,opacity:.9,emissive:0x3a0c00,...E}),
   tile:M(0xffffff,{map:tile,roughness:.35,metalness:.05,...E,envMapIntensity:.3}),pit:M(0xffffff,{map:pit,roughness:.9}),plat:M(0xffffff,{map:plat,roughness:.8}),
-  tank:M(0xffffff,{map:tank,roughness:.42,metalness:.55,...E,envMapIntensity:.5}),ceilD:M(0x1c1040,{roughness:.9}),rust:M(0xb8481c,{roughness:.5,metalness:.6,...E,envMapIntensity:.5}),pipe:M(0x6c8ccc,{metalness:.7,roughness:.3,...E}),
+  tank:M(0xffffff,{map:tank,roughness:.42,metalness:.55,...E,envMapIntensity:.5}),ceilD:M(0x1c1e24,{roughness:.9}),rust:M(0xb8481c,{roughness:.5,metalness:.6,...E,envMapIntensity:.5}),pipe:M(0x8494a0,{metalness:.7,roughness:.3,...E}),
   crust:M(0xf08c1c,{roughness:.3,metalness:.05,...E,envMapIntensity:.5}),bottle:M(0x4a1f12,{roughness:.1,metalness:.1,transparent:true,opacity:.88,...E}),syrT:syr};
  SM.syr=new THREE.MeshStandardMaterial({color:0xc09070,map:syr,roughness:.04,metalness:.25,envMap:ENV,envMapIntensity:1.3,transparent:true,opacity:.93,emissive:0xffffff,emissiveMap:syr,emissiveIntensity:.38,depthWrite:false});
  return SM}
@@ -510,6 +510,13 @@ const lvIdx=id=>LEVELS.findIndex(l=>l.id===id);
 const lvUnlocked=i=>i===0||dbgWho(nick)||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
 
 /* ---------- Уровень 1: ЛИНИЯ РОЗЛИВА ---------- */
+/* стены цеха: красная эмаль с белой полосой до 2 м, неоновая трубка над ней, стальные колонны через 8 м и трубопроводы под потолком */
+function l1Walls(x0,x1,z0,z1,H){const m=SM,PZ=[-12,10,12,-8,-44,-62,-40,-104,-120,-124],cz=(z0+z1)/2,L=z1-z0;
+ for(const s of[-1,1]){const x=s<0?x0:x1,i=-s;decoW(x+i*.05,0,cz,.1,2,L,m.dado);decoW(x+i*.12,2.08,cz,.07,.07,L-1,mats.neon);decoW(x+i*.07,2.02,cz,.06,.2,L,m.dark);
+  for(let z=z0+4;z<z1-1;z+=8)if(!PZ.some(p=>Math.abs(p-z)<1.9)){decoW(x+i*.16,0,z,.3,H,.5,m.frame);decoW(x+i*.2,0,z,.42,.5,.62,m.hz,1);decoW(x+i*.2,H-.5,z,.5,.5,.9,m.frame)}
+  for(const [y,r,mt] of[[H-1.9,.22,m.red],[H-2.5,.14,m.pipe],[H-2.9,.14,m.yel]]){const p=deco(new THREE.CylinderGeometry(r,r,L,8),mt,x+i*.55,y,cz);p.rotation.x=Math.PI/2}
+  for(let z=z0+4;z<z1-1;z+=8)decoW(x+i*.4,H-3.2,z,.6,1.7,.12,m.dark)}
+ for(const [z,i] of[[z0,1],[z1,-1]])for(const s of[-1,1]){const w=(x1-x0)/2-3;decoW(s*(3+w/2),0,z+i*.05,w,2,.1,m.dado);decoW(s*(3.2+w/2),2.08,z+i*.12,w-.6,.07,.07,mats.neon)}}
 function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714);scene.fog=new THREE.Fog(0x2c231c,30,120);
  const hemi=new THREE.HemisphereLight(0xffe6cc,0x3a2c22,.66),sun=shadowLight(new THREE.DirectionalLight(0xffe2c4,.5),38,90);addLights([hemi,sun]);followSun(sun,9,40,7);
  mapB={x0:-24,x1:24,z0:-148,z1:34};const R={floor:m.conc,wall:m.ribs,ceil:m.ceilL},D={c:0,w:6,h:5};
@@ -520,7 +527,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  corridorZ(0,-87,-77,7,0,7,R);
  roomBox(-24,24,-136,-88,16,R,{s:[D],n:[D]});addDoor(0,0,-136.5,6,5,false);corridorZ(0,-147,-137,7,0,7,R,'n');wsign('ВЫХОД',0,5.4,-136.95,Math.PI,3.6,.8,'#f6eee2','#2a7a4a');
  for(let i=0;i<4;i++)addBeacon(i);
- for(const [x0,x1,z0,z1] of[[-20,20,-18,22],[-14,14,-76,-30],[-24,24,-136,-88]]){decoW(x0+.06,1,(z0+z1)/2,.1,.5,z1-z0,m.red);decoW(x1-.06,1,(z0+z1)/2,.1,.5,z1-z0,m.red)}
+ for(const [x0,x1,z0,z1] of[[-20,20,-18,22],[-14,14,-76,-30],[-24,24,-136,-88]])l1Walls(x0,x1,z0,z1,x0===-14?14:x0===-20?13:16);
  // --- ПРИЁМКА ---
  wsign('ПРИЁМКА',0,8.6,-17.95,0,7,1.3);wsign('ЦЕХ №2 · ПРЕССЫ →',0,6,-17.94,0,5,.6,'#2b0a0e','#f2b84b');
  addBelt(0,9,30,3.4,4,0,true);addBelt(0,-5,30,3.4,-4,0,true);
@@ -531,7 +538,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  decoW(0,11,2,40,.7,.9,m.yel);decoW(-4,10.3,2,2.2,.7,1.6,m.dark);deco(new THREE.CylinderGeometry(.04,.04,5,4),m.steel,-4,7.8,2);
  {const hk=deco(new THREE.TorusGeometry(.4,.1,8,16,Math.PI*1.4),m.steel,-4,5.1,2);hk.rotation.z=2}
  plight(-16,8,2,0xffb070,.35,22);plight(16,8,2,0xffb070,.35,22);trusses(-20,20,-18,22,13);skylights(-20,20,-18,22,13);for(const [x,z] of[[-8,14],[8,14],[-8,-10],[8,-10],[0,2]])hangLamp(x,z,13,0);
- poster(0,-19.94,2.8,-12,Math.PI/2);poster(1,19.94,2.8,10,-Math.PI/2);poster(2,-19.94,2.8,12,Math.PI/2);poster(3,19.94,2.8,-8,-Math.PI/2);
+ poster(0,-19.94,3.25,-12,Math.PI/2);poster(1,19.94,3.25,10,-Math.PI/2);poster(2,-19.94,3.25,12,Math.PI/2);poster(3,19.94,3.25,-8,-Math.PI/2);
  // --- ПРЕСС-ЦЕХ ---
  wsign('ПРЕСС-ЦЕХ',0,8.8,-75.95,0,7,1.3);wsign('ПРЕСС-ЦЕХ',0,8.8,-30.05,Math.PI,7,1.3);
  addBelt(0,-53,7.2,42,0,-3.2,false);
@@ -539,7 +546,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  for(const [x,z] of[[-8,-40],[8,-46],[-8,-52],[8,-58],[-8,-64],[8,-70]]){addBoxW(x,0,z,1.6,2.4,1.2,m.cab,2);deco(new THREE.BoxGeometry(1,.5,.05),new THREE.MeshBasicMaterial({color:0x7ee08a}),x,1.7,z+(z%12?.62:-.62))}
  for(const s of[-1,1]){addBoxW(s*12,4.1,-53,4,.4,40,m.grate,2);for(const z of[-38,-48,-58,-68])addBoxW(s*10.2,0,z,.5,4.1,.5,m.dark);rails(s*9.95,4.5,-53,40,false);addPad(s*8.5,0,-34.5,s*4.4,17.5,0)}
  for(const x of[-10,10])decoW(x,12.4,-53,.5,.5,44,m.pipe);
- trusses(-14,14,-76,-30,14);skylights(-14,14,-76,-30,14);for(const z of[-36,-48,-60,-72])hangLamp(z%24?-6:6,z,14,0);poster(0,-13.94,2.8,-44,Math.PI/2);poster(0,13.94,2.8,-62,-Math.PI/2);poster(2,13.94,2.8,-40,-Math.PI/2);
+ trusses(-14,14,-76,-30,14);skylights(-14,14,-76,-30,14);for(const z of[-36,-48,-60,-72])hangLamp(z%24?-6:6,z,14,0);poster(0,-13.94,3.25,-44,Math.PI/2);poster(0,13.94,3.25,-62,-Math.PI/2);poster(2,13.94,3.25,-40,-Math.PI/2);
  // --- КАРУСЕЛЬ ---
  wsign('КАРУСЕЛЬ РОЗЛИВА',0,9.5,-135.95,0,10,1.4);
  buildCarousel(0,-112,11);
@@ -547,7 +554,7 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
   for(const y of[2,8])deco(new THREE.CylinderGeometry(3.08,3.08,.4,32),m.red,x,y,z);deco(new THREE.SphereGeometry(3,24,12,0,Math.PI*2,0,Math.PI/2),m.steel,x,10,z)}
  for(const s of[-1,1]){addBoxW(s*21.5,5.6,-112,5,.4,30,m.grate,2);rails(s*19.15,6,-112,30,false);addPad(s*15,0,-112,s*4.6,20,0)}
  plight(-14,9,-124,0xff9a60,.35,26);plight(14,9,-100,0xff9a60,.35,26);trusses(-24,24,-136,-88,16,8);skylights(-24,24,-136,-88,16);for(const [x,z] of[[-13,-98],[13,-98],[-13,-126],[13,-126],[0,-112]])hangLamp(x,z,16,x?0:.5);
- poster(3,-23.94,2.8,-104,Math.PI/2);poster(1,23.94,2.8,-120,-Math.PI/2);poster(2,-23.94,2.8,-124,Math.PI/2);dust([[-18,18,-16,20,1,10],[-12,12,-74,-32,1,11],[-22,22,-134,-90,1,12]],700)}
+ poster(3,-23.94,3.25,-104,Math.PI/2);poster(1,23.94,3.25,-120,-Math.PI/2);poster(2,-23.94,3.25,-124,Math.PI/2);dust([[-18,18,-16,20,1,10],[-12,12,-74,-32,1,11],[-22,22,-134,-90,1,12]],700)}
 
 /* ================= ход уровня ================= */
 function newStory(id){const lv=LEVELS[Math.max(0,lvIdx(id))];return{lv,room:-1,phase:'idle',wi:0,wt:0,cp:new V3(...lv.start),cpYaw:0,t0:0,endT:0,maxR:0,doneT:0,rein:new Set(),wipe:false,tries:0}}

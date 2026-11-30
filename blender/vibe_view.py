@@ -3,7 +3,7 @@
 import bpy, json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(HERE, 'l2_view.py'), encoding='utf8').read(); __file__ = os.path.join(HERE, 'l2_view.py')
-VS, VID = os.environ.get('VIBE_SCENE'), os.environ.get('VIBE_ID', 'l2'); src = src.replace("('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp')", "('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp', 'conc', 'ribs', 'ceil', 'plank', 'exmar', 'exflo', 'exceil', 'extop', 'plat')")
+VS, VID = os.environ.get('VIBE_SCENE'), os.environ.get('VIBE_ID', 'l2'); src = src.replace("('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp')", "('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp', 'conc', 'ribs', 'ceil', 'plank', 'exmar', 'exflo', 'exceil', 'extop', 'plat', 'dado')")
 if VS: src = src.replace("os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dev', 'parts', 'l2_map.json')", repr(VS))      # другая сцена: json с теми же полями
 exec(src.split("for x, y, z, c, i, d in S['lights']")[0]); C = json.load(open(os.path.join(HERE, '..', 'dev', 'parts', 'vibe.json'), encoding='utf8'))[VID]
 rgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
@@ -46,6 +46,8 @@ for x, y, z, cc, i, d in S['lights'] + [[x, H - 3.6, z, cl, .45, L * 2 + 8] for 
             break
     LS.append([x, y, z, h if not isinstance(h, str) else rgb(h), i, d, 0, 0, 0])
 LS += [[*l[:3], rgb(l[3]), *l[4:]] for l in C['L']]
+for p in S['props']:
+    if p[0] in C.get('props', {}): q = C['props'][p[0]]; LS.append([p[1] + math.sin(p[4]) * q[3], p[2] + q[4], p[3] + math.cos(p[4]) * q[3], rgb(q[0]), q[1], q[2], q[5] if len(q) > 5 else 0, 0, q[6] if len(q) > 6 else 0])
 for p in S['pools'] if C.get('pools') else []: r = p['r']; LS.append([(r[0] + r[1]) / 2, p['lo'] + .5, (r[2] + r[3]) / 2, rgb(C['pools'][0]), C['pools'][1], C['pools'][2], max(0, (r[1] - r[0]) / 2 - 1.5), 0, max(0, (r[3] - r[2]) / 2 - 1.5)])
 for lx, ly, lz, cl, li, R, hx, hy, hz in LS:
     ce = np.array([lx, ly, lz], float); he = np.array([hx, hy, hz], float); near = np.clip(P[fr], ce - he, ce + he); d = near - P[fr]; L = np.linalg.norm(d, axis=1); k = np.where((L < R) & (L > 1e-3))[0]
@@ -100,7 +102,7 @@ for i in range(72):
         for j in range(ny): ya, yb = y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny; Q['tnk'][0].append(np.array([pt(a0, ya), pt(a1, ya), pt(a1, yb), pt(a0, yb)])); Q['tnk'][1].append(np.tile([-math.sin(am), 0, -math.cos(am)], (4, 1))); Q['tnk'][2].append(np.array([[a0 * t['r'], ya], [a1 * t['r'], ya], [a1 * t['r'], yb], [a0 * t['r'], yb]]) / 4)
 for k, (a, b, u) in Q.items():
     p, n, u = np.concatenate(a), np.concatenate(b), np.concatenate(u); me = bpy.data.meshes.new('Q_' + k); nq = len(p) // 4; me.vertices.add(len(p)); me.vertices.foreach_set('co', (p * [1, -1, 1] if False else np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)).astype(np.float32).ravel()); me.loops.add(len(p)); me.loops.foreach_set('vertex_index', np.arange(len(p), dtype=np.int32)); me.polygons.add(nq); me.polygons.foreach_set('loop_start', np.arange(0, len(p), 4, dtype=np.int32)); me.update(calc_edges=True)
-    me.uv_layers.new(name='UVMap').data.foreach_set('uv', u.astype(np.float32).ravel()); L_ = lit(p, n); L_ = L_ * np.array([.95, .62, .06]) if k == 'hz' else L_; setlit(me, L_); me.materials.append(em('E_' + k, IMG.get(k) or (None if k == 'hz' else IMG['stl']))); col.objects.link(bpy.data.objects.new('Q_' + k, me))
+    me.uv_layers.new(name='UVMap').data.foreach_set('uv', u.astype(np.float32).ravel()); L_ = lit(p, n); FL = dict(hz=(.95, .62, .06), redp=(.83, .08, .16), neon=(1, .16, .23)); L_ = np.ones_like(L_) if k == 'neon' else L_; L_ = L_ * np.array(FL[k]) if k in FL else L_; setlit(me, L_); me.materials.append(em('E_' + k, IMG.get(k) or (None if k in FL else IMG['stl']))); col.objects.link(bpy.data.objects.new('Q_' + k, me))
 KM = {}
 for o in [o for o in col.objects if o.name.startswith('p')]:
     me = o.data
