@@ -867,7 +867,7 @@ function bambAI(e,t,to,dist,dt,tg){e.st=e.st||'run';e.stT=(e.stT||0)+dt;const go
  if(dist<4.2&&e.cd<=0){go(Math.random()<.55?'swH':'swV');e.cd=rnd(1.4,2.2);sfx('charge',.5)}
  else if(e.onGround&&e.cdJ<=0&&((tp.y>e.pos.y+1.8&&dist<20)||(dist>9&&dist<17&&Math.random()<.4))){const T_=1.05,dx=tp.x+t.vel.x*.4-e.pos.x,dz=tp.z+t.vel.z*.4-e.pos.z,dy=tp.y-e.pos.y;e.vel.set(dx/T_,(dy+.5*26*T_*T_)/T_,dz/T_);e.cdJ=rnd(4.5,7);go('jump');sfx('jet',.4)}
  else if(dist>6&&dist<24&&e.cdS<=0&&los(center(e,_av),_aw.set(tp.x,tp.y+1.2,tp.z)))go('spit')}
-function bambAnim(e,dt){const B=e.g.userData.bb;if(!B)return;const ac=e.ac||0,k=Math.min(1,dt*10),hs=e.remote?(e.hs||0):Math.hypot(e.vel.x,e.vel.z);if(e.remote){const p=e.pos;e.hs=e.lp?Math.min(12,p.distanceTo(e.lp)/Math.max(dt,1e-3)):0;e.lp=(e.lp||new V3()).copy(p)}
+function bambAnim(e,dt){const B=e.g.userData.bb;if(!B||!B.hips)return;const ac=e.ac||0,k=Math.min(1,dt*10),hs=e.remote?(e.hs||0):Math.hypot(e.vel.x,e.vel.z);if(e.remote){const p=e.pos;e.hs=e.lp?Math.min(12,p.distanceTo(e.lp)/Math.max(dt,1e-3)):0;e.lp=(e.lp||new V3()).copy(p)}
  e.rt=(e.rt||0)+dt*(2+hs*.75);const w=Math.sin(e.rt),run=Math.min(1,hs/8),L=(o,x,y,z)=>{o.rotation.x+=(x-o.rotation.x)*k;o.rotation.y+=((y||0)-o.rotation.y)*k;o.rotation.z+=((z||0)-o.rotation.z)*k};
  let hL=w*.8*run,hR=-w*.8*run,kL=Math.max(0,-w)*1.1*run,kR=Math.max(0,w)*1.1*run,sp=[.12*run,0,0],shL=[-w*.5*run,0,.15],shR=[-.6,0,-.15],elR=[-.9,0,0],elL=[-.3,0,0],oar=[Math.PI/2,0,0];
  const t_=e.stT||0;
