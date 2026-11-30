@@ -1,12 +1,12 @@
 # Набор деталей уровня 2 «Сиропные цистерны» (лист — pipeline/l2/ref/sheet-01.png, B). Каждая деталь — узел glTF со своим началом координат.
-# Перёд детали — −Y (в игре +z), низ в нуле, размеры в метрах игры. Стены и полы берут текстуры из models/textures.js (dev/tools/tex_retro.py).
+# Перёд детали — −Y (в игре +z), низ в нуле, размеры в метрах игры. Стены и полы берут текстуры из models/textures.js (dev/tools/tex_juicy.py).
 #   blender -b -P blender/l2_kit.py -- <папка атласов> <папка вывода>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import exch_lib as X
 import mob_lib as ML
 from mob_lib import *
 TEX, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; os.makedirs(OUT, exist_ok=True)
-reset('l2kit', TEX); ML.DENS = 64; C, S, PI, TAU = math.cos, math.sin, math.pi, math.tau
+reset('l2kit', TEX); ML.DENS = 64; ML.AOF = .55; C, S, PI, TAU = math.cos, math.sin, math.pi, math.tau
 glv(am1='#ffb02a', am2='#ff7a10', am3='#ffd870', pk='#e86a9a', rd='#c8283c', cy='#30e8ff', cyd='#1898b8', yl='#ffe9a0', fire='#ff8a1c', fir2='#ffd25a', gld='#ffd23a')
 O = V(); IDX = 0; NAMES = []
 def item(n):

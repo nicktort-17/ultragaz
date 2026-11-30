@@ -31,7 +31,7 @@ function plight(x,y,z,c,i,d){vLights.push({p:new V3(x,y,z),c,i,d})}
 function setupLightPool(){const pool=[];for(let k=0;k<LPOOL;k++){const l=new THREE.PointLight(0xffffff,0,10);mapGroup.add(l);pool.push({l,v:null,k:0})}
  let t=0;mapAnims.push(dt=>{t-=dt;if(t<=0){t=.25;const cp=camera.position,sc=v=>v.p.distanceToSquared(cp)/(v.d*v.d),best=vLights.slice().sort((a,b)=>sc(a)-sc(b)).slice(0,LPOOL);
    for(const s of pool)if(s.v&&!best.includes(s.v))s.v=null;for(const v of best)if(!pool.some(s=>s.v===v)){const s=pool.find(s=>!s.v);if(!s)break;s.v=v;s.k=0;s.l.position.copy(v.p);s.l.color.setHex(v.c);s.l.distance=v.d}}
-  for(const s of pool){s.k=Math.min(1,s.k+dt*4);s.l.intensity=s.v?s.v.i*s.k:0}})}
+  for(const s of pool){s.k=Math.min(1,s.k+dt*4);s.l.intensity=s.v?s.v.i*s.k*UGV.pool:0}})}
 function mergeStatic(){mapGroup.updateMatrixWorld(true);const groups=new Map(),nm=new THREE.Matrix3(),v=new V3();const okM=mt=>mt&&(!mt.transparent||mt.userData.mergeOK);
  for(const m of mapGroup.children){if(!m.isMesh||m.isInstancedMesh||m.userData.dyn||m.userData.merged||!m.visible)continue;const arr=Array.isArray(m.material);
   if(arr?!m.material.every(okM):!okM(m.material))continue;const g=m.geometry;if(!g.attributes.position||!g.attributes.normal||!g.attributes.uv)continue;
@@ -77,18 +77,18 @@ function storyMats(){if(SM)return SM;const E={envMap:ENV};const T1=(n,f)=>tex(n,
  const pit=T1(256,(g,w,h)=>{g.fillStyle='#3a2414';g.fillRect(0,0,w,h);speck(g,w,h,800,.18,.5);g.strokeStyle='rgba(20,10,4,.6)';g.lineWidth=3;g.strokeRect(1.5,1.5,w-3,h-3)});
  const plat=T1(256,(g,w,h)=>{g.fillStyle='#6e6a63';g.fillRect(0,0,w,h);speck(g,w,h,700,.12);g.strokeStyle='rgba(40,36,30,.7)';g.lineWidth=3;for(let i=0;i<=w;i+=64){g.beginPath();g.moveTo(i,0);g.lineTo(i,h);g.stroke();g.beginPath();g.moveTo(0,i);g.lineTo(w,i);g.stroke()}g.fillStyle='rgba(140,70,15,.2)';g.fillRect(0,h-40,w,40)});
  const tank=T1(256,(g,w,h)=>{g.fillStyle='#6b4a32';g.fillRect(0,0,w,h);speck(g,w,h,900,.16);g.fillStyle='#4a301e';g.fillRect(0,0,w,8);g.fillRect(0,0,8,h);g.fillStyle='#8f6a4b';for(let x=16;x<w;x+=24){g.beginPath();g.arc(x,4,2.5,0,7);g.fill()}for(let y=16;y<h;y+=24){g.beginPath();g.arc(4,y,2.5,0,7);g.fill()}streak(g,w,h,6,'210,120,30',.35)});
- const syr=tex(256,256,(g,w,h)=>{g.fillStyle='#5c2c09';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*32,c=Math.random()<.5?'214,140,60':'40,14,2';
+ const syr=tex(256,256,(g,w,h)=>{g.fillStyle='#d06808';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*32,c=Math.random()<.5?'255,200,70':'120,26,8';
    for(const dx of[-w,0,w])for(const dy of[-h,0,h]){const gr=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);gr.addColorStop(0,'rgba('+c+',.2)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.fillRect(x+dx-r,y+dy-r,r*2,r*2)}}},1,1,true);syr.magFilter=THREE.LinearFilter;
  ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');
  SM={conc:M(0xffffff,{map:conc,roughness:.88}),ribs:M(0xffffff,{map:ribs,roughness:.5,metalness:.35,...E,envMapIntensity:.35}),ceilL:M(0xffffff,{map:ceil,roughness:.9}),
-  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x34363b,{metalness:.6,roughness:.4,...E}),
+  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x2c2458,{metalness:.6,roughness:.4,...E}),
   hz:M(0xffffff,{map:hz,roughness:.6}),door:M(0xffffff,{map:doorT,metalness:.5,roughness:.35,...E,envMapIntensity:.6}),
-  steel:M(0xaab0b6,{metalness:.75,roughness:.28,...E}),dark:M(0x2b2d32,{metalness:.5,roughness:.45}),red:M(0xc8102e,{roughness:.38,metalness:.2}),yel:M(0xf2b84b,{metalness:.35,roughness:.4}),
-  cab:M(0x3c5a4a,{roughness:.5,metalness:.3}),glass:M(0xcfeaff,{roughness:.04,metalness:.1,transparent:true,opacity:.2,...E,depthWrite:false}),cola:M(0x5a1a06,{roughness:.1,transparent:true,opacity:.9,emissive:0x3a0c00,...E}),
+  steel:M(0x9cb4d8,{metalness:.6,roughness:.32,...E}),dark:M(0x281c4c,{metalness:.5,roughness:.45}),red:M(0xe8142c,{roughness:.4,metalness:.1}),yel:M(0xffb020,{metalness:.2,roughness:.4}),
+  cab:M(0x14946c,{roughness:.5,metalness:.3}),glass:M(0xcfeaff,{roughness:.04,metalness:.1,transparent:true,opacity:.2,...E,depthWrite:false}),cola:M(0x5a1a06,{roughness:.1,transparent:true,opacity:.9,emissive:0x3a0c00,...E}),
   tile:M(0xffffff,{map:tile,roughness:.35,metalness:.05,...E,envMapIntensity:.3}),pit:M(0xffffff,{map:pit,roughness:.9}),plat:M(0xffffff,{map:plat,roughness:.8}),
-  tank:M(0xffffff,{map:tank,roughness:.42,metalness:.55,...E,envMapIntensity:.5}),ceilD:M(0x2a1d14,{roughness:.9}),rust:M(0x6e3f22,{roughness:.5,metalness:.6,...E,envMapIntensity:.5}),pipe:M(0x8f969d,{metalness:.7,roughness:.3,...E}),
-  crust:M(0xa0561a,{roughness:.3,metalness:.05,...E,envMapIntensity:.5}),bottle:M(0x4a1f12,{roughness:.1,metalness:.1,transparent:true,opacity:.88,...E}),syrT:syr};
- SM.syr=new THREE.MeshStandardMaterial({color:0xa07a58,map:syr,roughness:.04,metalness:.25,envMap:ENV,envMapIntensity:1.3,transparent:true,opacity:.93,emissive:0xffffff,emissiveMap:syr,emissiveIntensity:.05,depthWrite:false});
+  tank:M(0xffffff,{map:tank,roughness:.42,metalness:.55,...E,envMapIntensity:.5}),ceilD:M(0x1c1040,{roughness:.9}),rust:M(0xb8481c,{roughness:.5,metalness:.6,...E,envMapIntensity:.5}),pipe:M(0x6c8ccc,{metalness:.7,roughness:.3,...E}),
+  crust:M(0xf08c1c,{roughness:.3,metalness:.05,...E,envMapIntensity:.5}),bottle:M(0x4a1f12,{roughness:.1,metalness:.1,transparent:true,opacity:.88,...E}),syrT:syr};
+ SM.syr=new THREE.MeshStandardMaterial({color:0xc09070,map:syr,roughness:.04,metalness:.25,envMap:ENV,envMapIntensity:1.3,transparent:true,opacity:.93,emissive:0xffffff,emissiveMap:syr,emissiveIntensity:.38,depthWrite:false});
  return SM}
 
 /* ---------- стены с проёмами, комнаты, коридоры ---------- */

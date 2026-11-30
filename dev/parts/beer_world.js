@@ -25,7 +25,7 @@ const SKY_VS='varying vec3 vD;void main(){vec4 w=modelMatrix*vec4(position,1.);v
 const NOISE_GL='float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}float fbm(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*vn(p);p=p*2.03+vec2(1.7,9.2);a*=.5;}return s;}';
 const SKY_FS='uniform vec3 uSun,uHor;uniform float uT;varying vec3 vD;'+NOISE_GL+`
 void main(){vec3 d=normalize(vD);float el=d.y,sd=max(dot(d,uSun),0.);
- vec3 zen=vec3(.13,.08,.27),mid=vec3(.58,.3,.5),hor=vec3(1.,.58,.36);
+ vec3 zen=vec3(.12,.05,.40),mid=vec3(.74,.22,.60),hor=vec3(1.,.52,.26);
  vec3 c=mix(hor,mid,smoothstep(0.,.2,el));c=mix(c,zen,smoothstep(.18,.7,el));
  c=mix(c,vec3(1.,.72,.42),pow(sd,5.)*.65);c+=vec3(1.,.6,.25)*pow(sd,22.)*.6;
  c=mix(c,vec3(1.,.96,.84)*1.7,smoothstep(.99935,.99965,sd));
@@ -130,7 +130,7 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
  // море
  const seaM=new THREE.ShaderMaterial({uniforms:{uT:{value:0},uSun:{value:sun},uFog:{value:new THREE.Color(0xe89a78)},uFn:{value:70},uFf:{value:285}},vertexShader:SEA_VS,fragmentShader:SEA_FS});
  const sea=new THREE.Mesh(new THREE.PlaneGeometry(620,620,220,220).rotateX(-Math.PI/2),seaM);sea.position.set(0,SEA_Y,-20);sea.frustumCulled=false;sea.userData.dyn=1;mapGroup.add(sea);L3.seaM=seaM;L3.sea=sea;
- seaM.side=THREE.DoubleSide;mapAnims.push(dt=>{const t=lvT;if(typeof bloomPass!=='undefined'&&bloomPass){bloomPass.threshold=.985;bloomPass.strength=.26}seaM.uniforms.uT.value=t;sky.material.uniforms.uT.value=t;sky.position.copy(camera.position)});
+ seaM.side=THREE.DoubleSide;mapAnims.push(dt=>{const t=lvT;if(typeof bloomPass!=='undefined'&&bloomPass){bloomPass.threshold=.96;bloomPass.strength=.36}seaM.uniforms.uT.value=t;sky.material.uniforms.uT.value=t;sky.position.copy(camera.position)});
  // корпус
  const out=hullOutline();ribbon(out,-6,0,b.hull,16);
  const sh=new THREE.Shape(out.map(p=>new THREE.Vector2(p[0],-p[1])));{const hp=new THREE.Path();hp.moveTo(-3.6,70);hp.lineTo(-3.6,80);hp.lineTo(3.6,80);hp.lineTo(3.6,70);hp.lineTo(-3.6,70);sh.holes.push(hp)}const dg=new THREE.ShapeGeometry(sh,24).rotateX(-Math.PI/2);dg.translate(0,.005,0);

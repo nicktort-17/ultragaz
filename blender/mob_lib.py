@@ -292,7 +292,7 @@ def finish(out, rdir=None, views=(('34', 35, 12), ('front', 0, 4), ('side', 90, 
                     for d in dirs:
                         h = bvh.ray_cast(p, d if d.dot(nn) > 0 else -d, aoD)
                         if h[0] is not None: ao += 1 - h[3] / aoD
-                    k = max(.14, 1 - ao / len(dirs) * 1.1) * (.84 + .16 * ((W[name] @ l.vert.co).z - zmin) / max(.01, zmax - zmin)) * (1 if dec else tone)
+                    k = max(globals().get('AOF', .14), 1 - ao / len(dirs) * 1.1) * (.84 + .16 * ((W[name] @ l.vert.co).z - zmin) / max(.01, zmax - zmin)) * (1 if dec else tone)
                 l[cl] = (k ** .55, k, k ** 1.35, 1) if kn in WARM else (k, k, k, 1)
                 if kn in GLV: t = (tone - .985) * 2.4 + 1; l[cl] = (*[min(1, v * t) for v in GLV[kn]], 1)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4])

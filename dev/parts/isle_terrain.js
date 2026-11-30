@@ -195,7 +195,7 @@ void main(){vec3 V=normalize(cameraPosition-vW);float dist=length(vW-cameraPosit
  vec2 tuv=(vW.xz-uTG.xy)/uTG.zw;float dep=texture2D(uDep,tuv).r*9.-.6;if(tuv.x<0.||tuv.y<0.||tuv.x>1.||tuv.y>1.)dep=9.;
  vec2 w=vec2(vn(vW.xz*.7+uT*.5),vn(vW.xz*.7-uT*.4+7.))-.5;vec2 w2=vec2(vn(vW.xz*2.3-uT*.9),vn(vW.xz*2.1+uT*.8+3.))-.5;vec3 N=normalize(vN+vec3(w.x*.22+w2.x*.1,0.,w.y*.22+w2.y*.1));
  float sh=1.-smoothstep(0.,6.,dep);
- vec3 deep=vec3(.02,.17,.38),mid=vec3(.02,.38,.56),shal=vec3(.08,.6,.64);
+ vec3 deep=vec3(.01,.12,.44),mid=vec3(.0,.40,.68),shal=vec3(.06,.74,.70);
  vec3 c=mix(deep,mid,smoothstep(14.,4.,dep)*.8+.2*N.y);c=mix(c,shal,sh);
  float NV=max(dot(N,V),0.),F=.02+.98*pow(1.-NV,5.);vec3 sky=vec3(.45,.68,.92);c=mix(c,sky,F*.45);
  vec3 Ls=normalize(uSun);vec3 R=reflect(-Ls,N);float sp=max(dot(R,V),0.);c+=vec3(1.,.97,.9)*(pow(sp,300.)*3.5+pow(sp,30.)*.18);

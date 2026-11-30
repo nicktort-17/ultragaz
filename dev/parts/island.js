@@ -4,10 +4,10 @@ function isleSky(sun){const sky=new THREE.Mesh(new THREE.SphereGeometry(300,32,1
   vertexShader:'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);gl_Position.z=gl_Position.w*.9999;}',
   fragmentShader:`uniform vec3 uSun;uniform float uT;varying vec3 vD;float h(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
    float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=n(p)*a;p*=2.03;a*=.5;}return s;}
-   void main(){vec3 d=normalize(vD);float el=max(d.y,0.);vec3 c=mix(vec3(.72,.86,.98),vec3(.2,.48,.9),pow(el,.5));float sd=max(dot(d,normalize(uSun)),0.);c+=vec3(1.,.95,.82)*pow(sd,500.)*4.+vec3(1.,.92,.75)*pow(sd,10.)*.22;
+   void main(){vec3 d=normalize(vD);float el=max(d.y,0.);vec3 c=mix(vec3(.56,.87,1.),vec3(.06,.36,.95),pow(el,.5));float sd=max(dot(d,normalize(uSun)),0.);c+=vec3(1.,.95,.82)*pow(sd,500.)*4.+vec3(1.,.92,.75)*pow(sd,10.)*.22;
     if(d.y>0.){vec2 uv=d.xz/(d.y+.1)*1.3+vec2(uT*.006,uT*.002);float f=fb(uv);float cl=smoothstep(.52,.75,f);float sh=smoothstep(.55,.9,fb(uv+vec2(.03,.05)));
      vec3 cc=mix(vec3(1.),vec3(.78,.83,.9),sh*.6);c=mix(c,cc,cl*.9*smoothstep(0.,.12,d.y));}
-    c=mix(c,vec3(.82,.92,.99),smoothstep(.14,-.02,d.y));gl_FragColor=vec4(c,1.);}`}));sky.renderOrder=-10;sky.frustumCulled=false;sky.userData.dyn=1;mapGroup.add(sky);return sky}
+    c=mix(c,vec3(.55,.863,1.),smoothstep(.14,-.02,d.y));gl_FragColor=vec4(c,1.);}`}));sky.renderOrder=-10;sky.frustumCulled=false;sky.userData.dyn=1;mapGroup.add(sky);return sky}
 /* ---------- растительность и камни: расстановка ---------- */
 function plantIsland(){const VM=vegMats(),st=L4.terrW;let sd=5;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const H=tY,dep=(x,z)=>H(x,z)-SEA4_Y;const slope=(x,z)=>{const e=.8;return Math.hypot(H(x+e,z)-H(x-e,z),H(x,z+e)-H(x,z-e))/(2*e)};
@@ -100,7 +100,7 @@ function buildL4(){L4={t:0,intro:{t:0},M:null,birds:[],flames:[],smokes:[],flags
  L4.car=buildMoneyCar();mapGroup.add(L4.car);L4.car.userData.dynamic=1;
  {const G=buildGirl(ALT_O);L4.car.userData.seat.add(G.g);G.g.position.set(0,-.93*1.3+.15,0);L4.girl=G}
  resetL4();
- mapAnims.push(dt=>{const t=lvT;if(typeof bloomPass!=='undefined'&&bloomPass){bloomPass.threshold=.975;bloomPass.strength=.3}seaM.uniforms.uT.value=t;L4.sky.material.uniforms.uT.value=t;L4.sky.position.copy(camera.position);WIND.uWT.value=t;if(L4.terrMat.userData.U)L4.terrMat.userData.U.uT.value=t;
+ mapAnims.push(dt=>{const t=lvT;if(typeof bloomPass!=='undefined'&&bloomPass){bloomPass.threshold=.965;bloomPass.strength=.36}seaM.uniforms.uT.value=t;L4.sky.material.uniforms.uT.value=t;L4.sky.position.copy(camera.position);WIND.uWT.value=t;if(L4.terrMat.userData.U)L4.terrMat.userData.U.uT.value=t;
   if(L4.rotor)L4.rotor.rotation.y+=dt*.5;if(L4.fall){L4.fall.t.offset.y=-t*1.6;}if(L4.fcur)L4.fcur.offset.y=-t*1.3;if(L4.creek)L4.creek.offset.y=-t*.5;
   for(const f of L4.flames){const k=1+Math.sin(t*17+f.ph)*.18+Math.sin(t*9.3+f.ph*2)*.1;f.f.scale.set(1/k,k,1/k)}
   for(const b of L4.boats){b.g.position.y=sea4H(b.x,b.z,t)-.15;b.g.rotation.set(Math.sin(t*1.3+b.x)*.04,b.ry,Math.sin(t*1.1+b.z)*.05)}
