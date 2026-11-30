@@ -28,4 +28,4 @@ body, head (наклон), panel (отлетает), armL/R → foreL/R (кул�
 - Код: `blender/mob_tex.py` (рисованный атлас 2048), `blender/mob_lib.py` (библиотека), `blender/mob_vend.py`, сборка `python blender/mob_build.py vend`, позы `blender/mob_pose.py`.
 - 10.2k треуг., узлы: body → head → panel; cans; fan; armL/R → foreL/R. glow1 — глаза, glow2 — индикаторы.
 - Проверка blender-asset-qa: ошибок нет, кроме декалей (висят в 4–6 мм намеренно) и касаний одинаковых граней на цоколе. Рендер — render-01.png, позы — poses-all-01.png.
-- Ждёт одобрения; в игру не подключена.
+- Одобрена, подключена в игру (`dev/parts/mobs.js`).

@@ -16,7 +16,8 @@
   - `patch_isle.py`, `patch_story.py`, `patch_pep.py`, … — вырезают регион-маркер в `index.html` и вставляют свежий код из соответствующих `.js`. Они идемпотентны.
   - `debug_room.js` + `patch_debug.py` — дебаг-комната аркады и панель отладки (` / F7 — панель, F8 — стоп-время, F9 — телепорт). Тест — `dev/tools/dbgroom.py`.
   - `director.js` + `patch_director.py` — модель Генерального директора из Tripo (визор-лицо, двигатели, нимб, анимации, бурлящий резервуар по HP); модель готовит `blender/director_prep.py`.
-  - `exch_world.js` + `exch_foes.js` + `patch_exch.py` — уровень 5 «Чёрный понедельник» (биржа): столбы-график, гонг, враги, босс «Бык и Медведь», побег на цепи. Запускать последним. Модели — `blender/exch_mobs.py`, `exch_boss.py` (библиотека `exch_lib.py`), карточка `art/l5.jpg` — `exch_art.py`.
+  - `exch_world.js` + `exch_foes.js` + `patch_exch.py` — уровень 5 «Чёрный понедельник» (биржа): столбы-график, гонг, враги, босс «Бык и Медведь», побег на цепи. Запускать перед mobs. Модели — `blender/exch_mobs.py`, `exch_boss.py` (библиотека `exch_lib.py`), карточка `art/l5.jpg` — `exch_art.py`.
+  - `mobs.js` + `patch_mobs.py` — модели и анимации базовых врагов (автомат, дрон, голем). Запускать последним, после exch.
   - `patch_style.py` (метр стиля «бутылка»), `patch_capdial.py` (циферблат крышечек на Шипучке), `patch_blue.py` (синие враги острова) — правят `index.html` напрямую.
   - `NOTES.md` — журнал изменений и устройство систем. Читать перед крупной правкой.
 - `dev/tools/` — тесты и утилиты на Playwright (Chrome + swiftshader):
