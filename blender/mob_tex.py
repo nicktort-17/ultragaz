@@ -90,6 +90,117 @@ def hazard(im, d, r, base, hi, dark, chip, worn=1.0):
         x, y = r.uniform(0, T), r.uniform(0, FACE); L = r.uniform(20, 90); a = r.uniform(-.6, .6); d.line((x, y, x + math.cos(a) * L, y + math.sin(a) * L), fill=chip, width=2)
 
 
+def paint(im, d, r, base, hi, dark, chip, worn=1.0):
+    """кожа, краска: крупные мазки, штрихи света и тени, без металла"""
+    for _ in range(46):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(26, 90), r.choice((4, 5, 6)), r.uniform(.5, 1.2)), fill=mix(base, r.choice((hi, dark)), r.uniform(.05, .22)))
+    for _ in range(int(26 * worn)):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); a = r.uniform(-.5, .5) + (1.57 if r.random() < .3 else 0); L = r.uniform(14, 60); d.line((x, y, x + math.cos(a) * L, y + math.sin(a) * L), fill=mix(base, r.choice((hi, dark, dark)), .5), width=r.choice((2, 3, 4)))
+    for _ in range(int(8 * worn)):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); p = blob(r, x, y, r.uniform(5, 13), 6); d.polygon(p, fill=chip)
+
+
+def cloth(im, d, r, base, hi, dark, chip, worn=1.0):
+    """ткань: мазки, складки, стежки"""
+    for _ in range(40):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(26, 90), 6, r.uniform(.4, .9)), fill=mix(base, r.choice((hi, dark)), r.uniform(.04, .16)))
+    for y in range(0, FACE, 9): d.line((0, y, T, y), fill=mix(base, dark, .10), width=1)
+    for _ in range(int(12 * worn)):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); L = r.uniform(40, 120); a = r.uniform(-.3, .3); d.line((x, y, x + math.cos(a) * L, y + math.sin(a) * L), fill=mix(base, dark, .5), width=3); d.line((x, y - 4, x + math.cos(a) * L, y - 4 + math.sin(a) * L), fill=mix(base, hi, .5), width=2)
+    for _ in range(int(5 * worn)):
+        x, y = r.uniform(0, T - 90), r.uniform(0, FACE)
+        for k in range(6): d.line((x + k * 14, y, x + k * 14 + 8, y), fill=chip, width=3)
+
+
+def fur(im, d, r, base, hi, dark, chip, worn=1.0):
+    """борода: пряди сверху вниз"""
+    for _ in range(150):
+        x, y = r.uniform(-20, T), r.uniform(-60, FACE); L = r.uniform(60, 190); w = r.uniform(6, 20); q = r.uniform(-16, 16); d.polygon([(x, y), (x + w, y), (x + w * .6 + q, y + L), (x + w * .4 + q, y + L)], fill=mix(base, r.choice((hi, dark, dark)), r.uniform(.1, .6)))
+    for _ in range(40):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); L = r.uniform(30, 110); d.line((x, y, x + r.uniform(-10, 10), y + L), fill=r.choice((hi, dark)), width=2)
+
+
+def wood(im, d, r, base, hi, dark, chip, worn=1.0):
+    """доска: волокна вдоль, трещины, сучки"""
+    for _ in range(60):
+        x = r.uniform(0, T); w = r.uniform(5, 26); d.polygon([(x, 0), (x + w, 0), (x + w + r.uniform(-12, 12), FACE), (x + r.uniform(-12, 12), FACE)], fill=mix(base, r.choice((hi, dark)), r.uniform(.06, .3)))
+    for _ in range(46):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); L = r.uniform(30, 190); d.line((x, y, x + r.uniform(-8, 8), y + L), fill=mix(base, dark, r.uniform(.5, .9)), width=r.choice((1, 2, 3)))
+    for _ in range(9):
+        x, y, s = r.uniform(0, T), r.uniform(0, FACE), r.uniform(7, 16); d.ellipse((x - s * .6, y - s, x + s * .6, y + s), outline=dark, width=3, fill=mix(base, dark, .35))
+    for _ in range(int(14 * worn)):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(5, 16), 6, 1.8), fill=chip)
+
+
+def rope(im, d, r, base, hi, dark, chip, worn=1.0):
+    for k in range(-14, 34):
+        x = k * 30; d.polygon([(x, 0), (x + 19, 0), (x + 19 + FACE * .55, FACE), (x + FACE * .55, FACE)], fill=mix(base, hi, r.uniform(.2, .6))); d.line((x - 4, 0, x - 4 + FACE * .55, FACE), fill=dark, width=5)
+
+
+def peel(im, d, r, base, hi, dark, chip, worn=1.0):
+    """кожура: продольные полосы и пятна спелости"""
+    for _ in range(34):
+        x = r.uniform(0, T); w = r.uniform(8, 44); d.polygon([(x, 0), (x + w, 0), (x + w + r.uniform(-10, 10), FACE), (x + r.uniform(-10, 10), FACE)], fill=mix(base, r.choice((hi, hi, dark)), r.uniform(.05, .28)))
+    for _ in range(int(24 * worn)):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); L = r.uniform(12, 60); d.line((x, y, x + r.uniform(-4, 4), y + L), fill=mix(base, chip, r.uniform(.4, .9)), width=r.choice((2, 3, 4)))
+    for _ in range(int(16 * worn)):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(3, 12), 6, 1.5), fill=mix(base, chip, r.uniform(.5, .95)))
+
+
+def rubber(im, d, r, base, hi, dark, chip, worn=1.0):
+    for _ in range(26):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(30, 100), 5, r.uniform(.5, 1.1)), fill=mix(base, r.choice((hi, dark)), r.uniform(.06, .22)))
+    for _ in range(12):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); w, L = r.uniform(6, 16), r.uniform(30, 110); d.polygon([(x, y), (x + w, y + 6), (x + w, y + L), (x, y + L - 6)], fill=mix(base, hi, .8))
+    for _ in range(int(18 * worn)):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(4, 18), 6, r.uniform(.5, 1)), fill=mix(base, chip, r.uniform(.4, .9)))
+
+
+def syrup(im, d, r, base, hi, dark, chip, worn=1.0):
+    """сироп: грани разной глубины, блики, пузырьки"""
+    for _ in range(64):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); d.polygon(blob(r, x, y, r.uniform(30, 110), r.choice((3, 4, 5))), fill=mix(base, r.choice((hi, dark, dark)), r.uniform(.08, .42)))
+    for _ in range(20):
+        x, y = r.uniform(0, T), r.uniform(0, FACE); a = r.uniform(0, 3.1); L = r.uniform(26, 100); d.line((x, y, x + math.cos(a) * L, y + math.sin(a) * L), fill=mix(base, hi, .8), width=r.choice((2, 3, 4)))
+    for _ in range(16):
+        x, y, s = r.uniform(0, T), r.uniform(0, FACE), r.uniform(4, 11); d.ellipse((x - s, y - s, x + s, y + s), fill=mix(base, dark, .45)); d.ellipse((x - s + 2, y - s + 2, x + s - 4, y + s - 4), fill=mix(base, hi, .45)); d.rectangle((x - s * .4, y - s * .4, x - s * .1, y - s * .1), fill=hi)
+
+
+def burst(txt, star, fill='#f6ead0', rot=10):
+    """эмблема: звезда-взрыв и надпись"""
+    def go(d, w, h, r, im):
+        P = []
+        for i in range(22):
+            a = i / 22 * math.tau; k = r.uniform(.40, .50) if i % 2 == 0 else r.uniform(.22, .30); P.append((w / 2 + math.cos(a) * w * k, h / 2 + math.sin(a) * h * k))
+        d.polygon(P, fill=hx(star) + (255,)); t = Image.new('RGBA', (w, h), (0, 0, 0, 0)); s = int(h * .42); q = ImageDraw.Draw(t)
+        while q.textlength(txt, font=font('impact.ttf', s)) > w * .88: s -= 2
+        q.text((w / 2, h / 2), txt, font=font('impact.ttf', s), fill=hx(fill) + (255,), anchor='mm', stroke_width=max(3, s // 16), stroke_fill=(40, 14, 14, 255)); im.alpha_composite(t.rotate(rot, resample=Image.NEAREST))
+        for _ in range(16): d.polygon(blob(r, r.uniform(0, w), r.uniform(0, h), r.uniform(2, h * .03), 6), fill=(0, 0, 0, 0))
+    return go
+
+
+def shapes(items):
+    """фигуры из многоугольников в долях листа: [(цвет, [(x,y)…])]"""
+    def go(d, w, h, r, im):
+        for c, P in items: d.polygon([(x * w, y * h) for x, y in P], fill=hx(c) + (255,))
+    return go
+
+
+def barcode(txt):
+    def go(d, w, h, r, im):
+        d.rectangle((0, 0, w, h), fill=(243, 227, 182, 255)); d.rectangle((4, 4, w - 5, h - 5), outline=(60, 34, 20, 255), width=3); d.text((w / 2, h * .27), txt, font=font('impact.ttf', int(h * .42)), fill=(50, 26, 16, 255), anchor='mm'); x = 14
+        while x < w - 18: b = r.choice((3, 4, 6, 9)); d.rectangle((x, h * .52, x + b, h * .9), fill=(50, 26, 16, 255)); x += b + r.choice((3, 5, 7))
+    return go
+
+
+def bottle(body, dark, txt):
+    def go(d, w, h, r, im):
+        d.rectangle((0, 0, w, h), fill=hx(body) + (255,)); d.rectangle((0, h * .22, w, h * .78), fill=(246, 248, 240, 255)); s = int(h * .42)
+        while d.textlength(txt, font=font('impact.ttf', s)) > w * .9: s -= 2
+        d.text((w / 2, h * .5), txt, font=font('impact.ttf', s), fill=(20, 26, 24, 255), anchor='mm'); d.rectangle((w * .05, 0, w * .13, h), fill=mix(hx(body), (255, 255, 255), .6) + (255,)); d.rectangle((w * .9, 0, w, h), fill=hx(dark) + (255,))
+    return go
+
+
 def atlas(name, mats, decals):
     """mats: имя → (стиль, база, кромка, тень, скол, металл, шероховатость, износ)"""
     im = Image.new('RGBA', (SZ, SZ), (0, 0, 0, 0)); mr = Image.new('RGB', (SZ // 8, SZ // 8), (0, 160, 0)); J = {'size': SZ, 'mat': {}, 'dec': {}}
@@ -179,3 +290,41 @@ atlas('golem', dict(
     sugar=(sugar, '#eae4d4', '#fffef8', '#988f7b', '#c4baa4', 0, .82, 1), sug2=(sugar, '#d2c9b4', '#f6f0e0', '#857b67', '#afa48c', 0, .85, 1), cry=(crystal, '#f8f9fb', '#ffffff', '#b9bbd2', '#d8d8e8', .0, .25, 1), steel=(metal, '#6a6763', '#a39e96', '#34312e', '#6e523c', .5, .48, 1.2),
     dark=(metal, '#423e3a', '#716a62', '#201e1c', '#5a4230', .45, .52, .9), car=(caramel, '#a2541a', '#f2a945', '#5c2a08', '#7a3d10', .1, .14, 1), haz=HAZ, rust=(metal, '#77766b', '#a7a598', '#3f3d36', '#6b4630', .5, .6, 1.3)),
     dict(n09=(420, 330, worn_text(['09'], '#3a3836', gap=1.05, chips=90)), press=(420, 120, plate('#3a3836', '#d9d3c2', ['PRESS-09'])), load=(420, 150, plate('#ffc21f', '#1d1d22', ['MAX LOAD 9 T'])), gauge=(200, 200, gauge), ref=(420, 150, worn_text(['REFINED'], '#5a5348', chips=60))))
+# ---------- вторая пачка
+ALU = (metal, '#9ba2a2', '#d3d9d9', '#555c5e', '#5c5450', .6, .36, 1)
+BLK = (metal, '#17161a', '#37353d', '#0b0a0d', '#232026', .1, .6, .4)
+_petal = lambda c: shapes([(c, [(.05, .1), (.95, 0), (.9, .3), (.05, .42)]), (c, [(.1, .55), (.7, .5), (.66, .72), (.12, .8)])])
+atlas('can', dict(
+    red=(metal, '#b82024', '#ea5a48', '#70191d', '#4c2a2a', .15, .42, 1.2), dred=(metal, '#8a1b20', '#c23a34', '#4a1012', '#3a2022', .15, .5, 1.1), alu=ALU, dark=(metal, '#4c5355', '#868e90', '#272b2d', '#5a4636', .5, .46, 1.2),
+    haz=(hazard, '#f08a1c', '#ffc068', '#241a18', '#5a3a22', .1, .55, 1), blk=BLK, lite=(metal, '#c9cecd', '#f2f5f4', '#8a9090', '#777069', .65, .3, .8), tooth=(paint, '#ff9a2e', '#ffd27a', '#d9621a', '#c2500f', 0, .4, .6)),
+    dict(fizz=(460, 230, burst('FIZZ-O!', '#e2571c', rot=8)), lip=(420, 150, worn_text(['FIZZ-O!'], '#f3dcc0', chips=26)), warn=(240, 150, _petal('#f2821c')), can3=(260, 110, worn_text(['CAN-03'], '#c9cecd', chips=20))))
+atlas('jelly', dict(
+    honey=(syrup, '#ffb326', '#ffe07a', '#f08a0c', '#c86f10', 0, .34, 1), amber=(syrup, '#f58a08', '#ffc040', '#c85a04', '#a64a17', 0, .34, 1), burnt=(syrup, '#c2560e', '#f5901e', '#7a2c06', '#4b1f0d', 0, .36, 1), dark=(syrup, '#57240f', '#93461c', '#2a0f06', '#1c0a04', 0, .25, 1),
+    foam=(paint, '#f6e4bf', '#fffaf0', '#cfa86a', '#e0c08a', 0, .6, .4), cap=(metal, '#a89484', '#e0d2c2', '#5c4a40', '#6b5040', .6, .38, 1), sug=(sugar, '#f0dcb4', '#fff6e0', '#b08a58', '#d0ac78', 0, .8, 1), spike=(crystal, '#5a2310', '#a8541f', '#2b0f07', '#3a160a', 0, .22, 1)), {})
+_run = shapes([('#c5ff76', P) for P in ([(.56, 0), (.70, 0), (.74, .12), (.62, .18), (.54, .12)], [(.40, .20), (.66, .18), (.64, .52), (.40, .54)], [(.62, .22), (.84, .34), (1, .26), (1, .36), (.82, .46), (.60, .34)], [(.42, .24), (.24, .40), (.06, .38), (.06, .48), (.28, .52), (.44, .38)], [(.50, .52), (.64, .50), (.86, .70), (.80, 1), (.70, 1), (.72, .74)], [(.40, .52), (.54, .54), (.36, .78), (.08, .86), (.06, .76), (.28, .68)])])
+_chev = shapes([('#c5ff76', [(0 + k, 1), (.18 + k, 1), (.46 + k, 0), (.28 + k, 0)]) for k in (0, .27, .54)])
+atlas('keto', dict(
+    red=(metal, '#b92d32', '#f06a5c', '#6e191d', '#4a2a2c', .15, .4, 1.1), dred=(metal, '#821f24', '#b92d32', '#48100f', '#3a2023', .15, .5, 1), lime=(rubber, '#b4ee5c', '#e4ffb4', '#6fa426', '#5a8a20', 0, .4, .7), grn=(rubber, '#6fd67c', '#c4ffc8', '#2f8a42', '#277a3a', 0, .4, .7),
+    steel=(metal, '#707f83', '#b4c2c4', '#3a4548', '#46423f', .6, .38, 1), dark=(metal, '#2b3233', '#5a6668', '#161a1b', '#1e2223', .4, .5, .8), white=(paint, '#f0f2ea', '#ffffff', '#b6bcb0', '#c8ccc0', 0, .5, .6), blk=BLK),
+    dict(keto=(460, 190, plate('#141a16', '#c5ff76', ['KETO'])), force=(300, 260, plate('#141a16', '#7ee08a', ['KETO', 'FORCE'])), sugar0=(460, 110, plate('#c5ff76', '#141a16', ['0% САХАРА'])), zero=(220, 240, bottle('#4fcf68', '#1f7a36', 'НОЛЬ')), run=(260, 360, _run), chev=(340, 240, _chev), glass=(420, 330, glass), k13=(240, 110, worn_text(['K-13'], '#f0f2ea', chips=20))))
+_ban = shapes([('#f4c928', [(.10, .34), (.18, .28), (.30, .52), (.52, .64), (.76, .56), (.90, .34), (.96, .38), (.88, .66), (.66, .84), (.38, .82), (.18, .62)]), ('#a8780f', [(.18, .62), (.38, .82), (.66, .84), (.88, .66), (.66, .76), (.40, .74)]), ('#704020', [(.10, .34), (.18, .28), (.16, .18), (.08, .22)])])
+atlas('banan', dict(
+    yel=(peel, '#f2c426', '#ffe88a', '#c48a0e', '#704020', 0, .45, 1), lyel=(peel, '#ffe07a', '#fff6c8', '#d8a83a', '#a8782a', 0, .5, .7), cream=(paint, '#f1dfb0', '#fff6dc', '#c4a468', '#b08a50', 0, .6, .7), brown=(wood, '#704020', '#a8683a', '#3c1e0c', '#4a2812', 0, .6, .8),
+    mag=(paint, '#cf1c84', '#ff6ab8', '#7a0a4c', '#8a1058', 0, .4, .6), brass=(metal, '#a8803e', '#e8c078', '#5a4018', '#5c4020', .65, .36, 1), white=(paint, '#efe9dc', '#ffffff', '#b8ae98', '#c8beaa', 0, .6, .5), blk=BLK),
+    dict(maestro=(420, 130, plate('#b58a45', '#2a160a', ['MAESTRO'])), bar=(260, 180, barcode('BAN-09')), ban=(380, 300, _ban), grin=(300, 150, shapes([('#2a0a14', [(0, .2), (1, 0), (.86, .7), (.4, 1), (.12, .8)]), ('#f6ecd4', [(.04, .2), (.22, .16), (.2, .5), (.08, .52)]), ('#f6ecd4', [(.26, .15), (.46, .11), (.45, .48), (.28, .52)]), ('#f6ecd4', [(.5, .1), (.72, .06), (.70, .44), (.52, .48)]), ('#f6ecd4', [(.76, .05), (.97, .02), (.90, .38), (.77, .42)])]))))
+_anch = shapes([('#39506a', P) for P in ([(.44, .18), (.56, .18), (.56, .86), (.44, .86)], [(.26, .26), (.74, .26), (.74, .35), (.26, .35)], [(.06, .56), (.16, .60), (.28, .80), (.50, .88), (.72, .80), (.84, .60), (.94, .56), (.86, .84), (.5, 1), (.14, .84)], [(0, .64), (.06, .48), (.22, .62)], [(1, .64), (.94, .48), (.78, .62)], [(.5, 0), (.62, .05), (.64, .14), (.5, .2), (.36, .14), (.38, .05)])])
+_patch = shapes([('#3a2a28', [(.08, .14), (.30, .02), (.55, .10), (.90, .04), (.98, .40), (.90, .62), (1, .92), (.62, .98), (.40, .90), (.10, 1), (0, .66), (.10, .42)]), ('#241a1a', [(.2, .24), (.5, .2), (.8, .26), (.82, .7), (.5, .8), (.2, .74)])] + [('#e6d3b0', [(x, y), (x + .06, y - .03), (x + .07, y + .02), (x + .01, y + .05)]) for x, y in ((.02, .3), (.0, .75), (.3, .02), (.7, .02), (.92, .3), (.92, .8), (.3, .94), (.66, .94))])
+atlas('bambun', dict(
+    skin=(paint, '#d59c7c', '#f2c4a4', '#a05c44', '#b86a52', 0, .6, 1), beard=(fur, '#cf541c', '#f58a3c', '#7e2a0a', '#9a3a10', 0, .75, 1), cap=(cloth, '#8e1f2c', '#c84a50', '#50101a', '#5e1520', 0, .8, 1), cream=(cloth, '#e2cfaa', '#fbefd2', '#a88c62', '#8a6c46', 0, .85, 1),
+    navy=(cloth, '#2c3f5c', '#4e6688', '#161f30', '#8a7a5a', 0, .85, 1), wood=(wood, '#74492c', '#a87648', '#3c2210', '#4a2c18', 0, .7, 1), boot=(rubber, '#d9a01c', '#ffd668', '#94660c', '#7a5412', 0, .4, 1), trou=(cloth, '#4a3026', '#70503e', '#281814', '#8a6a4a', 0, .85, 1),
+    iron=(metal, '#565c64', '#8e969e', '#2c3034', '#5c4630', .55, .45, 1.2), brass=(metal, '#c28a2c', '#f2cc70', '#6e4a10', '#6a4a1c', .7, .32, 1), rope=(rope, '#b08e58', '#dcc08a', '#66492a', '#5c4426', 0, .85, 1), blk=(metal, '#2c2a2e', '#57545a', '#141316', '#1e1c20', .1, .6, .6)),
+    dict(anchor=(260, 300, _anch), patch=(320, 300, _patch), gauge=(200, 200, gauge)))
+_flake = lambda c: shapes([(c, [(.5 + math.cos(a) * r0 - math.sin(a) * w, .5 + math.sin(a) * r0 + math.cos(a) * w) for r0, w in ((0, .035), (.46, .035), (.46, -.035), (0, -.035))]) for a in [i * math.pi / 3 for i in range(6)]] + [(c, [(.5 + math.cos(a) * .26, .5 + math.sin(a) * .26), (.5 + math.cos(a + q) * .40, .5 + math.sin(a + q) * .40), (.5 + math.cos(a + q * .8) * .44, .5 + math.sin(a + q * .8) * .44), (.5 + math.cos(a) * .34, .5 + math.sin(a) * .34)]) for a in [i * math.pi / 3 for i in range(6)] for q in (.42, -.42)])
+_crown = shapes([('#b9bcbc', [(.1, .85), (.04, .25), (.28, .5), (.5, .1), (.72, .5), (.96, .25), (.9, .85)])])
+_mark = lambda t, c: worn_text([t], c, gap=1.1, chips=10)
+atlas('shots', dict(
+    mint=(rubber, '#4fd08a', '#a8ffcc', '#1f7a50', '#2a9a68', 0, .35, .5), ice=(crystal, '#a8e8ff', '#f0fcff', '#3a94d8', '#7cc8f0', 0, .2, 1), blue=(metal, '#1f5fc4', '#6aa8ff', '#0b2f7a', '#0a2a66', .2, .4, .9), sug=(sugar, '#e6cfa8', '#fff0d4', '#a88254', '#c8a878', 0, .8, 1),
+    car=(caramel, '#8a4312', '#d98a30', '#3e1a06', '#5c2a0a', .05, .18, 1), amber=(syrup, '#ea8410', '#ffc84e', '#b4560a', '#8a3c0a', 0, .3, 1), yel=(peel, '#f0c024', '#ffe88a', '#b8860e', '#5c3a14', 0, .45, 1.6), foam=(paint, '#f8e8c8', '#fffaf0', '#cfa870', '#e4c898', 0, .6, .4),
+    wax=(rubber, '#9c1a22', '#e0525a', '#560a10', '#6e1016', 0, .35, .9), gold=(metal, '#dca22c', '#fff0a0', '#8a5a0c', '#8a5c14', .6, .3, .8), alu=ALU, dark=(metal, '#34302f', '#6c6460', '#191615', '#28221f', .3, .5, .8)),
+    dict(leaf=(200, 240, leaf('#1c7a4e')), flake=(240, 240, _flake('#dff6ff')), n09=(260, 200, worn_text(['09'], '#5a3a1c', gap=1.05, chips=40)), can=(250, 300, can('#1c58c0', '#0b2f7a', 'FIZZ-O!')), crown=(220, 200, _crown), usd=(200, 220, _mark('$', '#8a5a0c')), pct=(220, 200, _mark('%', '#8a5a0c')),
+         star=(160, 160, shapes([('#fff0a0', [(.5 + math.cos(i * math.pi / 5 - 1.57) * (.48 if i % 2 == 0 else .2), .5 + math.sin(i * math.pi / 5 - 1.57) * (.48 if i % 2 == 0 else .2)) for i in range(10)])]))))
