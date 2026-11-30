@@ -3,7 +3,7 @@
 import os, sys, subprocess, tempfile
 R = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(R, '..', 'dev')); from ugenv import *
 from PIL import Image
-O = os.path.join(tempfile.gettempdir(), 'ug_mob'); W = sys.argv[1:] or ['vend', 'drone', 'golem', 'can', 'jelly', 'keto', 'banan', 'bambun', 'shots']
+O = os.path.join(tempfile.gettempdir(), 'ug_mob'); W = sys.argv[1:] or ['vend', 'drone', 'golem', 'can', 'jelly', 'keto', 'banan', 'bambun', 'shots', 'broker', 'ticker', 'collector']
 subprocess.run([sys.executable, '-X', 'utf8', os.path.join(R, 'mob_tex.py'), os.path.join(O, 'tex')], check=True)
 for n in W:
     p = subprocess.run([BLENDER, '-b', '--factory-startup', '-P', os.path.join(R, 'mob_%s.py' % n), '--', os.path.join(O, 'tex'), O], capture_output=True, text=True, encoding='utf-8', errors='replace')
