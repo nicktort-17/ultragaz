@@ -58,7 +58,7 @@ function queenAnim2(e,q,dt,a,t){const N=q.N,e_=r=>1-Math.exp(-r*dt),ph2=e.hp<(e.
  for(let i=0;i<4;i++){const j=N['jel'+i];if(!j)continue;const k=1+.07*Math.sin(t*2.6+i*1.9);j.scale.set(k,2-k,k)}
  const cu=a===4?-.05:a===1||a===9?.15:a===2?-.1:a===3?.75:a===7?1.05:sug?.5:.28;q.cu+=(cu-q.cu)*e_(9);for(const A of q.arms)A.f.forEach((f,i)=>{if(!f)return;const w=.07*Math.sin(t*2.2+i*.8+A.s);if(i<4)f.rotation.z=-A.s*(q.cu*.75+w);else f.rotation.x=-(q.cu*.5+w)});
  const bt=Math.pow(Math.abs(Math.sin(t*(str||sug?4.6:ph2?3.4:2.2))),8),k=1+.10*bt;q.heart.scale.set(k,k,k);q.heart.rotation.y=0;q.glow.position.set(0,6.9,1.9);q.glow.material.opacity=(sug?.25:.5)+.45*bt;{const c=.85+.25*bt;q.heartM.color.setRGB(c,c*(ph2?.85:1),c*(ph2?.8:1))}
- const tg=sug?_qt2.setRGB(.82,.74,.68):str?_qt2.setRGB(.62,.56,.5):ph2?_qt2.setRGB(1.15,.86,.72):_qt2.setRGB(1,1,1);q.U.qT.value.lerp(tg,e_(3));q.U.qG.value+=((str||sug?.04:ph2?.42+.1*bt:.2)-q.U.qG.value)*e_(3)}
+ const tg=sug?_qt2.setRGB(.82,.74,.68):str?_qt2.setRGB(.62,.56,.5):ph2?_qt2.setRGB(1.15,.86,.72):_qt2.setRGB(1,1,1);q.U.qT.value.lerp(tg,e_(3));if(!sug)q.U.qG.value+=((str?.04:ph2?.42+.1*bt:.2)-q.U.qG.value)*e_(3)}
 const _qt2=new THREE.Color();
 /* ---------- сахарные осколки */
 let QSH=null;

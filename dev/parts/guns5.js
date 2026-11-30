@@ -37,7 +37,7 @@ function gun5Frame(dt,g,u){const P_=u.parts,N=P_&&P_.v5;if(!N)return;const e=r=>
   // уровень и стрелка: 100 — полный максимум, 0 — полный минимум
   G5.lq+=(v-G5.lq)*e(14);G5.nd+=(v-G5.nd)*e(f?16:9);if(v===0&&G5.lq<.01)G5.lq=0;if(v===0&&G5.nd<.01)G5.nd=0;if(v===1&&G5.nd>.99)G5.nd=1;
   if(N.liq)for(const L of N.liq){if(L.o.material!==L.m)gun5Liquid(L);L.u.value=G5.lq<=0?-9:L.c?L.y0+(L.y1-L.y0)*Math.min(1,G5.lq*.97+.005*Math.sin(T*(f?30:5))):L.y0+(L.y1-L.y0)*G5.lq;if(L.c){L.o.material.transparent=true;L.o.material.depthWrite=false;L.o.material.opacity=GZ.mode===1&&!GZ.cut?.55:.82}}
-  let nd=G5.nd;if(GZ.mode===1&&!GZ.cut)nd=0;else if(GZ.cut&&GZ.cut.st>=4)nd=gzSm((GZ.cut.t-5.95)/1.15);if(N.needle)N.needle.rotation.z=(-135+270*nd)*Math.PI/180+(f&&nd>.02&&nd<.98?(Math.random()-.5)*.07:0);
+  let nd=G5.nd;if(GZ.mode===1&&!GZ.cut)nd=0;else if(GZ.cut&&GZ.cut.st>=4)nd=gzSm((GZ.cut.t-GZ_F-6.95)/1.15);if(N.needle)N.needle.rotation.z=(-135+270*nd)*Math.PI/180+(f&&nd>.02&&nd<.98?(Math.random()-.5)*.07:0);
   if(N.lever)N.lever.rotation.x=VP.lever*.30;
   G5.open+=((VP.jet>.15?1:f?.36:ins*.5)-G5.open)*e(VP.jet>.15?26:12);for(let j=0;j<3;j++){const o=N['lip'+j];if(!o)continue;const a=j/3*Math.PI*2+Math.PI/2;o.quaternion.setFromAxisAngle(_g5.set(-Math.sin(a),Math.cos(a),0),G5.open*.85-.05+(f?(Math.random()-.5)*.06:0))}
   G5.vent=Math.max(0,G5.vent-dt*1.3);for(const[n,s]of[['ventL',1],['ventR',-1]]){const o=N[n];if(o){o.position.x=B(o).x+s*G5.vent*.007;o.rotation.z=-s*G5.vent*.7}}

@@ -5,7 +5,7 @@ const doors=[],belts=[],presses=[],pools=[],valves=[],beacons=[];
 let goo=[],quakes=[],wrings=[],mapB={x0:-34,x1:34,z0:-34,z1:34};
 let prog={};try{prog=JSON.parse(localStorage.getItem('ug-story')||'{}')||{}}catch(e){prog={}}
 const saveProg=()=>save('ug-story',JSON.stringify(prog));
-function resetMapExtras(){for(const a of[doors,belts,presses,pools,valves,beacons])a.length=0;vLights=[];carousel=null;mapB={x0:-34,x1:34,z0:-34,z1:34};if(L3)clearL3();L3=null;if(typeof L4!=='undefined'&&L4)clearL4();L4=null;if(typeof exClear==='function')exClear()}
+function resetMapExtras(){for(const a of[doors,belts,presses,pools,valves,beacons])a.length=0;vLights=[];carousel=null;mapB={x0:-34,x1:34,z0:-34,z1:34};if(L3)clearL3();L3=null;if(typeof L4!=='undefined'&&L4)clearL4();L4=null;if(typeof exClear==='function')exClear();if(typeof L2!=='undefined')L2=null}
 const inR=(p,r)=>p.x>r[0]&&p.x<r[1]&&p.z>r[2]&&p.z<r[3];
 const smk=k=>k*k*(3-2*k);
 /*TERR*/let TERR=null;const terrH=(x,z)=>TERR?TERR.h(x,z):-1e9;
@@ -287,7 +287,7 @@ function updTide(dt){if(!pools.length)return;const fight=story&&story.phase==='f
  surgeK+=((surgeT>0?.42:0)-surgeK)*Math.min(1,dt*3);let act=null;
  // сироп поднимается только в зале, где идёт бой (двери закрыты), и сам не уходит — только вентилем
  for(const p of pools){if(p.tk==null){p.tk=0;p.wk=1}const cx=(p.x0+p.x1)/2,cz=(p.z0+p.z1)/2,here=B&&cx>=B[0]-1&&cx<=B[1]+1&&cz>=B[2]-1&&cz<=B[3]+1;
-  if(here&&drainT>0){p.wk=Math.max(0,p.wk-dt*1.1);p.tk=Math.max(0,p.tk-dt*.9)}else if(here&&fight){p.wk=Math.min(1,p.wk+dt*.15);p.tk=Math.min(1,p.tk+dt/26)}
+  if(here&&drainT>0){p.wk=Math.max(0,p.wk-dt*1.1);p.tk=Math.max(0,p.tk-dt*.9)}else if(here&&fight){p.wk=Math.min(1,p.wk+dt*.15);p.tk=Math.min(1,p.tk+dt/(p.rt||26))}
   if(here)act=p;const wet=p.lo+(p.hi-p.lo)*(p.tk+(here?surgeK:0));p.y=p.dry+(wet-p.dry)*p.wk+(p.fl||0);p.m.position.y=p.y;p.m.visible=p.y>-.55}
  if(act){tideK=act.tk;wetK=act.wk}
  if(!L3&&fight&&drainT<=0&&t0<.12&&tideK>=.12){sfx('siren',.8);banner('СИРОП ПОДНИМАЕТСЯ — КРУТИ ВЕНТИЛЬ!')}
@@ -446,8 +446,8 @@ function jellyAnim(e,dt){const u=e.g.userData.j;if(!u)return;const t=T*3.2+e.see
   const bowl=new THREE.Mesh(new THREE.SphereGeometry(.9,18,10,0,Math.PI*2,Math.PI/2,Math.PI/2),car2);bowl.material.side=THREE.DoubleSide;hand.add(bowl);const rr=new THREE.Mesh(new THREE.TorusGeometry(.9,.08,8,28),gold);rr.rotation.x=Math.PI/2;hand.add(rr);
   arms.push({sh,el,hand,s})}
  g.userData.q={arms,head,hg,heart,glow,heartM,hairs};return eyeM}
-const QB={x0:-19,x1:19,z0:-125,z1:-87};
-const qScale=e=>e.type==='queen'?(e.st==='sugar'||e.ac===10?.16:.42+1.18*Math.max(0,Math.min(1,e.hp/(e.maxHp||1)))):1;
+const QB={x0:-19,x1:19,z0:-211,z1:-173,cz:-192};
+const qScale=e=>e.type==='queen'?(e.st==='sugar'||e.ac===10?.27:.42+1.18*Math.max(0,Math.min(1,e.hp/(e.maxHp||1)))):1;
 const qBase=s=>{const p=qPool();return(p?p.y:2.2)-.3};
 function qSpot(e,tg){const pk=tg&&tg.length?tg[Math.floor(Math.random()*tg.length)]:null;let best=null,bd=-1;
  for(let i=0;i<14;i++){let x,z;if(pk&&i<9){const a=Math.random()*6.28,r=rnd(6,11);x=pk.pos.x+Math.sin(a)*r;z=pk.pos.z+Math.cos(a)*r}else{x=rnd(QB.x0,QB.x1);z=rnd(QB.z0,QB.z1)}
@@ -457,14 +457,7 @@ function queenAI(e,t,to,dist,dt,tg){const ph2=e.hp<e.maxHp*.5,str=drainT>0;e.stT
  if(!e.st){e.st='rise';e.stT=0;e.lastDive=T;e.ph=1;sfx('roar');e.wx=e.pos.x;e.wz=e.pos.z}
  if(ph2&&e.ph===1){e.ph=2;sfx('roar');qfx(5,0,0);shake=Math.max(shake,.4);e.lastDive=T-30}
  e.vel.set(0,0,0);
- if(e.st==='sugar'){e.ac=10;e.inv=true;
-  if(!e.land){const t=tg&&tg[0]?tg[0].pos:e.pos,c=[[-27.5,clamp(t.z,-129,-83)],[27.5,clamp(t.z,-129,-83)],[clamp(t.x,-23,23),-78.5],[clamp(t.x,-23,23),-133.5]];let b=c[0],bd=1e9;for(const q of c){const d=Math.hypot(q[0]-t.x,q[1]-t.z);if(d<bd){bd=d;b=q}}
-   // не прямо на игрока: сдвиг вдоль берега
-   const along=Math.abs(b[0])>25?[0,1]:[1,0],sg=(along[0]?t.x<=b[0]:t.z<=b[1])?1:-1;if(bd<4){b=[b[0]+along[0]*sg*4.5,b[1]+along[1]*sg*4.5]}
-   e.land=new V3(b[0],2.8,b[1]);e.from=e.pos.clone();sfx('roar',1)}
-  const k=Math.min(1,e.stT/1.2);e.pos.lerpVectors(e.from,e.land,k);if(k>=1&&tg&&tg[0]){const w=Math.atan2(tg[0].pos.x-e.pos.x,tg[0].pos.z-e.pos.z);let d=w-e.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));e.g.rotation.y+=d*Math.min(1,dt*4)}e.pos.y+=Math.sin(k*Math.PI)*9;e.g.rotation.z=k<1?Math.sin(k*9)*.5:0;
-  if(k>=1&&!e.landed){e.landed=1;shake=Math.max(shake,.45);sfx('slam');puff(e.pos.clone().setY(3.2),60,0xd8801f,9,.8,8)}
-  if(e.stT>GZ_CUT_T+GZ_T0+.2&&!e.sugarDone){e.sugarDone=1;e.inv=false;kill(e,'water')}return}
+ if(e.st==='sugar'){e.ac=10;e.inv=true;gzQueenPath(e,tg);if(e.stT>GZ_KILL&&!e.sugarDone){e.sugarDone=1;e.inv=false;kill(e,'water')}return}
  const want=Math.atan2(t.pos.x-e.pos.x,t.pos.z-e.pos.z);let dy=want-e.g.rotation.y;dy=Math.atan2(Math.sin(dy),Math.cos(dy));e.g.rotation.y+=dy*Math.min(1,dt*(e.st==='idle'?2.2:1.2)*fast);
  // скольжение по резервуару: чем меньше здоровья, тем быстрее и меньше
  if(e.st==='idle'||e.st==='hail'||e.st==='spike'||e.st==='spout'){const sp=(1.4+5.2*(1-hk))*(ph2?1.3:1)*(str?.35:1),dx=e.wx-e.pos.x,dz=e.wz-e.pos.z,d=Math.hypot(dx,dz);
@@ -484,19 +477,19 @@ function queenAI(e,t,to,dist,dt,tg){const ph2=e.hp<e.maxHp*.5,str=drainT>0;e.stT
  // фаза 2: долго под сиропом, зал заполняется втрое быстрее, медузы лезут из глубины
  else if(e.st==='under'){e.ac=5;e.inv=true;e.pos.y=-17;const U=6.5;QS.under=1;e.spawnT-=dt;
   if(e.spawnT<=0){e.spawnT=2.3;if(enemies.filter(o=>o.type==='jelly'&&!o.dead).length<5){toSpawn.push('jelly');spawnT=.2}}
-  const p=qPool(),sy=p?Math.max(p.y,-6):0;if(Math.random()<dt*(e.stT>U-1.8?40:6)){const a=Math.random()*6.28,r=e.stT>U-1.8?rnd(0,3.5):rnd(0,20);puff(new V3((e.stT>U-1.8?e.nx:0)+Math.sin(a)*r,sy+.1,(e.stT>U-1.8?e.nz:-106)+Math.cos(a)*r),2,0xffc060,e.stT>U-1.8?5:2,.7,8)}
+  const p=qPool(),sy=p?Math.max(p.y,-6):0;if(Math.random()<dt*(e.stT>U-1.8?40:6)){const a=Math.random()*6.28,r=e.stT>U-1.8?rnd(0,3.5):rnd(0,20);puff(new V3((e.stT>U-1.8?e.nx:0)+Math.sin(a)*r,sy+.1,(e.stT>U-1.8?e.nz:QB.cz)+Math.cos(a)*r),2,0xffc060,e.stT>U-1.8?5:2,.7,8)}
   if((e.sirT=(e.sirT||0)-dt)<=0){e.sirT=1.6;sfx('siren',.7);shake=Math.max(shake,.18)}
   if(e.stT>U-1.8&&!e.tel){e.tel=1;spout(e.nx,e.nz,false);qfx(6,e.nx,e.nz);sfx('gloop',1)}
   if(e.stT>U){e.tel=0;QS.under=0;e.pos.x=e.nx;e.pos.z=e.nz;e.wx=e.nx;e.wz=e.nz;e.st='rise';e.stT=.9;e.lastDive=T;const y=Math.max(0,syrupLvl(e.pos.x,e.pos.z));waveRing(e.pos.x,y,e.pos.z,true);qfx(1,e.pos.x,e.pos.z);shake=Math.max(shake,.4);sfx('roar')}}}
 function queenHail(e,tg,ph2){const from=new V3();e.g.userData.q.arms[1].hand.getWorldPosition(from);const n=ph2?3:2;
  for(const c of tg)for(let i=0;i<n;i++){const tf=rnd(1.25,1.7),lead=i===0?.85:rnd(0,.5),a=Math.random()*6.28,rr=i===0?rnd(0,1):rnd(2,4.5),x=c.pos.x+c.vel.x*tf*lead+Math.sin(a)*rr,z=c.pos.z+c.vel.z*tf*lead+Math.cos(a)*rr;lobShot(from,new V3(x,surfY(x,z),z),tf,16,.55,0xc8661a,'bomb')}
  for(let i=0;i<(ph2?3:1);i++){const a=Math.random()*6.28,r=rnd(6,16),x=e.pos.x+Math.sin(a)*r,z=e.pos.z+Math.cos(a)*r;lobShot(from,new V3(x,surfY(x,z),z),rnd(1.3,1.8),16,.55,0xc8661a,'bomb')}sfx('throw')}
-function queenAnim(e,dt){const q=e.g.userData.q;if(!q)return;queenSyrupFx(e,dt);const t=T+e.seed,k=Math.min(1,dt*7),a=e.ac||0;const qs=qScale(e);e.qs=(e.qs||qs)+(qs-(e.qs||qs))*Math.min(1,dt*(a===10?5:3));e.g.scale.setScalar(e.qs);e.r=3.3*e.qs;e.cy=6.2*e.qs;gzQueenAnim(e,q,a);
- for(const A of q.arms){const s=A.s;let z=s*(.55+Math.sin(t*1.1+s)*.08),x=Math.sin(t*.9+s)*.15,el=-.55;
+function queenAnim(e,dt){const q=e.g.userData.q;if(!q||e.frz)return;queenSyrupFx(e,dt);const t=T+e.seed,k=Math.min(1,dt*7),a=e.ac||0;const qs=qScale(e);e.qs=(e.qs||qs)+(qs-(e.qs||qs))*Math.min(1,dt*(a===10?5:3));e.g.scale.setScalar(e.qs);e.r=3.3*e.qs;e.cy=6.2*e.qs;gzQueenAnim(e,q,a);
+ if(!(q.v2&&a===10))for(const A of q.arms){const s=A.s;let z=s*(.55+Math.sin(t*1.1+s)*.08),x=Math.sin(t*.9+s)*.15,el=-.55;
   if(a===1&&s>0){x=-2.5;z=s*.4;el=-.9}else if(a===2){z=s*2.65;x=-.2;el=-.25}else if(a===3){z=s*.4;x=-1.25;el=-.2}else if(a===4&&s>0){x=-1.45;z=s*.25;el=-.05}else if(a===5){z=s*2.2;x=0;el=-.3}else if(a===6){z=s*1.6;x=-.3;el=-.6}else if(a===7){z=s*(1.9+Math.sin(t*9+s)*.25);x=.4;el=-1.3}else if(a===8){z=s*(1.5+Math.sin(t*5+s*1.5)*.35);x=-.5+Math.sin(t*5)*.4;el=-.35}else if(a===9){z=s*.7;x=-2.3+Math.abs(Math.sin(t*3))*.6;el=-.15}else if(a===10){z=s*(.14+Math.sin(t*1.7+s)*.03);x=.3+(e.gzColl||0)*.7;el=-.3-(e.gzColl||0)*.4}
   A.sh.rotation.z+=(z-A.sh.rotation.z)*k;A.sh.rotation.x+=(x-A.sh.rotation.x)*k;A.el.rotation.x+=(el-A.el.rotation.x)*k}
- if(q.model)queenArms(e,q,t);q.head.rotation.z=Math.sin(t*.8)*.06;q.head.rotation.x=(a===2?-.25:a===3?.2:a===10?.45:0)+Math.sin(t*.6)*.04;const hp=1+.14*Math.sin(t*5);q.heart.scale.setScalar(hp);q.heart.rotation.y+=dt;q.glow.material.opacity=.7+.3*Math.sin(t*5);if(a===10)gzQueenPost(e,q);
- q.heartM.color.setHex(drainT>0?0xffffff:0xfff2c8);q.hairs.forEach((h,i)=>h.rotation.z=Math.sin(t*1.3+i)*.12);if(q.v2)queenAnim2(e,q,dt,a,t);
+ if(q.model)queenArms(e,q,t);if(!(q.v2&&a===10)){q.head.rotation.z=Math.sin(t*.8)*.06;q.head.rotation.y=0}if(!(q.v2&&a===10))q.head.rotation.x=(a===2?-.25:a===3?.2:a===10?.45:0)+Math.sin(t*.6)*.04;const hp=1+.14*Math.sin(t*5);q.heart.scale.setScalar(hp);q.heart.rotation.y+=dt;q.glow.material.opacity=.7+.3*Math.sin(t*5);
+ q.heartM.color.setHex(drainT>0?0xffffff:0xfff2c8);q.hairs.forEach((h,i)=>h.rotation.z=Math.sin(t*1.3+i)*.12);if(q.v2)queenAnim2(e,q,dt,a,t);if(a===10)gzQueenPost(e,q);
  if(Math.random()<dt*8){const an=Math.random()*6.28,r=rnd(2,3.5);puff(new V3(e.pos.x+Math.sin(an)*r,e.pos.y+rnd(2,6),e.pos.z+Math.cos(an)*r),1,0xd8801f,.5,1,10)}}
 const _wh=new V3();
 function weakHit(e,o,dir){if(e.type==='bull'||e.type==='bear')return exWeak(e,o,dir);if(e.type==='pep')return pepWeak(e);if(e.type!=='queen'||!e.g.userData.q)return false;e.g.userData.q.heart.getWorldPosition(_wh);const t=raySphere(o,dir,_wh,1.05*(e.qs||1));return t!==null}
@@ -511,14 +504,7 @@ const LEVELS=[
    {name:'КАРУСЕЛЬ РОЗЛИВА',trig:[-24,24,-136,-93],bounds:[-24.5,24.5,-136.5,-87.5],cp:[0,0,-91],entry:2,exit:3,bossAt:[0,0,-128],
     sp:[[-21.5,6,-120],[21.5,6,-120],[-21.5,6,-104],[21.5,6,-104],[-14,0,-131],[14,0,-131],[0,0,-132],[-15,0,-97],[15,0,-97]],waves:[{boss:1,vend:2,drone:2}],
     rein:[{at:.6,w:{vend:3,drone:2}},{at:.3,w:{golem:1,vend:2,drone:2}}]}]},
- {id:'l2',n:2,name:'СИРОПНЫЕ ЦИСТЕРНЫ',sub:'Сироп поднимается и опускается. Стреляй в красные вентили, чтобы слить его.',desc:'Прилив сиропа и вентили слива. Финал — в сиропном озере.',boss:'Карамельная Царица',diff:5,par:420,build:buildL2,start:[0,3.2,29],open:[0,3],exitTrig:[-3.4,3.4,-146.5,-139,2.8],
-  rooms:[{name:'НАСОСНАЯ',trig:[-18,18,-16,14.2],bounds:[-18.5,18.5,-16.5,22.5],cp:[0,3.2,19.5],entry:0,exit:1,
-    sp:[[-14,3.2,-4],[14,3.2,-4],[-14,3.2,8],[14,3.2,8],[-5,3.2,-13],[5,3.2,-13],[0,3.2,2],[0,0,-6],[-7,0,12]],waves:[{vend:3,can:3},{can:4,vend:2,drone:2}]},
-   {name:'РЕЗЕРВУАР',trig:[-20,20,-68,-32.6],bounds:[-20.5,20.5,-68.5,-27.5],zone:[0,-48,19.3],cp:[0,3.2,-30.6],entry:3,exit:2,
-    sp:[[-10,0,-50],[10,0,-50],[0,6.5,-52],[0,0,-61],[-13,0,-40],[13,0,-40],[-15.3,7.5,-57],[15.3,7.5,-57],[0,9.7,-62]],waves:[{jelly:2,vend:3,can:2},{golem:1,jelly:3,can:2},{jelly:4,vend:3,can:3}]},
-   {name:'СЕРДЦЕ СИРОПА',trig:[-30,30,-136,-80.8],bounds:[-30.5,30.5,-136.5,-75.5],cp:[8,2.8,-78.5],entry:2,exit:4,bossAt:[0,0,-106],
-    sp:[[5.9,2.8,-91.7],[14.3,2.8,-100.1],[14.3,2.8,-111.9],[5.9,2.8,-120.3],[-5.9,2.8,-120.3],[-14.3,2.8,-111.9],[-14.3,2.8,-100.1],[-5.9,2.8,-91.7]],waves:[{queen:1}],
-    rein:[{at:.7,w:{jelly:2}},{at:.35,w:{jelly:3}}]}]}];
+ {id:'l2',n:2,name:'СИРОПНЫЕ ЦИСТЕРНЫ',sub:'Сироп поднимается и опускается. Стреляй в красные вентили, чтобы слить его.',desc:'Плоты на сиропе, вентили слива, паровые клапаны. Финал — в сиропном озере.',boss:'Карамельная Царица',diff:5,par:420,build:buildL2,rooms:[]}];
 const lvIdx=id=>LEVELS.findIndex(l=>l.id===id);
 const lvUnlocked=i=>i===0||dbgWho(nick)||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
 
@@ -562,86 +548,10 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  plight(-14,9,-124,0xff9a60,.35,26);plight(14,9,-100,0xff9a60,.35,26);trusses(-24,24,-136,-88,16,8);skylights(-24,24,-136,-88,16);for(const [x,z] of[[-13,-98],[13,-98],[-13,-126],[13,-126],[0,-112]])hangLamp(x,z,16,x?0:.5);
  poster(3,-23.94,2.8,-104,Math.PI/2);poster(1,23.94,2.8,-120,-Math.PI/2);poster(2,-23.94,2.8,-124,Math.PI/2);dust([[-18,18,-16,20,1,10],[-12,12,-74,-32,1,11],[-22,22,-134,-90,1,12]],700)}
 
-/* ---------- Уровень 2: СИРОПНЫЕ ЦИСТЕРНЫ ---------- */
-function tankRoom(cx,cz,R,H,gaps){const mt=SM.tank.clone();mt.side=THREE.BackSide;
- const seg=(t0,t1,y0,y1)=>{if(y1-y0<.05||t1-t0<.01)return;const geo=new THREE.CylinderGeometry(R,R,y1-y0,Math.max(3,Math.ceil((t1-t0)*14)),1,true,t0,t1-t0),uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(t1-t0)*R/4,uv.getY(i)*(y1-y0)/4);
-  const m=new THREE.Mesh(geo,mt);m.position.set(cx,(y0+y1)/2,cz);mapGroup.add(m);level.push(m)};
- // проём в стене цистерны — ровно по ширине двери, с откосами до стены зала (без щелей)
- const DW=6.2,hw=DW/2/R,G=gaps.slice().sort((a,b)=>a.th-b.th);
- let t=G.length?G[0].th+hw:0;for(const g of G.slice(1).concat(G.length?[{th:G[0].th+Math.PI*2}]:[])){if(g.th-hw>t)seg(t,g.th-hw,0,H);t=g.th+hw}
- if(!G.length)seg(0,Math.PI*2,0,H);
- for(const g of gaps){const c=g.th;seg(c-hw,c+hw,0,g.y0);seg(c-hw,c+hw,g.y1,H);
-  const sx=Math.sin(c),sz=Math.cos(c),ex=cx+sx*R,ez=cz+sz*R,d=1.6;
-  for(const s of[-1,1]){const px=ex+sz*s*(DW/2+.25)+sx*(d/2-.6),pz=ez-sx*s*(DW/2+.25)+sz*(d/2-.6);addBoxW(px,g.y0,pz,Math.abs(sz)>.5?.5:d,g.y1-g.y0,Math.abs(sz)>.5?d:.5,SM.steel||SM.plat,2)}
-  addBoxW(ex+sx*(d/2-.6),g.y1,ez+sz*(d/2-.6),Math.abs(sz)>.5?DW+1:d,.5,Math.abs(sz)>.5?d:DW+1,SM.steel||SM.plat,2)}
- // ржавые обручи — с разрывами над проёмами
- for(const y of[4,10,16,22]){const cut=gaps.filter(g=>y>g.y0-.3&&y<g.y1+.3).map(g=>Math.PI/2-g.th).map(a=>((a%(Math.PI*2))+Math.PI*2)%(Math.PI*2)).sort((a,b)=>a-b);
-  const arcs=[];if(!cut.length)arcs.push([0,Math.PI*2]);else{const w=hw+.04;for(let i=0;i<cut.length;i++){const a0=cut[i]+w,a1=(i+1<cut.length?cut[i+1]:cut[0]+Math.PI*2)-w;if(a1>a0)arcs.push([a0,a1])}}
-  for(const [a0,a1] of arcs){const geo=new THREE.TorusGeometry(R-.05,.12,6,Math.max(8,Math.ceil((a1-a0)*16)),a1-a0);geo.rotateZ(a0);geo.rotateX(Math.PI/2);const r=new THREE.Mesh(geo,SM.rust);r.position.set(cx,y,cz);mapGroup.add(r)}}
- const half=R+.4,st=.8,lim=R*.72;for(let a=-lim;a<lim;a+=st){const am=a+st/2,h=Math.sqrt(R*R-am*am),dd=half-h;if(dd<.6)continue;
-  if(Math.abs(am)>4.3){solid(cx+am,0,cz+h+dd/2,st,H,dd);solid(cx+am,0,cz-h-dd/2,st,H,dd)}solid(cx+h+dd/2,0,cz+am,dd,H,st);solid(cx-h-dd/2,0,cz+am,dd,H,st)}
- const cw=half-lim;for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]])solid(cx+sx*(lim+cw/2),0,cz+sz*(lim+cw/2),cw,H,cw)}
-function island(x,z,r,top){discSolid(x,z,r,0,top,.9);const c=deco(new THREE.CylinderGeometry(r,r*1.08,top,32),SM.crust,x,top/2,z);level.push(c);
- const t=deco(new THREE.CylinderGeometry(r-.05,r-.05,.06,32),SM.plat,x,top+.01,z);const tr=deco(new THREE.TorusGeometry(r-.1,.08,6,40),SM.yel,x,top+.04,z);tr.rotation.x=Math.PI/2}
-function buildL2(){const m=storyMats();scene.background=new THREE.Color(0x140b05);scene.fog=new THREE.Fog(0x2a1606,26,100);
- const hemi=new THREE.HemisphereLight(0xffdcb0,0x2a1404,.6),sun=shadowLight(new THREE.DirectionalLight(0xffd6a8,.45),38,90);addLights([hemi,sun]);followSun(sun,8,40,6);
- mapB={x0:-31,x1:31,z0:-148,z1:32};const R={floor:m.pit,wall:m.tile,ceil:m.ceilD},Rc={floor:m.plat,wall:m.tile,ceil:m.ceilD};
- mapAnims.push(dt=>{m.syrT.offset.x+=dt*.012;m.syrT.offset.y+=dt*.008});
- corridorZ(0,23,32,8,3.2,7,Rc,'s');wsign('СИРОПНЫЕ ЦИСТЕРНЫ',0,8.95,23.04,0,6.4,1.05,'#f6eee2','#6b2a06');
- // --- НАСОСНАЯ ---
- roomBox(-18,18,-16,22,14,R,{s:[{c:0,w:6,y0:3.2,h:4.5}],n:[{c:0,w:6,y0:3.2,h:4.5}]});addDoor(0,3.2,22.5,6,4.5,true);addDoor(0,3.2,-16.5,6,4.5,false);
- addPool(-18,18,-16,22,-.3,2.6);wsign('НАСОСНАЯ',0,10.5,-15.95,0,6,1.1,'#f6eee2','#6b2a06');
- addBoxW(0,0,18.25,16,3.2,7.5,m.plat);trim(-8,8,14.5,22,3.2);
- for(const s of[-1,1]){addBoxW(s*14.25,0,3.5,7.5,3.2,23,m.plat);trim(s>0?10.5:-18,s>0?18:-10.5,-8,15,3.2);
-  addBoxW(s*9.25,2.9,14,2.5,.3,2,m.grate,2);addBoxW(s*9.25,2.9,-9,2.5,.3,2,m.grate,2);stairs(s*10.5,3,-s,0,3,6,3.2);
-  for(const [x,z] of[[s*7,8],[s*7.5,-2.5]]){solid(x,0,z,3.4,4.6,3.4);const pm=deco(new THREE.CylinderGeometry(1.7,1.9,4.6,24),m.pipe,x,2.3,z);level.push(pm);deco(new THREE.CylinderGeometry(1.75,1.75,.3,24),m.red,x,4.5,z);
-   const fw=deco(new THREE.TorusGeometry(1.1,.14,8,24),m.dark,x,5.2,z);fw.rotation.x=Math.PI/2;fw.userData.dyn=1;mapAnims.push(dt=>fw.rotation.z+=dt*2.4);deco(new THREE.CylinderGeometry(.3,.3,14,10),m.pipe,x,7,z+(z>0?-1.4:1.4))}}
- addBoxW(0,0,2,6,3.2,6,m.plat);trim(-3,3,-1,5,3.2);addBoxW(0,0,-12.5,16,3.2,7,m.plat);trim(-8,8,-16,-9,3.2);
- addBoxW(0,2.9,13,2.4,.3,3,m.grate,2);addBoxW(0,2.9,6.5,2.4,.3,3,m.grate,2);addBoxW(0,2.9,-2.25,2.4,.3,2.5,m.grate,2);addBoxW(0,2.9,-7.5,2.4,.3,3,m.grate,2);
- stairs(-4.5,14.5,0,-1,3,6,3.2);stairs(4.5,-9,0,1,3,6,3.2);
- addValve(-17.55,5.6,3,Math.PI/2);addValve(17.55,5.6,3,-Math.PI/2);
- for(const z of[-10,6])for(const s of[-1,1])decoW(s*17.7,9,z,.5,.5,10,m.pipe);
- plight(0,2,4,0xffc080,.4,24);trusses(-18,18,-16,22,14);for(const [x,z] of[[-9,12],[9,12],[-9,-6],[9,-6]])hangLamp(x,z,14,3.2,0xffc070);poster(4,-17.94,6,12,Math.PI/2);poster(5,17.94,6,-10,-Math.PI/2);poster(7,-17.94,6,-12,Math.PI/2);
- // --- РЕЗЕРВУАР ---
- corridorZ(0,-28,-17,7,3.2,7,Rc);
- roomBox(-20,20,-68,-28,26,R,{s:[{c:0,w:6,y0:3.2,h:4.5}],n:[{c:0,w:6,y0:9.7,h:4.5}]});addDoor(0,9.7,-68.5,6,4.5,false);
- addDoor(0,3.2,-27.5,6,4.5,true);tankRoom(0,-48,19.6,26,[{th:0,y0:3.2,y1:7.7},{th:Math.PI,y0:9.7,y1:14.2}]);addPool(-20,20,-68,-28,-.3,5);
- addBoxW(0,0,-30.25,8,3.2,4.5,m.plat);trim(-4,4,-32.5,-28,3.2);
- for(const s of[-1,1])for(let k=0;k<10;k++){const a=s*(.55+k*.245),x=Math.sin(a)*16.5,z=-48+Math.cos(a)*16.5,h=4.2+k*.55;addBoxW(x,h-.5,z,3.6,.5,3.6,m.grate,2);decoW(x,h-.62,z,3.7,.12,3.7,m.hz,1);deco(new THREE.CylinderGeometry(.12,.12,h-.5,6),m.pipe,x,(h-.5)/2,z)}
- addBoxW(0,9.3,-63,10,.4,10,m.grate,2);trim(-5,5,-68,-58,9.7);for(const [x,z] of[[-4.5,-58.5],[4.5,-58.5]])addBoxW(x,0,z,.6,9.3,.6,m.pipe);
- solid(0,0,-48,5,26,5);{const col=deco(new THREE.CylinderGeometry(2.5,2.5,26,28),m.pipe,0,13,-48);level.push(col);for(const y of[3,9,15,21])deco(new THREE.CylinderGeometry(2.62,2.62,.5,28),m.red,0,y,-48)}
- addBoxW(0,6.1,-48,9,.4,9,m.grate,2);trim(-4.5,4.5,-52.5,-43.5,6.5);addPad(0,0,-41,0,19.5,-4,0xffa040);addPad(0,6.5,-51.6,0,15,-10,0xffa040);
- addValve(0,8.2,-45.4,0);addValve(-19.45,6,-48,Math.PI/2);wsign('РЕЗЕРВУАР №3',0,17,-67.95,0,8,1.4,'#f6eee2','#6b2a06');
- plight(0,20,-48,0xffb060,.8,50);plight(-12,6,-48,0xff8020,.45,28);plight(12,6,-48,0xff8020,.45,28);
- // --- СЕРДЦЕ СИРОПА: большой зал, в центре глубокий резервуар (дно −6), по стенам — бортики на 2.8 ---
- corridorZ(0,-76,-69,7,9.7,6,Rc);
- {const X0=-30,X1=30,Z0=-136,Z1=-76,H=24,cx=0,cz=-106,W=X1-X0,D=Z1-Z0,PD=-18,RW=5;
-  addBoxW(cx,PD-1,cz,W+2,1,D+2,m.pit);const c=addBoxW(cx,H,cz,W+2,1,D+2,m.ceilD,6);c.userData.noCast=true;
-  wallX(Z1+.5,X0-1,X1+1,H,m.tile,[{c:0,w:6,y0:9.7,h:4.5}]);wallX(Z0-.5,X0-1,X1+1,H,m.tile,[{c:0,w:6,y0:2.8,h:4.5}]);wallZ(X0-.5,Z0,Z1,H,m.tile);wallZ(X1+.5,Z0,Z1,H,m.tile);
-  addBoxW(0,9.1,Z1-2.25,10,.6,4.5,m.grate,2);rails(0,9.7,Z1-4.45,10,true);
-  addBoxW(cx,PD,Z1-RW/2,W,2.8-PD,RW,m.plat);addBoxW(cx,PD,Z0+RW/2,W,2.8-PD,RW,m.plat);addBoxW(X0+RW/2,PD,cz,RW,2.8-PD,D-2*RW,m.plat);addBoxW(X1-RW/2,PD,cz,RW,2.8-PD,D-2*RW,m.plat);
-  trim(X0,X1,Z1-RW,Z1,2.8);trim(X0,X1,Z0,Z0+RW,2.8);trim(X0,X0+RW,Z0+RW,Z1-RW,2.8);trim(X1-RW,X1,Z0+RW,Z1-RW,2.8);
-  // стенки резервуара: тёмная корка сиропа и жёлто-чёрная кромка
-  for(const [x,z,w,d] of[[cx,Z1-RW-.03,W-2*RW,.06],[cx,Z0+RW+.03,W-2*RW,.06],[X0+RW+.03,cz,.06,D-2*RW],[X1-RW-.03,cz,.06,D-2*RW]])decoW(x,PD+.2,z,w,2.8-PD-.6,d,m.pipe,2);
-  addPool(X0,X1,Z0,Z1,2.2,2.45);{const pl=pools[pools.length-1];pl.dry=2.2;pl.deep=1}
-  addDoor(0,2.8,Z0-.5,6,4.5,false);corridorZ(0,-147,Z0-1,7,2.8,6,Rc,'n');wsign('ВЫХОД',0,8,Z0-.45,Math.PI,3.6,.8,'#f6eee2','#2a7a4a');
-  for(let k=0;k<8;k++){const a=(k+.5)/8*Math.PI*2,x=Math.sin(a)*15.5,z=cz+Math.cos(a)*15.5;discSolid(x,z,3.2,PD,2.8-PD,.9);const col=deco(new THREE.CylinderGeometry(3.2,3.5,2.8-PD,32),SM.crust,x,(2.8+PD)/2,z);level.push(col);
-   deco(new THREE.CylinderGeometry(3.15,3.15,.06,32),SM.plat,x,2.81,z);const tr=deco(new THREE.TorusGeometry(3.1,.08,6,40),SM.yel,x,2.84,z);tr.rotation.x=Math.PI/2}
-  // ступени-выступы у бортиков: из сиропа на них можно выпрыгнуть
-  for(const [x,z,w,d] of[[-12,Z1-RW-.9,5,1.8],[12,Z1-RW-.9,5,1.8],[-12,Z0+RW+.9,5,1.8],[12,Z0+RW+.9,5,1.8],[X0+RW+.9,-94,1.8,5],[X0+RW+.9,-118,1.8,5],[X1-RW-.9,-94,1.8,5],[X1-RW-.9,-118,1.8,5]]){addBoxW(x,PD,z,w,2.4-PD,d,m.plat);trim(x-w/2,x+w/2,z-d/2,z+d/2,2.4)}
-  for(const [x,z,ry] of[[X0+.55,-94,Math.PI/2],[X1-.55,-94,-Math.PI/2],[X0+.55,-118,Math.PI/2],[X1-.55,-118,-Math.PI/2]])addValve(x,5,z,ry);
-  wsign('СЕРДЦЕ СИРОПА',0,16,Z0+.05,0,10,1.6,'#f6eee2','#6b2a06');
-  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;deco(new THREE.CylinderGeometry(.35,.35,H,10),m.pipe,Math.sin(a)*28.6,H/2,cz+Math.cos(a)*28.6)}
-  plight(-18,7,-92,0xff8020,.5,30);plight(18,7,-120,0xff8020,.5,30);plight(0,3,-106,0xffa040,.6,34);trusses(X0,X1,Z0,Z1,H,8);
-  for(const [x,z] of[[-15,-90],[15,-90],[-15,-122],[15,-122],[0,-106],[-22,-106],[22,-106]])hangLamp(x,z,H,2.4,0xffb860);
-  poster(6,X0+.06,6.5,-100,Math.PI/2);poster(4,X1-.06,6.5,-110,-Math.PI/2);poster(2,X0+.06,6.5,-124,Math.PI/2);
-  dust([[-16,16,-14,20,3.5,12],[-17,17,-64,-32,3,20],[-28,28,-134,-78,0,20]],800,0xffd090)}
- for(let i=0;i<3;i++)addBeacon(i);addBeacon(4)}
-
 /* ================= ход уровня ================= */
 function newStory(id){const lv=LEVELS[Math.max(0,lvIdx(id))];return{lv,room:-1,phase:'idle',wi:0,wt:0,cp:new V3(...lv.start),cpYaw:0,t0:0,endT:0,maxR:0,doneT:0,rein:new Set(),wipe:false,tries:0}}
 function storyReset(){const S=story,LV=S.lv;wave=LV.diff;lvT=0;drainT=0;surgeT=0;tideK=0;wetK=1;surgeK=0;S.room=-1;S.phase='idle';S.wi=0;S.cp=new V3(...LV.start);S.cpYaw=0;S.t0=T;S.maxR=0;S.doneT=0;S.endT=0;S.rein=new Set();S.tries=0;
- doors.forEach((d,i)=>{setDoor(d,LV.open.includes(i),true);d.k=d.open?1:0;doorPose(d)});if(L3)resetL3();if(typeof exReset==='function')exReset();spawns=LV.rooms[0].sp.map(a=>new V3(...a));placePlayer();$('wave').textContent=LV.name;$('left').textContent='▶ ВПЕРЁД'}
+ doors.forEach((d,i)=>{setDoor(d,LV.open.includes(i),true);d.k=d.open?1:0;doorPose(d)});if(L3)resetL3();if(typeof exReset==='function')exReset();if(typeof l2Reset==='function')l2Reset();spawns=LV.rooms[0].sp.map(a=>new V3(...a));placePlayer();$('wave').textContent=LV.name;$('left').textContent='▶ ВПЕРЁД'}
 function expandWave(spec){const out=[],s=mode==='coop'?1+.5*remotes.size:1;for(const [t,n] of Object.entries(spec)){if(t==='boss'||t==='queen'||t==='alt'||t==='pep'||t==='bull'||t==='bear')continue;for(let i=0;i<Math.max(1,Math.round(n*s));i++)out.push(t==='vend'&&story&&story.lv.id==='l3'&&Math.random()<.3?'keto':t)}return out.sort(()=>Math.random()-.5)}
 function pullIn(R){if(P.alive&&!inR(P.pos,R.bounds)){P.pos.set(R.cp[0]+rnd(-1.2,1.2),R.cp[1]+.05,R.cp[2]+rnd(-.8,.8));P.vel.set(0,0,0);P.yaw=R.yaw||0;banner('ПОДТЯНУЛСЯ К КОМАНДЕ')}}
 function roomStart(i){const S=story,R=S.lv.rooms[i];S.room=i;S.phase='fight';S.wt=0;S.rein=new Set();S.wipe=false;S.tries=0;
@@ -735,7 +645,7 @@ function showResults(){const S=story,LV=S.lv;state='res';fireHeld=altHeld=false;
  const old=prog[LV.id]||{},nb=!old.done||tm<old.t;prog[LV.id]={done:1,t:old.done?Math.min(old.t,tm):tm,g:(!old.g||GRADES.indexOf(g)>GRADES.indexOf(old.g))?g:old.g,s:Math.max(old.s||0,score)};saveProg();
  save('ug-sp',Math.round(bank));const i=lvIdx(LV.id),nx=LEVELS[i+1];
  $('resLv').textContent='УРОВЕНЬ '+LV.n+' · '+LV.name;$('resG').textContent=g;$('resG').dataset.g=g;
- $('resRows').innerHTML=[['Время',fmtT(tm)+(tm<=LV.par?' · в норме':' · норма '+fmtT(LV.par))],['Убийств',kills],['Смертей',deaths],['Высший ранг',RANKS[S.maxR][0]+' · '+RANKS[S.maxR][1]],['Счёт',score.toLocaleString('ru')]].concat(LV.id==='l3'?[['Грязнулька',L3&&L3.q&&(L3.q.st===3||L3.q.st===4)?'спасена ✓':'не спасена']]:[]).map(r=>'<div><span>'+r[0]+'</span><b>'+esc(String(r[1]))+'</b></div>').join('');
+ $('resRows').innerHTML=[['Время',fmtT(tm)+(tm<=LV.par?' · в норме':' · норма '+fmtT(LV.par))],['Убийств',kills],['Смертей',deaths],['Высший ранг',RANKS[S.maxR][0]+' · '+RANKS[S.maxR][1]],['Счёт',score.toLocaleString('ru')]].concat(LV.id==='l3'?[['Грязнулька',L3&&L3.q&&(L3.q.st===3||L3.q.st===4)?'спасена ✓':'не спасена']]:LV.id==='l2'&&L2?[['Тайники',L2.got+' / '+L2.sec.length]]:[]).map(r=>'<div><span>'+r[0]+'</span><b>'+esc(String(r[1]))+'</b></div>').join('');
  $('resBest').textContent=nb?'Новый рекорд времени!':'Рекорд: '+fmtT(prog[LV.id].t)+' · оценка '+prog[LV.id].g;
  {const ep=$('resEpi');if(ep){const on=LV.id==='l4'&&!!S.pepWin&&typeof PEP_EPI!=='undefined',o5=LV.id==='l5';ep.hidden=!(on||o5);if(on)ep.innerHTML=PEP_EPI;else if(o5)ep.innerHTML=EX_EPI}}
  $('resNext').hidden=!nx;if(nx)$('resNext').innerHTML='<i>01</i>ДАЛЬШЕ: '+nx.name;$('resAgain').innerHTML='<i>'+(nx?'02':'01')+'</i>ПЕРЕИГРАТЬ';$('resMenu').innerHTML='<i>'+(nx?'03':'02')+'</i>В МЕНЮ';
@@ -743,7 +653,7 @@ function showResults(){const S=story,LV=S.lv;state='res';fireHeld=altHeld=false;
 function lvCard(){const LV=story.lv,c=$('lvCard');$('lcN').textContent='УРОВЕНЬ '+LV.n;$('lcT').textContent=LV.name;$('lcS').textContent=LV.sub;c.hidden=false;c.classList.remove('lcgo');void c.offsetWidth;c.classList.add('lcgo');clearTimeout(lvCard.h);lvCard.h=setTimeout(()=>c.hidden=true,5200)}
 /* ---------- Царица и сироп: зал наполняется, в сиропе она лечится, слив выбрасывает её на мель ---------- */
 const QS={flood:0,fill:0,feedT:0,told:false,spouts:[],vortex:null,wasDrain:false,vt:0};
-function qPool(){for(const p of pools)if(p.z0<=-127&&p.z1>=-81)return p;return null}
+function qPool(){for(const p of pools)if(p.q)return p;return null}
 function queenAlive(){return enemies.find(e=>e.type==='queen'&&!e.dead)}
 function updQS(dt){const p=qPool();if(!p)return;if(p.hi0==null)p.hi0=p.hi;const q=queenAlive();
  if(q&&q.st==='sugar')QS.fill=Math.max(0,QS.fill-dt/6);else if(q&&drainT<=0)QS.fill=Math.min(1,QS.fill+dt/(q.hp<q.maxHp*.5?20:45));

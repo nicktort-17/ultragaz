@@ -1,9 +1,8 @@
 /*GZ-BEGIN*/
 /* ================= Безгазява → Газява, катсцена с кубиком сахара, уведомления о фазах, фаза 2 директора ================= */
 const GZ={puds:[],mode:2,ped:null,cut:null,cutDone:false,look:-1,rain:[],hintT:0,wflush:0};
-const GZ_HY=4.8,GZ_CUT_T=8.9,GZ_T0=1.3;
 function gzLevelMode(){return story?(story.lv.id==='l1'?0:story.lv.id==='l2'?1:2):2}
-function gzBegin(){setTimeout(()=>{if(dbgOn()&&DBG.gz!=='auto')gzSet(+DBG.gz)},50);for(const m of GZ.puds)scene.remove(m);GZ.puds=[];gzStrands(null);GZ.ped=null;GZ.cut=null;GZ.cutDone=false;GZ.hintT=0;for(const r of GZ.rain){if(r.m)scene.remove(r.m);if(r.c)scene.remove(r.c)}GZ.rain=[];DL.lz=null;if(DL.beam)DL.beam.visible=false;gzBars(false);gzSet(gzLevelMode())}
+function gzBegin(){setTimeout(()=>{if(dbgOn()&&DBG.gz!=='auto')gzSet(+DBG.gz)},50);for(const m of GZ.puds)scene.remove(m);GZ.puds=[];gzStrands(null);GZ.ped=null;GZ.cut=null;GZ.cutDone=false;gzSkipEl(false);GZ.hintT=0;for(const r of GZ.rain){if(r.m)scene.remove(r.m);if(r.c)scene.remove(r.c)}GZ.rain=[];DL.lz=null;if(DL.beam)DL.beam.visible=false;gzBars(false);gzSet(gzLevelMode())}
 function gzSet(m){GZ.mode=m;gzHud();gzLook(m===1?1:0);if(m===0&&cur===3)switchW(0,true)}
 function gzHud(){const w=$('w3');if(!w)return;w.style.display=GZ.mode===0?'none':'';w.textContent='4 · '+(GZ.mode===1?'Безгазява':'Газява');const g=document.querySelector('.hud .gas');if(g){g.style.display=GZ.mode===0?'none':'';const s=g.querySelector('span');if(s)s.textContent=GZ.mode===1?'ВОДА':'ДАВЛЕНИЕ';g.classList.toggle('gzw',GZ.mode===1)}}
 function gzExitOk(){if(!story||story.lv.id!=='l1'||GZ.mode>=1||mode!=='solo')return true;if(T-GZ.hintT>4){GZ.hintT=T;banner('СНАЧАЛА ЗАБЕРИ ПРОТОТИП — ОН НА ПОСТАМЕНТЕ У ВЫХОДА')}return false}
@@ -89,109 +88,152 @@ function gzCube(vm){if(!GZ_CUBE_M){const c=document.createElement('canvas');c.wi
   const t=new THREE.CanvasTexture(c);GZ_CUBE_M=new THREE.MeshStandardMaterial({map:t,roughness:.55,metalness:0,emissive:0x2a1400,envMap:ENV,envMapIntensity:.6})}
  const g=new THREE.Group(),s=vm?.08:.3;const b=new THREE.Mesh(new THREE.BoxGeometry(s,s,s),GZ_CUBE_M);g.add(b);
  const dm=new THREE.MeshStandardMaterial({color:0xd8801f,roughness:.08,transparent:true,opacity:.9,envMap:ENV,emissive:0x3a1800});for(let i=0;i<3;i++){const d=new THREE.Mesh(new THREE.SphereGeometry(s*.13,8,6),dm);d.scale.y=1.8;d.position.set((i-1)*s*.32,-s*.55-i%2*s*.08,(i%2-.5)*s*.4);g.add(d)}return g}
-function gzCutStart(q){if(GZ.cut||GZ.mode!==1)return;if(dbgOn()&&DBG.skip){GZ.cutDone=true;gzSet(2);if(!q.remote){q.sugarDone=1;q.inv=false;kill(q,'water')}return}const qd=q.g.userData.q;if(!qd)return;const dx=P.pos.x-q.pos.x,dz=P.pos.z-q.pos.z,d=Math.hypot(dx,dz)||1;
- if(cur!==3)switchW(3,true);GZ.cut={t:-GZ_T0,q,qd,stand:null,from:P.pos.clone(),st:0,h:new V3(),cube:null,vc:null,cs:null,v0:null,sh:0};
- P.iT=1e9;gas=Math.max(gas,100);fireHeld=altHeld=false;P.vel.set(0,0,0);P.slide=false;P.slam=false;P.eye=1.6;gzBars(true);sfx('roar',.8);toSpawn=[];
+function gzHeartM(qd){const g=new THREE.Group();let src=null;if(qd&&qd.v2&&qd.heart)src=qd.heart;const mt=new THREE.MeshBasicMaterial({color:0xfff0d8,vertexColors:!!src});if(src){const L=[];src.traverse(o=>{if(o.isMesh)L.push(o.geometry)});for(const q of L){const m=new THREE.Mesh(q,mt);g.add(m)}g.children.forEach(m=>{m.scale.setScalar(.125);m.rotation.y=Math.PI})}else{const m=new THREE.Mesh(new THREE.OctahedronGeometry(.05),mt);g.add(m)}g.userData.m=mt;return g}
+/* ================= ФИНАЛ ЦАРИЦЫ =================
+   Задача сцены: показать победу, забрать сердце, сжать его в кубик сахара и зарядить им сифон. Enter — пропустить (итог тот же).
+   t — секунды от последнего удара, f = t − GZ_F — внутри вида от первого лица.
+   A 0–1,5      её корчит посреди озера, камера от сиропа снизу вверх
+   B 1,5–2,95   прыжок дугой на ближайший к игроку берег, камера с берега
+   C 2,95–3,9   удар о берег: крупно снизу, корона слетает и катится
+   D 3,9–5,3    герой приземляется рядом, камера из-за плеча, она тянет к нему руку
+   f 0–0,9 рука тянется · 0,9 хватает · 0,9–2,3 тянет нити сиропа · 2,3 рывок, Царица начинает засахариваться от груди
+   f 2,4–3,5 сердце на ладони · 3,5–4,7 кулак сжимается, свет бьёт между пальцев · 4,7 треск, ладонь раскрывается: кубик сахара
+   f 5,4–6,1 правая рука ставит сифон · 5,75–6,6 кубик к головке, 6,6 отпущен · 6,95–8,1 взбалтывание, вода → кола · 8,2 Газява
+   E f 8,9–11,3 камера сбоку: струя бьёт в сахарную статую, на 9,6 она рассыпается */
+const GZ_F=5.3,GZ_KILL=GZ_F+9.6,GZ_CUT_T=GZ_F+11.3;
+const _gzA=new V3(),_gzB=new V3();
+function gzSkipEl(on){let d=document.getElementById('gzskip');if(!d){if(!on)return;d=document.createElement('div');d.id='gzskip';d.textContent='ENTER — ПРОПУСТИТЬ';d.style.cssText='position:absolute;right:26px;bottom:22px;font:600 13px "Oswald",Arial,sans-serif;letter-spacing:.12em;color:#f6eee2;opacity:.6;pointer-events:none;z-index:30';document.querySelector('.hud').parentNode.appendChild(d)}d.style.display=on?'':'none'}
+addEventListener('keydown',ev=>{if(ev.code==='Enter'&&GZ.cut&&state==='play'&&!ev.repeat&&GZ.cut.t>.6){ev.preventDefault();ev.stopImmediatePropagation();gzCutSkip()}},true);
+function gzCutStart(q){if(GZ.cut||GZ.mode!==1)return;if(dbgOn()&&DBG.skip){GZ.cutDone=true;gzSet(2);if(!q.remote){q.sugarDone=1;q.inv=false;kill(q,'water')}return}const qd=q.g.userData.q;if(!qd)return;
+ if(cur!==3)switchW(3,true);const S=l2Shore(q.land||P.pos);GZ.cut={t:0,q,qd,S,qp:q.pos.clone(),from:P.pos.clone(),st:0,h:new V3(),cam:{p:new V3(),l:new V3(),fov:60,r:0},shot:'',vc:null,hm:null,sh:0,parts:[],pull:0};
+ P.iT=1e9;gas=Math.max(gas,100);fireHeld=altHeld=false;P.vel.set(0,0,0);P.slide=false;P.slam=false;P.eye=1.6;gzBars(true);gzSkipEl(true);sfx('roar',1);freeze=Math.max(freeze,.25);shake=Math.max(shake,.5);toSpawn=[];
  for(const p of proj)if(p.owner==='enemy')p.t=0;if(mode==='solo'||isHost)for(const e of enemies)if(e!==q&&!e.dead&&!e.remote&&e.type!=='queen')kill(e,'x',true)}
+function gzCutEnd(){const C=GZ.cut;if(!C)return;for(const k of['vc','hm'])if(C[k]&&C[k].parent)C[k].parent.remove(C[k]);for(const p of C.parts)gunScene.remove(p.m);gzStrands(null);GZ.cut=null;GZ.cutDone=true;gzBars(false);gzSkipEl(false);P.iT=1.4;P.vel.set(0,0,0);P.grounded=true;P.slam=false;vmLight.intensity=0;vmDrawStart();if(GZ.mode!==2)gzSet(2);gas=100}
+function gzCutSkip(){const C=GZ.cut;if(!C)return;P.pos.copy(C.S.stand);P.yaw=Math.atan2(-(C.S.land.x-P.pos.x),-(C.S.land.z-P.pos.z));P.pitch=0;const q=C.q;if(q&&!q.dead){if(q.land)q.pos.copy(q.land);if(!q.remote){q.st='sugar';q.stT=GZ_KILL+1;q.landed=1}}if(C.st<5)gzAlert('ПОЛУЧЕНО','ГАЗЯВА','кубик сахара из сердца Царицы','gold');if(C.qd.U){C.qd.U.qC.value.copy(C.S.land);C.qd.U.qR.value=30}gzCutEnd()}
+/* путь Царицы: корчится → прыжок дугой → берег у игрока (считает хост, клиентам едут координаты) */
+function gzQueenPath(e,tg){if(!e.land){const S=l2Shore(tg&&tg[0]?tg[0].pos:P.pos);e.land=S.land.clone();e.from=e.pos.clone()}
+ const t=e.stT;if(t<1.5){e.pos.y+=(e.from.y+.6+Math.sin(t*22)*.10-e.pos.y)*.2;return}const k=Math.min(1,(t-1.5)/1.45),kk=k*k*(3-2*k);e.pos.lerpVectors(e.from,e.land,kk);e.pos.y=e.from.y+(e.land.y-e.from.y)*k+Math.sin(k*Math.PI)*9.5;if(k>=1)e.landed=1}
 function gzQueenAnim(e,q,a){if(a===10&&GZ.mode===1&&!GZ.cut&&!GZ.cutDone&&state==='play'){if(P.alive)gzCutStart(e);else{GZ.cutDone=true;gzSet(2);gzAlert('ПОЛУЧЕНО','ГАЗЯВА','кубик сахара из сердца Царицы','gold')}}
- const C=GZ.cut&&GZ.cut.q===e?GZ.cut:null,rip=C&&C.rip;q.heart.visible=!rip;if(q.glow)q.glow.visible=!rip;
- if(a!==10)return;
- // жалкий вид на берегу: сгорбилась, оплывает, дрожит, сердце еле бьётся, под ней лужа
- const coll=C&&C.coll?Math.min(1,(T-C.coll)/1.2):0,tr=Math.sin(T*19)*.016+Math.sin(T*31)*.008;
- e.g.rotation.x=.2+.22*coll+tr;e.g.rotation.z=(e.g.rotation.z||0)*.9+Math.sin(T*2.1)*.04;e.g.scale.y*=.84-.2*coll;e.g.scale.x*=1+.08*coll;e.g.scale.z*=1+.08*coll;
- e.gzColl=coll;
- if(Math.random()<.08&&camera.position.distanceTo(e.pos)>3.2){const s=e.g.scale.x;puff(_gzq.set(e.pos.x+rnd(-.5,.5)*s*3,e.pos.y+rnd(.3,2.4)*s*6,e.pos.z+rnd(-.5,.5)*s*3),1,Math.random()<.5?0xd8801f:0xb05a10,.4,.9,14)}
- if(!e.gzPud&&e.pos.y>2&&e.pos.y<3.2&&e.landed!==0){const m=new THREE.Mesh(new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0xb8620f,roughness:.08,metalness:.1,transparent:true,opacity:.85,envMap:ENV,emissive:0x2a1200}));m.position.set(e.pos.x,2.815,e.pos.z);m.scale.setScalar(.2);scene.add(m);e.gzPud=m;GZ.puds.push(m)}
- if(e.gzPud){const s=e.gzPud.scale.x;e.gzPud.scale.setScalar(Math.min(1.1+1.2*coll,s+.004));e.gzPud.position.x=e.pos.x;e.gzPud.position.z=e.pos.z}
- if(T-(e.moanT||0)>2.4){e.moanT=T;sfx('roar',.16)}}
+ const C=GZ.cut&&GZ.cut.q===e?GZ.cut:null,rip=C&&C.rip;q.heart.visible=!rip&&!e.ripped;if(q.glow)q.glow.visible=!rip&&!e.ripped;if(rip)e.ripped=1;if(a!==10)return;
+ const t=C?C.t:e.stT||9,coll=C&&C.coll?Math.min(1,(T-C.coll)/1.4):0,tr=Math.sin(T*19)*.012+Math.sin(T*31)*.007;e.gzColl=coll;e.mute=t>3.2&&!(C&&C.st===1);if(t<1.5||(C&&C.st===1))e.scream=.2;
+ if(t<1.5){e.g.rotation.x=-.10+tr*3;e.g.rotation.z=Math.sin(T*13)*.05}else if(t<2.95){const k=(t-1.5)/1.45;e.g.rotation.x=Math.sin(k*Math.PI)*.6;e.g.rotation.z=Math.sin(k*9)*.22;if(Math.random()<.7)puff(_gzq.set(e.pos.x+rnd(-1,1),e.pos.y+rnd(0,2.5),e.pos.z+rnd(-1,1)),2,0xd8801f,2.4,.9,9)}
+ else{const im=Math.max(0,1-(t-2.95)*2.6);e.g.rotation.x+=((C&&C.st===1?.05:.24)+.20*coll+tr-e.g.rotation.x)*.16;e.g.rotation.z*=.9;e.g.scale.y*=(.84-.10*coll)*(1-.42*im);e.g.scale.x*=1+.30*im;e.g.scale.z*=1+.30*im;
+  if(C&&C.S){const w=Math.atan2(C.S.stand.x-e.pos.x,C.S.stand.z-e.pos.z);let d=w-e.g.rotation.y;d=Math.atan2(Math.sin(d),Math.cos(d));e.g.rotation.y+=d*.12}
+  if(!rip&&Math.random()<.10&&camera.position.distanceTo(e.pos)>3){const s=e.g.scale.x;puff(_gzq.set(e.pos.x+rnd(-.5,.5)*s*3,e.pos.y+rnd(.3,2.4)*s*5,e.pos.z+rnd(-.5,.5)*s*3),1,Math.random()<.5?0xd8801f:0xb05a10,.4,.9,14)}
+  if(!e.gzPud){const m=new THREE.Mesh(new THREE.CircleGeometry(1,28).rotateX(-Math.PI/2),new THREE.MeshStandardMaterial({color:0xb8620f,roughness:.08,metalness:.1,transparent:true,opacity:.85,envMap:ENV,emissive:0x2a1200}));m.position.set(e.pos.x,e.pos.y+.03,e.pos.z);m.scale.setScalar(.4);scene.add(m);e.gzPud=m;GZ.puds.push(m)}else e.gzPud.scale.setScalar(Math.min(2.8,e.gzPud.scale.x+.02))}
+ if(T-(e.moanT||0)>2.2&&!rip){e.moanT=T;sfx('roar',t<3?.5:.16)}}
 const _gzq=new V3();
-function gzQueenPost(e,q){const coll=e.gzColl||0,busy=GZ.cut&&GZ.cut.t>1.4;if(q.head){q.head.rotation.z=.38+Math.sin(T*1.4)*.06;q.head.rotation.x=.6+.3*coll}
- const ph=(T*.9)%1,beat=Math.max(Math.exp(-ph*18),.6*Math.exp(-Math.abs(ph-.22)*18));q.heart.scale.setScalar(.85+.25*beat);if(q.heartM&&q.heartM.emissive)q.heartM.emissiveIntensity=.1+1.2*beat;if(q.glow&&q.glow.material)q.glow.material.opacity=busy?.04:.1+.45*beat;if(busy&&q.heartM&&q.heartM.emissive)q.heartM.emissiveIntensity*=.35;}
+/* поза поверх общей: голова, руки, пальцы; после рывка застывает сахаром */
+function gzQueenPost(e,q){const C=GZ.cut&&GZ.cut.q===e?GZ.cut:null,t=C?C.t:e.stT||9,coll=e.gzColl||0;if(!q.N){if(q.head){q.head.rotation.z=.38;q.head.rotation.x=.6}return}
+ const set=(A,x,z,el,hx,k)=>{A.sh.rotation.x+=(x-A.sh.rotation.x)*k;A.sh.rotation.z+=(z-A.sh.rotation.z)*k;A.el.rotation.x+=(el-A.el.rotation.x)*k;A.hand.rotation.x+=(hx-A.hand.rotation.x)*k},H=(x,y,z,k)=>{q.head.rotation.x+=(x-q.head.rotation.x)*k;q.head.rotation.y+=(y-q.head.rotation.y)*k;q.head.rotation.z+=(z-q.head.rotation.z)*k};
+ if(t<1.5){for(const A of q.arms)set(A,-1.5+Math.sin(T*17+A.s)*.12,-A.s*.35,-1.5,0,.3);H(-.5,Math.sin(T*11)*.3,Math.sin(T*9)*.15,.3)}
+ else if(t<2.95){for(const A of q.arms)set(A,.5,A.s*2.0,-.3,0,.2);H(.25,0,Math.sin(t*9)*.2,.2)}
+ else if(C&&C.st===1){for(const A of q.arms)set(A,-.75,A.s*(.9+.1*Math.sin(T*25)),-.8,0,.2);H(-.45+Math.sin(T*27)*.06,Math.sin(T*19)*.12,.1,.3)}
+ else{const up=t>4.1&&t<5.25?Math.sin((t-4.1)/1.15*Math.PI):0;for(const A of q.arms)set(A,A.s>0?-.35-1.15*up:-.55,A.s*(.42-.2*up),-.7+.45*up,A.s>0?-.4*up:.5,.12);H(.55+.25*coll-.5*up,0,.20+.1*coll,.10)}
+ const ph=(T*(t<1.5?2:.9))%1,bt=Math.max(Math.exp(-ph*18),.6*Math.exp(-Math.abs(ph-.22)*18)),k=.85+.25*bt;q.heart.scale.set(k,k,k);if(q.glow)q.glow.material.opacity=C&&t>GZ_F-.3?.05:.12+.45*bt}
+/* камера катсцены: кадры от третьего лица */
+function gzCamOn(){const C=GZ.cut;return!!(C&&C.camOK)}
+function gzCamApply(){const C=GZ.cut,c=C.cam,sh=shake;camera.position.copy(c.p);camera.position.x+=rnd(-sh,sh)*.35;camera.position.y+=rnd(-sh,sh)*.35;camera.lookAt(c.l);camera.rotateZ(c.r);if(Math.abs(camera.fov-c.fov)>.05){camera.fov=c.fov;camera.updateProjectionMatrix()}}
+function gzCam(C,t,dt){const S=C.S,c=C.cam,q=C.q,n=S.n,T_=S.t,s=S.s,qs=q&&!q.dead?q.g.scale.x:.27,shot=t<1.5?'A':t<2.95?'B':t<3.9?'C':t<GZ_F?'D':t>GZ_F+8.9?'E':'';if(!shot){C.shot='';return}
+ const qp=C.qp,at=(v,a,b,y)=>v.set(S.land.x+T_[0]*s*a+n[0]*b,S.land.y+y,S.land.z+T_[1]*s*a+n[1]*b);let p=_gzA,l=_gzB;
+ if(shot==='A'){const k=gzSm(t/1.5),d=13-3.5*k;_gzq.set(S.land.x-qp.x,0,S.land.z-qp.z);if(_gzq.lengthSq()<.1)_gzq.set(0,0,1);_gzq.normalize();p.set(qp.x+_gzq.x*d,Math.max(2.9,qp.y)+1.1+.5*k,qp.z+_gzq.z*d);l.set(qp.x,qp.y+7.2*qs+.8*k,qp.z);c.fov=58-8*k;c.r=.05*Math.sin(t*2)}
+ else if(shot==='B'){const k=(t-1.5)/1.45;at(p,-7.5,.8,3.0+.6*k);l.set(qp.x,qp.y+2.2*(1-k)+1.0,qp.z);c.fov=66-6*k;c.r=-.04}
+ else if(shot==='C'){const k=gzSm((t-2.95)/.95);at(p,4.1-.5*k,1.9,.5+.25*k);at(l,.2,0,1.35);c.fov=60;c.r=.05*(1-k)}
+ else if(shot==='D'){const k=gzSm((t-3.9)/1.4);at(p,5.6-.5*k,2.25-.35*k,2.2-.15*k);at(l,.5,-.1,1.25);c.fov=56;c.r=0}
+ else{const k=gzSm((t-GZ_F-8.9)/2.2);at(p,1.25+.5*k,5.0-.6*k,1.5+.4*k);at(l,1.15,0,1.2);c.fov=58-5*k;c.r=0}
+ if(C.shot!==shot){C.shot=shot;c.p.copy(p);c.l.copy(l)}else{c.p.lerp(p,1-Math.exp(-14*dt));c.l.lerp(l,1-Math.exp(-11*dt))}
+ camClamp(_gzq.copy(c.l),c.p);C.camOK=true}
 function gzDamageGuard(e,dmg){if(e.type!=='queen'||!story||story.lv.id!=='l2'||e.sugarDone||e.st==='sugar'||e.ac===10||e.inv||e.hp-dmg>0)return false;
  if(e.remote){e.hp=.01;queueDmg('e'+e.id,dmg,'water');return true}
- e.hp=.01;e.st='sugar';e.stT=0;e.inv=true;toSpawn=[];const R=story.room>=0&&story.lv.rooms[story.room];if(R&&R.rein)R.rein.forEach((_,i)=>story.rein.add(i));
+ e.hp=.01;e.st='sugar';e.stT=0;e.land=null;e.inv=true;toSpawn=[];const R=story.room>=0&&story.lv.rooms[story.room];if(R&&R.rein)R.rein.forEach((_,i)=>story.rein.add(i));
  for(const o of enemies)if(o!==e&&!o.dead&&!o.remote)kill(o,'x',true);return true}
 function gzKillGuard(e){if(e.type!=='queen'||e.remote||e.sugarDone||e.st==='sugar'||!story||story.lv.id!=='l2'||state!=='play'||story.phase!=='fight')return false;e.hp=1;return gzDamageGuard(e,5)}
 const _gzf=new V3(),_gzt=new V3();
 let GZ_ST=null;
-/* Раскадровка (t — от момента, когда Царица легла на берег):
-   0–1.4  шаги к ней, Безгазява убрана вниз
-   1.4–2.3 левая рука тянется к сердцу, 2.3 хватает, 2.3–3.7 тянет (нити сиропа), 3.7 рывок
-   3.8–4.5 кубик на раскрытой ладони, 4.0–4.7 правая рука достаёт Безгазяву и ставит вертикально
-   4.7–5.6 левая рука несёт кубик к головке сифона, 5.6 отпускает, 5.7–6.2 рука уходит
-   5.9–7.2 правая рука трясёт сифон, вода → кола, 7.2 Газява, 7.3–7.9 оружие к бою, 7.9–8.5 добивание */
-const GZC={S:.6,gp:new V3(0,-.055,-.27),sh:new V3(-.36,-.52,-.08),home:new V3(-.46,-.66,-.32),m4:new THREE.Matrix4(),qr:new THREE.Quaternion().setFromAxisAngle(new V3(0,0,1),Math.PI),v:new V3(),w:new V3(),d:new V3()};
+const GZC={S:.6,gp:new V3(0,-.055,-.27),sh:new V3(-.36,-.52,-.08),home:new V3(-.46,-.66,-.32),m4:new THREE.Matrix4(),q2:new THREE.Quaternion(),v:new V3(),w:new V3(),d:new V3()};
 const gzSm=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x)};
 // точка мира → точка в пространстве вьюмодели на заданной глубине (у камер разный FOV)
 function gzToGun(p,depth,out){const n=GZC.v.copy(p).project(camera);out.set(n.x,n.y,.5).unproject(gunCam).normalize();return out.multiplyScalar(depth/Math.max(.05,-out.z))}
 function gzGunToWorld(p,dist,out){const n=GZC.w.copy(p).project(gunCam);out.set(n.x,n.y,.5).unproject(camera).sub(camera.position).normalize();return out.multiplyScalar(dist).add(camera.position)}
 function gzStrands(C){if(!C){if(GZ_ST)GZ_ST.forEach(m=>{m.visible=false});return}
- if(!GZ_ST){const mt=new THREE.MeshStandardMaterial({color:0xd8801f,roughness:.05,metalness:.1,transparent:true,opacity:.92,envMap:ENV,emissive:0x3a1800});GZ_ST=[];for(let i=0;i<6;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,6).translate(0,.5,0),mt);m.visible=false;scene.add(m);GZ_ST.push(m)}}
+ if(!GZ_ST){const mt=new THREE.MeshStandardMaterial({color:0xd8801f,roughness:.05,metalness:.1,transparent:true,opacity:.92,envMap:ENV,emissive:0x3a1800});GZ_ST=[];for(let i=0;i<9;i++){const m=new THREE.Mesh(new THREE.CylinderGeometry(1,1,1,6).translate(0,.5,0),mt);m.visible=false;scene.add(m);GZ_ST.push(m)}}
  if(!C.hw)return;const B=C.hw;
- GZ_ST.forEach((m,i)=>{const A=_gzq.copy(C.h);A.x+=Math.sin(i*2.1)*.07;A.y+=Math.cos(i*1.7)*.06;A.z+=Math.sin(i*1.3+1)*.07;const d=GZC.d.copy(B).sub(A),L=d.length();
-  m.visible=true;m.position.copy(A);m.quaternion.setFromUnitVectors(UPV,d.normalize());const w=(.011+.005*Math.sin(i*1.9))/Math.sqrt(Math.max(.25,L*(1+C.pull*2.5)));m.scale.set(w,L,w)})}
-// левая рука: позиция точки хвата + направление пальцев + ладонь вверх/вниз
-function gzHand(f,grasp,dir,palmUp,curl){const S=GZC.S;GZC.m4.lookAt(GZC.v.set(0,0,0),GZC.w.copy(dir).normalize(),UPV);f.quaternion.setFromRotationMatrix(GZC.m4);if(palmUp)f.quaternion.multiply(GZC.qr);
+ GZ_ST.forEach((m,i)=>{const A=_gzq.copy(C.h);A.x+=Math.sin(i*2.1)*.11;A.y+=Math.cos(i*1.7)*.10;A.z+=Math.sin(i*1.3+1)*.11;const d=GZC.d.copy(B).sub(A),L=d.length();
+  m.visible=C.pull<=.55+i*.045;m.position.copy(A);m.quaternion.setFromUnitVectors(UPV,d.normalize());const w=(.013+.006*Math.sin(i*1.9))/Math.sqrt(Math.max(.25,L*(1+C.pull*2.5)));m.scale.set(w,L,w)})}
+// левая рука: точка хвата, направление пальцев, разворот ладони вверх (0…1), сжатие
+function gzHand(f,grasp,dir,up,curl){const S=GZC.S;GZC.m4.lookAt(GZC.v.set(0,0,0),GZC.w.copy(dir).normalize(),UPV);f.quaternion.setFromRotationMatrix(GZC.m4);if(up>0)f.quaternion.multiply(GZC.q2.setFromAxisAngle(GZC.v.set(0,0,1),Math.PI*up));
  f.scale.set(-S,S,S);const off=GZC.d.copy(GZC.gp).multiply(f.scale).applyQuaternion(f.quaternion);f.position.copy(grasp).sub(off);poseFist(curl)}
 function gzFist(f,dt){const C=GZ.cut;if(!C||!C.fo){if(f.userData.cutPose){f.userData.cutPose=0;f.scale.set(1,1,1);f.quaternion.identity()}return false}
- f.userData.cutPose=1;f.visible=true;const t=C.t,V=(x,y,z)=>new V3(x,y,z);
- const reach=gzToGun(C.h,.6,V(0,0,0)),dirTo=p=>p.clone().sub(GZC.sh);let grasp,dir,up=false,curl;
- if(t<2.3){const k=gzSm((t-1.4)/.9);grasp=GZC.home.clone().lerp(reach,k);dir=dirTo(reach);curl=.05+.1*Math.sin(k*Math.PI)}
- else if(t<3.7){const j=Math.min(1,(t-2.3)/1.4);C.pull=j;grasp=reach.clone().add(dirTo(reach).normalize().multiplyScalar(-.05*j*j));grasp.x+=Math.sin(t*41)*.01*j;grasp.y+=Math.sin(t*37)*.01*j;dir=dirTo(reach);curl=Math.min(.9,(t-2.3)/.15*.9)}
- else if(t<3.85){const Y=V(-.17,-.13,-.42);grasp=reach.clone().lerp(Y,gzSm((t-3.7)/.15));dir=dirTo(Y);curl=.9}
- else if(t<4.7){const Y=V(-.17,-.13,-.42),Sh=V(-.09,-.05,-.4),k=gzSm((t-3.9)/.45);grasp=Y.clone().lerp(Sh,k);dir=k>.5?V(.35,.25,-1):dirTo(Y);up=k>.5;curl=.9-.45*gzSm((t-4.1)/.3)}
+ f.userData.cutPose=1;f.visible=true;const t=C.t-GZ_F,V=(x,y,z)=>new V3(x,y,z),reach=gzToGun(C.h,.6,V(0,0,0)),dirTo=p=>p.clone().sub(GZC.sh),Y=V(-.17,-.13,-.42),PK=V(-.055,-.045,-.40);let grasp,dir,up=0,curl;
+ if(t<.9){const k=gzSm(t/.9);grasp=GZC.home.clone().lerp(reach,k);dir=dirTo(reach);curl=.05+.1*Math.sin(k*Math.PI)}
+ else if(t<2.3){const j=Math.min(1,(t-.9)/1.4);C.pull=j;grasp=reach.clone().add(dirTo(reach).normalize().multiplyScalar(-.07*j*j));grasp.x+=Math.sin(t*41)*.011*j;grasp.y+=Math.sin(t*37)*.011*j;dir=dirTo(reach);curl=Math.min(.62,(t-.9)/.15*.62)}
+ else if(t<2.45){grasp=reach.clone().lerp(Y,gzSm((t-2.3)/.15));dir=dirTo(Y);curl=.62}
+ else if(t<4.7){const k=gzSm((t-2.5)/.55),c=Math.max(0,Math.min(1,(t-3.5)/1.15)),sh=c>0?.0035+.010*c*c:0;grasp=Y.clone().lerp(PK,k);dir=dirTo(Y).lerp(V(.30,.42,-1),k);up=k;curl=.62-.34*gzSm((t-2.6)/.4)+.70*gzSm(c*1.05);grasp.x+=Math.sin(t*63)*sh;grasp.y+=Math.sin(t*71)*sh}
+ else if(t<5.75){grasp=PK.clone();grasp.y+=.02*Math.exp(-(t-4.7)*6);dir=V(.30,.42,-1);up=1;curl=.98-.70*gzSm((t-4.7)/.16)}
  else{const ht=C.headTop||V(.1,.05,-.55),above=ht.clone().add(V(0,.075,0));
-  if(t<5.6){const k=gzSm((t-4.7)/.8);grasp=V(-.09,-.05,-.4).lerp(above,k);dir=dirTo(above).add(V(0,-.25,0));curl=.45+.4*gzSm((t-4.7)/.25)}
-  else{const k=gzSm((t-5.75)/.45);grasp=above.clone().lerp(GZC.home,k);dir=dirTo(above);curl=.85-.75*gzSm((t-5.6)/.12)}}
+  if(t<6.6){const k=gzSm((t-5.75)/.75);grasp=PK.clone().lerp(above,k);dir=V(.30,.42,-1).lerp(dirTo(above).add(V(0,-.25,0)),k);up=1-k;curl=.28+.5*gzSm((t-5.75)/.22)}
+  else{grasp=above.clone().lerp(GZC.home,gzSm((t-6.72)/.4));dir=dirTo(above);curl=.85-.75*gzSm((t-6.6)/.12)}}
  gzHand(f,grasp,dir,up,curl);f.updateMatrixWorld(true);
- // кубик в ладони
- if(C.vc&&C.vc.parent===f){C.vc.position.copy(GZC.gp);C.vc.rotation.y+=dt*(up?1.2:0)}
- // конец нитей сиропа — там, где на экране ладонь
- if(t<3.7){const gpW=f.localToWorld(GZC.v.copy(GZC.gp));const hd=C.h.distanceTo(camera.position);C.hw=gzGunToWorld(gpW,Math.max(.4,hd-.2-.25*(C.pull||0)),C.hw||new V3())}
- // отпустить кубик над головкой сифона
- if(t>=5.6&&C.vc&&C.vc.parent===f){gunScene.attach(C.vc);C.drop=C.vc.position.clone();C.dropT=t;sfx('throw',.5)}
+ if(C.hm&&C.hm.parent===f){const c=Math.max(0,Math.min(1,(t-3.5)/1.15)),g=1+.25*Math.sin(T*30)*c;C.hm.position.copy(GZC.gp);C.hm.scale.setScalar((1-.45*c*c)*(1+.05*Math.sin(T*(8+26*c))));C.hm.rotation.y+=dt*(t>2.5&&t<3.5?.7:0);C.hm.userData.m.color.setRGB(g,g*(1-.35*c),g*(1-.5*c))}
+ if(C.vc&&C.vc.parent===f){C.vc.position.copy(GZC.gp);C.vc.rotation.y+=dt*(up>.5?1.1:0)}
+ if(t<2.3){const gpW=f.localToWorld(GZC.v.copy(GZC.gp)),hd=C.h.distanceTo(camera.position);C.hw=gzGunToWorld(gpW,Math.max(.4,hd-.2-.35*(C.pull||0)),C.hw||new V3())}
+ if(t>=6.6&&C.vc&&C.vc.parent===f){gunScene.attach(C.vc);C.drop=C.vc.position.clone();C.dropT=C.t;sfx('throw',.5)}
  return true}
-function gzCutUpd(dt){const C=GZ.cut;C.t+=dt;const t=C.t;P.vel.set(0,0,0);P.iT=1e9;toSpawn=[];if(C.q)C.q.flash=0;
+let GZ_PM=null;
+function gzVmBurst(C,p,n,hex){if(!GZ_PM)GZ_PM={g:new THREE.TetrahedronGeometry(.006),m:{}};const mt=GZ_PM.m[hex]||(GZ_PM.m[hex]=new THREE.MeshBasicMaterial({color:hex}));for(let i=0;i<n;i++){const m=new THREE.Mesh(GZ_PM.g,mt);m.position.copy(p);m.scale.setScalar(rnd(.4,1.5));gunScene.add(m);C.parts.push({m,v:new V3(rnd(-.5,.5),rnd(-.1,.75),rnd(-.35,.35)),t:rnd(.4,1.1),w:rnd(-12,12)})}}
+function gzCutUpd(dt){const C=GZ.cut;C.t+=dt;const t=C.t,f=t-GZ_F,q=C.q,S=C.S,al=q&&!q.dead;P.vel.set(0,0,0);P.iT=1e9;toSpawn=[];if(al){q.flash=0;C.qp.copy(q.pos)}C.camOK=false;
  if(mode==='solo'||isHost)for(const e of enemies)if(e.type!=='queen'&&!e.dead&&!e.remote)kill(e,'x',true);
- if(t<0){if(C.q&&!C.q.dead){const dx=C.q.pos.x-P.pos.x,dz=C.q.pos.z-P.pos.z,hd=Math.hypot(dx,dz)||1;let dy=Math.atan2(-dx,-dz)-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*Math.min(1,dt*4);P.pitch+=(Math.atan2(C.q.pos.y+1.5-P.pos.y-P.eye,hd)-P.pitch)*Math.min(1,dt*4)}return}
- if(!C.stand){const q=C.q.pos,tg=Math.abs(q.x)>24?[0,1]:[1,0],a=new V3(q.x+tg[0]*1.4,2.8,q.z+tg[1]*1.4),b=new V3(q.x-tg[0]*1.4,2.8,q.z-tg[1]*1.4);C.stand=a.distanceTo(P.pos)<b.distanceTo(P.pos)?a:b;C.from=P.pos.clone()}
- if(C.q&&!C.q.dead&&C.qd.heart&&!C.rip)C.qd.heart.getWorldPosition(C.h);
- const k=Math.min(1,t/1.4),ke=k*k*(3-2*k);P.pos.lerpVectors(C.from,C.stand,ke);if(k<1)P.pos.y+=Math.abs(Math.sin(t*6.5))*.05;
- if(k<1&&(C.stp=(C.stp||0)-dt)<=0){C.stp=.48;sfx('hit',.25)}
- const ey=P.pos.y+P.eye,dx=C.h.x-P.pos.x,dz=C.h.z-P.pos.z,hd=Math.hypot(dx,dz)||1;let yT=Math.atan2(-dx,-dz),pT=Math.atan2(C.h.y-ey,hd);
- if(t>=3.85&&t<7.6)pT-=.1;else if(t>=7.6&&C.q){const qx=C.q.pos.x-P.pos.x,qz=C.q.pos.z-P.pos.z;yT=Math.atan2(-qx,-qz);pT=Math.atan2(C.q.pos.y+.6-ey,Math.hypot(qx,qz)||1)}
- let dy=yT-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*Math.min(1,dt*5);P.pitch+=(pT-P.pitch)*Math.min(1,dt*4);
- if(t>1&&t<3.7&&(C.hb=(C.hb||0)-dt)<=0){C.hb=t<2.3?.85:.42;sfx('slam',.22);shake=Math.max(shake,.06)}
- C.fo=t>1.4&&t<6.25;
- if(t>2.3&&C.st===0){C.st=1;C.vc=gzCube(true);C.vc.scale.setScalar(.55/GZC.S);fist.add(C.vc);C.vc.visible=false;sfx('gloop',1);sfx('roar',1);shake=Math.max(shake,.25)}
- if(C.st===1){gzStrands(C);shake=Math.max(shake,.1+.2*(C.pull||0));if(Math.random()<dt*6)puff(_gzq.copy(C.h).add(new V3(rnd(-.12,.12),rnd(-.12,.12),rnd(-.12,.12))),1,0xd8801f,1.2,.6,10);if((C.scr=(C.scr||0)-dt)<=0){C.scr=.55;sfx('roar',.5+.4*(C.pull||0))}}
- if(t>3.7&&C.st===1){C.st=2;C.rip=true;C.coll=T;gzStrands(null);C.vc.visible=true;freeze=Math.max(freeze,.3);shake=Math.max(shake,.7);sfx('slam',1);sfx('gloop',1);sfx('roar',1);
-  puff(C.h,8,0xd8801f,3,.7,10);if(C.q)C.q.flash=.06;vmLight.color.setHex(0xffb050);vmLight.intensity=3;vmLight.position.set(-.1,-.1,-.42)}
- if(t>7.9&&t<8.5&&GZ.mode===2&&C.q&&!C.q.dead){const mz=muzzle(),d=_gzf.set(C.q.pos.x,C.q.pos.y+.6,C.q.pos.z).sub(mz).normalize();sodaEmit(mz,d,false);spray(mz,d,1);if((C.sp=(C.sp||0)-dt)<=0){C.sp=.12;sfx('spray',.8)}vmShot(3,false)}
- if(t>8.4&&!C.fin&&C.q){C.fin=1;C.q.flash=.1;puff(_gzt.set(C.q.pos.x,C.q.pos.y+.8,C.q.pos.z),24,0xd8801f,5,.9,8);sfx('gloop',1)}
- if(t>GZ_CUT_T){if(C.vc&&C.vc.parent)C.vc.parent.remove(C.vc);gzStrands(null);GZ.cut=null;GZ.cutDone=true;gzBars(false);P.iT=1.2;if(GZ.mode!==2)gzSet(2)}}
+ const look=(x,y,z,k)=>{const dx=x-P.pos.x,dz=z-P.pos.z;let dy=Math.atan2(-dx,-dz)-P.yaw;dy=Math.atan2(Math.sin(dy),Math.cos(dy));P.yaw+=dy*Math.min(1,dt*k);P.pitch+=(Math.atan2(y-P.pos.y-P.eye,Math.hypot(dx,dz)||1)-P.pitch)*Math.min(1,dt*k)};
+ if(f<0){
+  if(t<1.5){shake=Math.max(shake,.10);if(Math.random()<dt*30)puff(_gzq.set(C.qp.x+rnd(-3,3),C.qp.y+rnd(0,5),C.qp.z+rnd(-3,3)),2,Math.random()<.6?0xffb050:0xfff0d0,3,.7,-4);if(C.qd.U)C.qd.U.qG.value=.2+.8*t/1.5}
+  else if(!C.jmp){C.jmp=1;sfx('gloop',1);sfx('roar',.8);shake=Math.max(shake,.4);puff(C.qp,90,0xd8801f,13,1,9)}
+  if(t>2.95&&!C.imp){C.imp=1;freeze=Math.max(freeze,.14);shake=Math.max(shake,.85);sfx('slam',1);sfx('gloop',1);puff(_gzq.copy(S.land).setY(S.land.y+.4),120,0xd8801f,11,1,9);puff(_gzq,40,0xffd08a,8,.8,7);ring(S.land,7,0xffa040);if(C.qd.U)C.qd.U.qG.value=.15;
+   const N=C.qd.N;if(N&&N.crown&&al){q.g.updateMatrixWorld(true);const o=N.crown;scene.attach(o);N.crown=null;GZ.puds.push(o);C.cr={o,v:new V3(S.n[0]*1.5+S.t[0]*S.s*1.5,4.6,S.n[1]*1.5+S.t[1]*S.s*1.5),y:S.land.y+.16,w:7}}}
+  if(t<3.9)P.pos.copy(C.from);
+  else{const k=Math.min(1,(t-3.9)/.62),d=C.from.distanceTo(S.stand);P.pos.lerpVectors(C.from,S.stand,k);if(k<1){P.pos.y+=Math.sin(k*Math.PI)*(1.8+d*.13);P.grounded=false;P.vel.set(S.stand.x-C.from.x,k<.5?8:-9,S.stand.z-C.from.z);P.slam=k>.72&&d>3}else{P.grounded=true;P.slam=false;if(!C.lnd){C.lnd=1;if(d>3){sfx('slam',.5);shake=Math.max(shake,.25);puff(_gzq.copy(S.stand).setY(S.stand.y+.2),26,0xd8c8b0,6,.5)}}}look(S.land.x,S.land.y+1.2,S.land.z,14)}
+  gzCam(C,t,dt)}
+ else if(f<8.9){P.pos.copy(S.stand);P.grounded=true;P.slam=false;
+  if(al&&C.qd.heart&&!C.rip)C.qd.heart.getWorldPosition(C.h);
+  if(!C.fp){C.fp=1;P.yaw=Math.atan2(-(S.land.x-P.pos.x),-(S.land.z-P.pos.z));P.pitch=0}
+  if(f<2.4)look(C.h.x,C.h.y+.05,C.h.z,7);else if(f<7)look(S.land.x,P.pos.y+P.eye-.12,S.land.z,4);else look(S.land.x,S.land.y+1.2,S.land.z,5);
+  if(f<2.3&&(C.hb=(C.hb||0)-dt)<=0){C.hb=f<.9?.85:.42;sfx('slam',.22);shake=Math.max(shake,.05)}
+  if(f>.9&&C.st===0){C.st=1;sfx('gloop',1);sfx('roar',1);shake=Math.max(shake,.25)}
+  if(C.st===1){gzStrands(C);shake=Math.max(shake,.08+.18*(C.pull||0));if(Math.random()<dt*9)puff(_gzt.set(C.h.x+rnd(-.15,.15),C.h.y+rnd(-.15,.15),C.h.z+rnd(-.15,.15)),1,0xd8801f,1.4,.6,10);if((C.scr=(C.scr||0)-dt)<=0){C.scr=.5;sfx('roar',.5+.4*(C.pull||0))}}
+  if(f>2.3&&C.st===1){C.st=2;C.rip=true;C.coll=T;gzStrands(null);C.hm=gzHeartM(C.qd);fist.add(C.hm);freeze=Math.max(freeze,.28);shake=Math.max(shake,.7);sfx('slam',1);sfx('gloop',1);sfx('roar',1);puff(C.h,14,0xd8801f,3.4,.7,10);vmLight.color.setHex(0xffb080);vmLight.intensity=3;vmLight.position.set(-.1,-.1,-.42);if(C.qd.U)C.qd.U.qC.value.copy(C.h)}
+  if(C.rip&&C.qd.U){const u=C.qd.U.qR;u.value=Math.min(30,u.value+dt*(u.value<3.2?1.2:20));if((C.cs=(C.cs||0)-dt)<=0&&u.value<3.2){C.cs=.3;sfx('crack',.35)}if(al&&u.value>2.6)q.frz=1}
+  if(C.st===2&&f>3.5){if((C.sq=(C.sq||0)-dt)<=0){C.sq=.2;sfx('crack',.25+.5*Math.min(1,(f-3.5)/1.2));shake=Math.max(shake,.05+.12*(f-3.5))}vmLight.color.setHex(0xff9ac0);vmLight.position.set(-.06,-.04,-.36);vmLight.intensity=1+3.2*Math.min(1,(f-3.5)/1.15)+Math.sin(T*40)*.5;if(Math.random()<dt*26)gzVmBurst(C,_gzt.set(-.055+rnd(-.03,.03),-.03,-.39),1,Math.random()<.5?0xfff0f4:0xff9ac4)}
+  if(f>4.7&&C.st===2){C.st=3;if(C.hm&&C.hm.parent)C.hm.parent.remove(C.hm);C.vc=gzCube(true);C.vc.scale.setScalar(.55/GZC.S);fist.add(C.vc);freeze=Math.max(freeze,.10);shake=Math.max(shake,.5);sfx('crack',1);sfx('slam',.7);sfx('ding',.7);gzVmBurst(C,_gzt.set(-.055,-.03,-.39),26,0xfff6ea);gzVmBurst(C,_gzt,14,0xff9ac4);vmLight.color.setHex(0xfff4ea);vmLight.intensity=5}}
+ else{P.pos.copy(S.stand);P.grounded=true;look(S.land.x,S.land.y+1.15,S.land.z,10);if(C.qd.U)C.qd.U.qR.value=30;
+  if(f<9.75){const mz=_gzf.set(P.pos.x,P.pos.y+1.35,P.pos.z),d=_gzt.set(S.land.x-mz.x,S.land.y+1.2-mz.y,S.land.z-mz.z).normalize();mz.addScaledVector(d,.8);sodaEmit(mz,d,false);spray(mz,d,1);if((C.sp=(C.sp||0)-dt)<=0){C.sp=.12;sfx('spray',.8)}shake=Math.max(shake,.06)}
+  if(f>9.2&&!C.crk){C.crk=1;sfx('crack',1);freeze=Math.max(freeze,.08)}
+  if(f>9.6&&!C.fin){C.fin=1;freeze=Math.max(freeze,.22);shake=Math.max(shake,.7);sfx('boom',.8);sfx('crack',1);puff(_gzt.set(S.land.x,S.land.y+1.4,S.land.z),70,0xfff6ea,9,1.1,4);puff(_gzt,24,0xff9ac4,7,1,4);ring(S.land,6,0xfff0e0)}
+  gzCam(C,t,dt)}
+ C.fo=f>0&&f<7.15;
+ if(C.cr){const k=C.cr,o=k.o;k.v.y-=17*dt;o.position.addScaledVector(k.v,dt);o.rotation.z+=k.w*dt;o.rotation.x+=k.w*.35*dt;if(o.position.y<k.y&&k.v.y<0){o.position.y=k.y;if(k.v.y<-1.2)sfx('ding',.4);k.v.y*=-.42;k.v.x*=.72;k.v.z*=.72;k.w*=.6;if(Math.abs(k.v.y)<.5)k.v.y=0}}
+ C.parts=C.parts.filter(p=>{p.t-=dt;p.v.y-=1.5*dt;p.m.position.addScaledVector(p.v,dt);p.m.rotation.x+=p.w*dt;p.m.rotation.y+=p.w*dt;if(p.t<=0)gunScene.remove(p.m);return p.t>0});
+ if(t>GZ_CUT_T)gzCutEnd()}
 function gzVm(dt){try{gzVm_(dt)}catch(e){if(!gzVm.err){gzVm.err=1;console.error(e)}}}
 // поза Безгазявы в правой руке во время ритуала (абсолютная, смешивается с обычной)
 const GZR={p:new V3(.13,-.04,-.5),r:new THREE.Euler(1.32,-.55,.08),low:new V3(.26,-.7,-.45)};
 function gzVm_(dt){if(cur!==3)return;const g=guns[3],u=g.userData,P_=u.parts||{},C=GZ.cut;if(P_.liquid){P_.liquid.scale.y=Math.min(P_.liquid.scale.y,1)*.96;P_.liquid.scale.x=P_.liquid.scale.z=.95}
  if(GZ.mode===1&&!C){if(P_.needle)P_.needle.rotation.z=1.8}
- if(!C)return;const t=C.t;
- // убрать оружие вниз, пока левая рука занята
- if(t<4.0){const k=gzSm((t+1.3)/.5);g.position.y-=.6*k;g.position.x+=.05*k;if(k>=1)g.visible=false;return}
- const drawK=gzSm((t-4.0)/.7),back=gzSm((t-7.3)/.6),b=drawK*(1-back);
- const tp=GZC.v.copy(GZR.low).lerp(GZR.p,drawK);
+ if(!C)return;const t=C.t-GZ_F;
+ if(t>0&&t<8.9&&Math.abs(camera.fov-70)>.1){camera.fov=70;camera.updateProjectionMatrix()}
+ // оружие убрано, пока левая рука занята
+ if(t<5.4){g.position.y-=.6;g.visible=false;return}
+ const drawK=gzSm((t-5.4)/.7),back=gzSm((t-8.25)/.5),b=drawK*(1-back),tp=GZC.v.copy(GZR.low).lerp(GZR.p,drawK);
  g.position.lerp(tp,b);g.rotation.x+=(GZR.r.x-g.rotation.x)*b;g.rotation.y+=(GZR.r.y-g.rotation.y)*b;g.rotation.z+=(GZR.r.z-g.rotation.z)*b;
- const sk=t>5.95&&t<7.2?Math.sin((t-5.95)/1.25*Math.PI):0;
+ const sk=t>6.95&&t<8.1?Math.sin((t-6.95)/1.15*Math.PI):0;
  g.position.y+=Math.sin(t*26)*.035*sk;g.rotation.z+=Math.sin(t*41)*.22*sk;g.rotation.x+=Math.sin(t*33)*.12*sk;
  if(sk>.3){C.sh-=dt;if(C.sh<=0){C.sh=.16;sfx('spray',.35)}}
  g.updateMatrixWorld(true);
- const hb=boxIn(u.model,/^Голова[ _]сифона/,null);if(hb){const c=hb.getCenter(_gzt);C.headTop=(C.headTop||new V3()).set(c.x,hb.max.y,c.z)}
+ {const v5=P_.v5,n=v5&&(v5.lip0||v5.muz),hb=n?null:boxIn(u.model,/^Голова[ _]сифона/,null);C.headTop=C.headTop||new V3();if(n){n.getWorldPosition(C.headTop);C.headTop.y+=.03}else if(hb){const c=hb.getCenter(_gzt);C.headTop.set(c.x,hb.max.y,c.z)}}
  // кубик падает в головку
- if(C.drop&&C.vc){const k3=Math.min(1,(t-C.dropT)/.3),tgt=C.headTop||C.drop;C.vc.position.lerpVectors(C.drop,tgt,k3*k3);C.vc.scale.setScalar(.55*(1-.7*k3));C.vc.rotation.x+=dt*5;
-  if(k3>=1){gunScene.remove(C.vc);C.vc=null;C.drop=null;C.st=4;vmLight.color.setHex(0xffc070);vmLight.intensity=3;vmLight.position.copy(tgt);sfx('gloop',.9);sfx('ding',.6)}}
- if(C.st>=4){const kk=gzSm((t-5.95)/1.15);gzLook(1-kk);if(P_.liquid)P_.liquid.scale.y=1;if(P_.needle)P_.needle.rotation.z=1.8-3.6*kk+(sk?Math.sin(t*60)*.25*sk:0);
+ if(C.drop&&C.vc){const k3=Math.min(1,(C.t-C.dropT)/.3),tgt=C.headTop||C.drop;C.vc.position.lerpVectors(C.drop,tgt,k3*k3);C.vc.scale.setScalar(.55*(1-.7*k3));C.vc.rotation.x+=dt*5;
+  if(k3>=1){gunScene.remove(C.vc);C.vc=null;C.drop=null;C.st=4;vmLight.color.setHex(0xffc070);vmLight.intensity=3;vmLight.position.copy(tgt);gzVmBurst(C,tgt,12,0xfff6ea);sfx('gloop',.9);sfx('ding',.6)}}
+ if(C.st>=4){const kk=gzSm((t-6.95)/1.15);gzLook(1-kk);if(P_.liquid)P_.liquid.scale.y=1;if(P_.needle)P_.needle.rotation.z=1.8-3.6*kk+(sk?Math.sin(t*60)*.25*sk:0);
   if(P_.bub&&P_.bot)for(const bb of P_.bub){bb.o.visible=kk>.35;bb.off+=dt*bb.sp*.5;const bt=P_.bot;if(bb.c0.y+bb.off>bt.c.y+bt.r*.8)bb.off=-bt.r*.8;bb.o.position.y=bb.y0+bb.off}}
- if(t>7.2&&C.st===4){C.st=5;gzSet(2);gas=100;gzAlert('ПОЛУЧЕНО','ГАЗЯВА','сахар + вода + взбалтывание = давление','gold');addStyle('САХАРНЫЙ ЗАРЯД',150);sfx('jet',.8);vmLight.color.setHex(0xfff0d0);vmLight.intensity=4}}
+ if(t>8.2&&C.st===4){C.st=5;gzSet(2);gas=100;gzAlert('ПОЛУЧЕНО','ГАЗЯВА','сахар + вода + взбалтывание = давление','gold');addStyle('САХАРНЫЙ ЗАРЯД',150);sfx('jet',.8);vmLight.color.setHex(0xfff0d0);vmLight.intensity=4}}
 
 /* --- директор, фаза 2: «график падает» (вращающийся лазер) и «дивиденды» (дождь из золотых крышек) --- */
 const DL={beam:null,lz:null};
