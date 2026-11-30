@@ -11,5 +11,5 @@
 - Панику показывает открытая крышка бака (слабое место). Щит-кейс из нынешнего кода под эту модель убрать: кейса на листе нет.
 - Палитра: #39FF5A #1A1E24 #D4AF37 #D72626 #F2E8C6 #0E7F5A. Надписи в модели — по-русски.
 
-## Модель (30.11.2026, на согласовании)
-- `blender/mob_broker.py`, сборка `python blender/mob_build.py broker`, виды — render-01.png. В игру не подключена.
+## Модель (30.11.2026)
+- `blender/mob_broker.py`, сборка `python blender/mob_build.py broker`, виды — render-01.png. Подключена в игру: `models/mob_broker.json`, анимации и смерть — конец `dev/parts/exch_foes.js`.

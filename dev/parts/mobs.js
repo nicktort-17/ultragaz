@@ -5,7 +5,7 @@ const BM_T={vend:{sc:1,eye:'glow1',e0:0xffcc33,g:{glow2:0xff3a20}},drone:{sc:1,e
  can:{sc:1,eye:'glow1',e0:0xffb13b,g:{glow2:0xff6a18}},jelly:{sc:1,eye:'glow1',e0:0xff2a3a,g:{}},keto:{sc:1,eye:'glow1',e0:0xffcc33,g:{glow2:0xb4ff4a}},banan:{sc:1,eye:'glow1',e0:0xff2a8a,g:{}},bambun:{sc:1,eye:'glow1',e0:0xffb020,g:{}}};
 const BM_AN=/*BM_ANIMS*/;
 const BM_M={};let BM_PCS=[];
-function bmLoad(){if(!THREE.GLTFLoader)return;for(const k of[...Object.keys(BM_T),'shots'])if(!BM_M[k]){BM_M[k]='load';ugModel('models/mob_'+k+'.json',gl=>{const sn=gl.scene,seen=new Set();
+function bmLoad(){if(!THREE.GLTFLoader)return;for(const k of[...Object.keys(BM_T),'shots','broker','ticker','collector'])if(!BM_M[k]){BM_M[k]='load';ugModel('models/mob_'+k+'.json',gl=>{const sn=gl.scene,seen=new Set();
   sn.traverse(o=>{o.userData.n=o.userData.name||'';if(!o.isMesh)return;const n=o.material.name||'';if(/^glowv/.test(n)){o.material=bmGlv();return}if(/^glow/.test(n)||seen.has(o.material))return;if(/^syr/.test(n))o.material.depthWrite=true;if(k==='shots')bmSelf(o.material,.3,0);seen.add(o.material);const m=o.material;
    // игра рендерит в линейном цвете — цвет атласа как есть; вблизи чёткие пиксели, вдали мипы
    for(const t of[m.map,m.roughnessMap])if(t){t.encoding=THREE.LinearEncoding;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true;try{if(renderer.initTexture)renderer.initTexture(t)}catch(e){}}

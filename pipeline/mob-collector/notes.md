@@ -11,5 +11,5 @@
 - В игре: счётчик и яркость сердца брать из L5.debt. Надпись на штампе — «ДОЛГ».
 - Палитра: #2B2B33 #54566B #C7A23A #F0E1C4 #D62B2B #3BC66B.
 
-## Модель (30.11.2026, на согласовании)
-- `blender/mob_collector.py`, сборка `python blender/mob_build.py collector`, виды — render-01.png. В игру не подключена.
+## Модель (30.11.2026)
+- `blender/mob_collector.py`, сборка `python blender/mob_build.py collector`, виды — render-01.png. Подключена в игру: `models/mob_collector.json`, анимации и смерть — конец `dev/parts/exch_foes.js`.

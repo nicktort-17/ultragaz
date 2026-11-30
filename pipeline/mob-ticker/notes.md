@@ -11,5 +11,5 @@
 - Узлы: head, jaw, dome, spoolL, spoolR, seg, tail. Купол краснеет при прицеливании.
 - Палитра: #F7E6CB #D2A43A #D7262B #39FF7A #2B2B2B #0B0B0B.
 
-## Модель (30.11.2026, на согласовании)
-- `blender/mob_ticker.py`, сборка `python blender/mob_build.py ticker`, виды — render-01.png. В игру не подключена.
+## Модель (30.11.2026)
+- `blender/mob_ticker.py`, сборка `python blender/mob_build.py ticker`, виды — render-01.png. Подключена в игру: `models/mob_ticker.json`, анимации и смерть — конец `dev/parts/exch_foes.js`.
