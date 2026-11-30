@@ -23,7 +23,7 @@ rep("if(e.type==='queen'||e.type==='alt'||e.type==='pep'){}","if(e.type==='queen
 rep("if(e.type==='pep')pepAnim(e,dt);","if(e.type==='pep')pepAnim(e,dt);if(EX_T[e.type])exAnim(e,dt);")
 rep("if((type==='queen'||type==='alt'||type==='pep')&&mode==='coop')","if((type==='queen'||type==='alt'||type==='pep'||type==='bull'||type==='bear')&&mode==='coop')")
 # урон и смерть
-rep("if(gzDamageGuard(e,dmg))return;e.hp-=dmg;","if(EX_T[e.type]){dmg=exDmg(e,dmg,src);if(dmg<=0){hitMark();return}}if(gzDamageGuard(e,dmg))return;e.hp-=dmg;")
+rep("if(gzDamageGuard(e,dmg))return;e.hp-=dmg;","if(e.inv5&&L5&&!/^(bubble|margin|pump|crash|clash)$/.test(src))dmg*=.5;if(EX_T[e.type]){dmg=exDmg(e,dmg,src);if(dmg<=0){hitMark();return}}if(gzDamageGuard(e,dmg))return;e.hp-=dmg;")
 rep("if(e.type==='pep'){if(pepKillGuard(e,quiet))return;pepGone(e)}","if(EX_T[e.type]&&exKillGuard(e,src,quiet))return;if(e.type==='pep'){if(pepKillGuard(e,quiet))return;pepGone(e)}")
 rep("if(quiet)return;kills++;sfx('kill');","if(quiet)return;kills++;sfx('kill');exOnKill(e);")
 rep(" addStyle(lbl,pts);if(!P.grounded)"," if(EX_T[e.type]){pts=EX_T[e.type].pts;lbl=EX_T[e.type].lbl;exKilled(e,src)}addStyle(lbl,pts);if(!P.grounded)")
@@ -35,7 +35,7 @@ rep("addStyle(e.type==='pep'?pepWeakLbl(e):e.type==='alt'","addStyle(EX_T[e.type
 # столбы: удар в пол и парирование
 rep("function slamLand(){ring(P.pos","function slamLand(){exSlam();ring(P.pos")
 rep("function parryOk(){pflashV=.7;","function parryOk(){exParry();pflashV=.7;")
-rep("ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4)}","ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4);if(L5&&isHost)exSlamAt(n[0],n[1],n[2],false)}\n else if(k==='E'){if(L5&&isHost){if(n[0]===1)exPump(n[1],n[2],n[3],false);else if(n[0]===2&&L5.gongs[n[1]])exGong(L5.gongs[n[1]]);else if(n[0]===3)exFinDo()}}")
+rep("ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4)}","ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4);if(L5&&isHost)exSlamAt(n[0],n[1],n[2],false)}\n else if(k==='E'){if(L5&&isHost){if(n[0]===1)exPump(n[1],n[2],n[3],false);else if(n[0]===2&&L5.gongs[n[1]])exGong(L5.gongs[n[1]]);else if(n[0]===3)exFinDo()}if(L5&&n[0]===4)exGlassDo(n[1])}")
 # кадр, баннеры, карточка уровня
 rep("gzFrame(dt);pepFrame(dt);","gzFrame(dt);pepFrame(dt);exFrame();")
 rep("const BANNER_ALWAYS=/*PEP2*//*PEP4*//","const BANNER_ALWAYS=/*PEP2*//*PEP4*//ОБВАЛ РЫНКА|НУЖНА ВЫСОТА|СЛИЯНИЕ|МАРЖИН|ДЕРЖИСЬ|")

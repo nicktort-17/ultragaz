@@ -4,7 +4,7 @@
    ниже нуля — маржин-колл (столб уходит в бездну на 5 с); гонг — график переворачивается.
    Столбами управляет хост, клиенты получают уровни через storyNet (exNet/exSync). */
 var L5=null,EXM=null;
-const EX_F=6,EX_D=1.8,EX_G=0x2bff84,EX_R=0xff2a3a,EX_A=0xffb52a,EX_CZ=-138,EX_PZ=-300;
+const EX_F=6,EX_D=1.8,EX_G=0x2bff84,EX_R=0xff2a3a,EX_A=0xffb52a,EX_CZ=-156,EX_PZ=-300;
 const exTop=t=>EX_F+(t-2)*EX_D;
 const exHost=()=>mode==='solo'||isHost;
 function exNoise(dur,type,f,v,f2){if(ac&&!muted)try{nz(dur,type,f,v,f2)}catch(e){}}
@@ -67,9 +67,9 @@ function exCol(room,x,z,w,d,tier=2){const m=exMats(),H=16,key=w+'x'+d;
 function exLink(){for(const a of L5.cols)for(const b of L5.cols){if(a===b||a.room!==b.room)continue;const dx=Math.abs(a.x-b.x),dz=Math.abs(a.z-b.z),tx=Math.abs(dx-(a.w+b.w)/2)<.3,tz=Math.abs(dz-(a.d+b.d)/2)<.3;if((tx&&dz<.5)||(tz&&dx<.5))a.nb.push(b)}}
 const exOn=(c,p,pad=0)=>Math.abs(p.x-c.x)<c.w/2+pad&&Math.abs(p.z-c.z)<c.d/2+pad;
 function exColAt(x,z,y,tol=.8){if(!L5)return null;for(const c of L5.cols)if(c.st!=='gone'&&Math.abs(x-c.x)<c.w/2&&Math.abs(z-c.z)<c.d/2&&Math.abs(y-c.top)<tol)return c;return null}
-function exWarn(c,d,k,t,o){if(c.st==='gone'||(c.warn&&c.warn.k==='margin'))return;if(k!=='margin'&&d===0)return;c.warn=Object.assign({d,k,t,m:t},o||{});if(k==='margin'){const v=sndV(c.x,c.top,c.z);if(v>.05)sfx('siren',.5*v)}}
+function exWarn(c,d,k,t,o){if(c.st==='gone'||(c.warn&&c.warn.k==='margin'))return;if(k==='margin'&&c.min)return;if(k!=='margin'&&d===0)return;c.warn=Object.assign({d,k,t,m:t},o||{});if(k==='margin'){const v=sndV(c.x,c.top,c.z);if(v>.05)sfx('siren',.5*v)}}
 function exApply(c,w){if(w.k==='margin'){c.st='gone';c.goneT=5;c.sp=15;c.launch=0;const v=sndV(c.x,c.top,c.z);if(v>.03){sfx('press',.8*v);shake=Math.max(shake,.25*v)}puff(new V3(c.x,c.top+.2,c.z),30,EX_R,8,.7,8);return}
- const nt=c.tier+w.d;if(nt<0){exWarn(c,0,'margin',1.5);return}c.tier=Math.min(4,nt);c.sp=w.sp||6;c.launch=w.launch&&c.tier>c.tier-w.d?w.launch:0;c.boost=w.launch||0;
+ const nt=Math.max(c.min||-9,c.tier+w.d);if(nt<0){exWarn(c,0,'margin',1.5);return}c.tier=Math.min(4,nt);c.sp=w.sp||6;c.launch=w.launch&&w.d>0?w.launch:0;c.boost=w.launch||0;
  const v=sndV(c.x,c.top,c.z);if(v>.06)exTone(.35,'sawtooth',w.d>0?90:140,w.d>0?170:60,.05*v)}
 /* тела, стоящие на столбе */
 function exRiders(c){const r=[];if(P.alive&&exOn(c,P.pos)&&Math.abs(P.pos.y-c.top)<.16&&P.vel.y<=2)r.push(P);for(const e of enemies)if(!e.dead&&!e.remote&&!(ENEMY[e.type].fly)&&exOn(c,e.pos)&&Math.abs(e.pos.y-c.top)<.16&&e.vel.y<=2)r.push(e);return r}
@@ -91,7 +91,7 @@ function exToss(b,v,c){if(b===P){P.vel.y=v;P.grounded=false;P.slam=false;P.slide
  if(ENEMY[b.type].boss){if(typeof exBossToss==='function')exBossToss(b);return}b.vel.y=v;b.onGround=false;b.stun=Math.max(b.stun||0,.9);b.leaping=false;b.lw=0;b.exAir=1.6;damage(b,1.2,99,'pump')}
 /* удар в пол */
 function exSlam(){if(!L5)return;exSlamAt(P.pos.x,P.pos.y,P.pos.z,true)}
-function exSlamAt(x,y,z,mine){if(!L5)return;const c=exColAt(x,z,y,.9);if(mine&&L5.fin&&typeof exFinSlam==='function')exFinSlam();if(!c||c.slT>0)return;c.slT=.25;
+function exSlamAt(x,y,z,mine){if(!L5)return;if(mine)exGlassSlam(x,y,z);const c=exColAt(x,z,y,.9);if(mine&&L5.fin&&typeof exFinSlam==='function')exFinSlam();if(!c||c.slT>0)return;c.slT=.25;
  if(mine){addStyle('ОБВАЛ',18);puff(new V3(x,y+.2,z),30,EX_R,9,.5,6)}if(!exHost())return;let up=0,foes=0;
  exApply(c,{d:-1,k:'slam',sp:17});for(const n of c.nb)if(n.st!=='gone'&&n.tier<4){up++;foes+=enemies.filter(e=>!e.dead&&!ENEMY[e.type].fly&&exOn(n,e.pos)&&Math.abs(e.pos.y-n.top)<.4).length;n.warn=null;exApply(n,{d:1,k:'slam',sp:20,launch:12})}
  if(mine&&foes)addStyle(foes>1?'ПОДБРОС ×'+foes:'ПОДБРОС',45*foes)}
@@ -101,20 +101,20 @@ function exPump(x,y,z,mine){const c=exColAt(x,z,y,.9);if(!c||c.tier>=4)return;c.
 /* убийство на столбе */
 function exOnKill(e){if(!L5||!exHost()||!story||story.phase!=='fight')return;const c=exColAt(e.pos.x,e.pos.z,e.pos.y,3.4);if(c&&!c.warn)exWarn(c,-1,'kill',.35,{sp:9})}
 /* гонг */
-function exAddGong(x,y,z,ry,room){const m=exMats(),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;mapGroup.add(g);const add=(geo,mt,px,py,pz)=>{const o=new THREE.Mesh(geo,mt);o.position.set(px,py,pz);g.add(o);return o};
+function exAddGong(x,y,z,ry,room,lesson){const m=exMats(),g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;mapGroup.add(g);const add=(geo,mt,px,py,pz)=>{const o=new THREE.Mesh(geo,mt);o.position.set(px,py,pz);g.add(o);return o};
  for(const s of[-1,1])add(new THREE.BoxGeometry(.28,4.2,.28),m.black,s*1.9,-.1,0);add(new THREE.BoxGeometry(4.5,.34,.4),m.gold,0,2.05,0);for(const s of[-1,1])add(new THREE.CylinderGeometry(.03,.03,.7,5),m.steel,s*.7,1.65,0);
  const sw=new THREE.Group();sw.position.y=1.9;g.add(sw);const d=new THREE.Mesh(new THREE.CylinderGeometry(1.45,1.35,.16,24).rotateX(Math.PI/2),m.gold);d.position.y=-1.9;sw.add(d);const hub=new THREE.Mesh(new THREE.SphereGeometry(.42,14,8),m.dgold);hub.scale.z=.5;hub.position.set(0,-1.9,.1);sw.add(hub);
  const gm=new THREE.MeshBasicMaterial({color:EX_A}),r=new THREE.Mesh(new THREE.TorusGeometry(1.45,.07,6,32),gm);r.position.y=-1.9;sw.add(r);const r2=new THREE.Mesh(new THREE.TorusGeometry(.85,.035,5,28),gm);r2.position.set(0,-1.9,.1);sw.add(r2);
- const v={gong:1,pos:new V3(x,y,z),sw,gm,room,spin:0};valves.push(v);L5.gongs.push(v);return v}
-function exGong(v){if(!L5||v.room!==story.room||story.phase==='done')return;v.spin=1;if(L5.gongT>0){sfx('ding',.3);return}if(mode==='coop'&&!isHost&&mp()){pushFx(['E',0,2,L5.gongs.indexOf(v)]);exBell(.6);return}
- L5.gongT=7;exBell(1);shake=Math.max(shake,.15);ring(v.pos,5,EX_A);addStyle('ГОНГ',30);banner('ГОНГ — РЫНОК РАЗВЕРНУЛСЯ');for(const c of L5.cols)if(c.room===v.room&&c.st!=='gone')exWarn(c,4-2*c.tier,'gong',.8,{sp:11})}
+ const v={gong:1,pos:new V3(x,y,z),sw,gm,room,lesson,spin:0};valves.push(v);L5.gongs.push(v);return v}
+function exGong(v){if(!L5||(!v.lesson&&(v.room!==story.room||story.phase==='done')))return;v.spin=1;if(L5.gongT>0){sfx('ding',.3);return}if(mode==='coop'&&!isHost&&mp()){pushFx(['E',0,2,L5.gongs.indexOf(v)]);exBell(.6);return}
+ L5.gongT=v.lesson?1.5:7;L5.gongN=(L5.gongN||0)+1;exBell(1);shake=Math.max(shake,.15);ring(v.pos,5,EX_A);addStyle('ГОНГ',30);banner('ГОНГ — РЫНОК РАЗВЕРНУЛСЯ');for(const c of L5.cols)if(c.room===v.room&&c.st!=='gone'){const d=(c.min||0)+4-2*c.tier;exWarn(c,d,'gong',v.lesson?.35:.8,{sp:v.lesson?7:13,launch:d>=2&&!v.lesson?11:0})}}
 /* рыночные события: рисунок по столбам зала */
 const EX_PAT={chess:c=>(c.gx+c.gz)%2?1:-1,rise:c=>Math.round(c.gx*4/Math.max(1,c.nx-1))-c.tier,fall:c=>Math.round((c.nx-1-c.gx)*4/Math.max(1,c.nx-1))-c.tier,wave:c=>[1,3,3,1,2][c.gz%5]-c.tier,flat:c=>2-c.tier};
 function exMarket(room,pat,t=1.1){const f=EX_PAT[pat];for(const c of L5.cols)if(c.room===room&&c.st!=='gone'&&!(c.warn&&c.warn.k==='margin'))exWarn(c,Math.max(-c.tier,f(c)),'mk',t,{sp:5});const v=.5;sfx('charge',v);exTone(.2,'square',660,660,.05);L5.news={chess:'ВОЛАТИЛЬНОСТЬ',rise:'БЫЧИЙ ТРЕНД',fall:'МЕДВЕЖИЙ ТРЕНД',wave:'ГОЛОВА И ПЛЕЧИ',flat:'СТАБИЛИЗАЦИЯ'}[pat];feed.unshift({label:'ТОРГИ: '+L5.news,t:2.6})}
 function exCrash(room,n,t=1.8){const L=L5.cols.filter(c=>c.room===room&&c.st!=='gone'&&!c.warn);for(let i=0;i<n&&L.length;i++)exWarn(L.splice(Math.floor(Math.random()*L.length),1)[0],0,'margin',t)}
 /* сеть: один символ на столб */
-function exNet(){if(!L5)return 0;let s='';for(const c of L5.cols){const w=c.warn;s+=(c.tier+5*(c.st==='gone'?4:w?(w.k==='margin'?3:w.d>0?1:2):0)).toString(36)}return s+'.'+(L5.fin?1:0)}
-function exSync(s){if(!L5||typeof s!=='string')return;const [a,f]=s.split('.');L5.cols.forEach((c,i)=>{const n=parseInt(a[i],36);if(isNaN(n))return;const t=n%5,k=Math.floor(n/5);if(k===4){if(c.st!=='gone'){c.st='gone';c.sp=15}}else{if(c.st==='gone'){c.st='';c.sp=7}if(t!==c.tier){const up=t>c.tier;c.tier=t;c.sp=up?18:10;c.launch=up&&t-c.tier<3?11:0}}
+function exNet(){if(!L5)return 0;let s='';for(const c of L5.cols){const w=c.warn;s+=(c.tier+5*(c.st==='gone'?4:w?(w.k==='margin'?3:w.d>0?1:2):0)).toString(36)}return s+'.'+(L5.fin?1:0)+'.'+enemies.filter(e=>!e.dead&&e.inv5).map(e=>e.id+':'+e.inv5).join(',')}
+function exSync(s){if(!L5||typeof s!=='string')return;const [a,f,iv]=s.split('.'),im={};for(const q of(iv||'').split(',')){const[i,b]=q.split(':');if(b)im[i]=+b}for(const e of enemies)if(e.remote){const b=im[e.id]||0;if(b&&!e.inv5&&typeof exInvFx==='function')exInvFx(e);e.inv5=b}L5.cols.forEach((c,i)=>{const n=parseInt(a[i],36);if(isNaN(n))return;const t=n%5,k=Math.floor(n/5);if(k===4){if(c.st!=='gone'){c.st='gone';c.sp=15}}else{if(c.st==='gone'){c.st='';c.sp=7}if(t!==c.tier){const up=t>c.tier;c.tier=t;c.sp=up?18:10;c.launch=up&&t-c.tier<3?11:0}}
   if(k>=1&&k<=3){if(!c.warn)c.warn={d:k===1?1:-1,k:k===3?'margin':'net',t:9,m:9}}else c.warn=null});L5.fin=L5.fin||(f==='1'?{t:0}:null);if(f==='0')L5.fin=null}
 /* точка появления: верх столба или пол; если столб в бездне — ближайший твёрдый пол */
 function exGround(x,z){let y=-99;for(const b of boxes)if(x>b.min.x&&x<b.max.x&&z>b.min.z&&z<b.max.z&&b.max.y<=13&&b.max.y>y)y=b.max.y;return y}
@@ -153,22 +153,50 @@ function exBottle(x,y,z,s){const g=new THREE.Group();g.position.set(x,y,z);g.sca
  L5.bottles.push(g);return g}
 function exBottleUpd(g,dt){const u=g.userData;u.lq.material.uniforms.uT.value=lvT;u.an.position.y=22+Math.sin(lvT*.5)*2.5;u.rr[0].rotation.x+=dt*.7;u.rr[1].rotation.x-=dt*.9;g.updateMatrixWorld();const p=u.an.getWorldPosition(new V3());u.co.rotation.y=Math.atan2(P.pos.x-p.x,P.pos.z-p.z);u.em.color.setHex(Math.sin(lvT*.9)>.96?0x200004:0xff2a3a)}
 
-function buildL5(){const m=exMats();storyMats();dressMats();L5={t:0,cols:[],gongs:[],bonds:[],fx:[],drops:[],bottles:[],tapes:[],gongT:0,mkT:9,mkN:0,intro:{t:0},fin:null,crash:null,esc:null,airY:EX_F,safe:new V3(0,EX_F,46),debt:null,statues:[]};
+/* ---------- ХРАМ: начало уровня. Стеклянный пол над шахтой лифта: сломать рывком вниз ---------- */
+const EX_TY=EX_F+30;
+function exBuildTemple(){const m=EXM,T=EX_TY,Z=50,X=13,z0=34,z1=68,H=T+15;
+ // пол с проёмом 7×7 над кабиной, стены, свод
+ exSlab(-X,X,z0,Z-3.5,T,2,m.floor);exSlab(-X,X,Z+3.5,z1,T,2,m.floor);exSlab(-X,-3.5,Z-3.5,Z+3.5,T,2,m.floor);exSlab(3.5,X,Z-3.5,Z+3.5,T,2,m.floor);exTrim(-3.5,3.5,Z-3.5,Z+3.5,T);
+ exWall('x',z0-.5,-X-1,X+1,T-2,H,m.marble);exWall('x',z1+.5,-X-1,X+1,T-2,H,m.marble);exWall('z',-X-.5,z0,z1,T-2,H,m.marble);exWall('z',X+.5,z0,z1,T-2,H,m.marble);exSlab(-X-1,X+1,z0-1,z1+1,H+1,1,m.ceil);
+ // шахта от пола храма до кабины
+ exWall('x',Z-3.8,-4.1,4.1,EX_F+12,T-2,m.panel,[],.6);exWall('x',Z+3.8,-4.1,4.1,EX_F+12,T-2,m.panel,[],.6);exWall('z',-3.8,Z-3.5,Z+3.5,EX_F+12,T-2,m.panel,[],.6);exWall('z',3.8,Z-3.5,Z+3.5,EX_F+12,T-2,m.panel,[],.6);
+ for(let y=EX_F+15;y<T-3;y+=4)for(const s of[-1,1]){decoW(s*3.46,y,Z,.06,.14,7,m.neonG,1);decoW(0,y,Z+s*3.46,7,.14,.06,m.neonG,1)}
+ // колонны, ступени-алтари вокруг стекла (с них хватает высоты), идол-бутылка
+ for(const s of[-1,1]){for(const z of[38,45,55,62]){addBoxW(s*10,T,z,1.7,H-T,1.7,m.marble,4);decoW(s*10,T,z,2.4,.8,2.4,m.gold,2);decoW(s*10,H-1.2,z,2.4,1.2,2.4,m.gold,2)}addBoxW(s*6.4,T,Z,2.6,1.1,6,m.marble,2);decoW(s*6.4,T+1.1,Z,2.8,.12,6.2,m.gold,2);addBoxW(s*7.9,T,Z,1.6,2.2,4.4,m.marble,2);decoW(s*7.9,T+2.2,Z,1.8,.12,4.6,m.gold,2);
+  for(const z of[41.5,58.5])wsign(z<50?'ПОКУПАЙ':'ПАДАЙ',s*(X-.06),T+6,z,-s*Math.PI/2,4,.9,'#ffcf6a','#0b0b10');exLed(s*(X-.1),T+10.5,51,-s*Math.PI/2,30,.9,'ЗАВЕЩАНИЕ ПЕПСШТЕЙНА|ВЕРУЙ В РОСТ|▼ ВСЁ, ЧТО ПАДАЕТ, БЫЛО НАВЕРХУ|НЕ БЕЙ В СТЕКЛО',.03*s)}
+ addBoxW(0,T,37.5,7,1.2,3,m.marble,2);decoW(0,T+1.2,37.5,7.2,.12,3.2,m.gold,2);{const pts=[[0,0],[1.1,0],[1.25,.3],[1.25,3.2],[.9,4.2],[.45,5],[.4,6],[.5,6.2],[.5,6.6],[0,6.6]].map(p=>new THREE.Vector2(p[0],p[1])),b=new THREE.Mesh(new THREE.LatheGeometry(pts,10),m.gold);b.position.set(0,T+1.3,37.5);mapGroup.add(b)}
+ wsign('ХРАМ РОСТА',0,T+10.6,z0+.06,0,11,1.8,'#ffcf6a','#0b0b10');wsign('ПРЫГНИ И НАЖМИ C: РЫВОК ВНИЗ ЛОМАЕТ СТЕКЛО',0,T+4.2,Z-9.4,0,9,.8,'#2bff84','#06080a');
+ // стекло с трещинами
+ const crack=k=>{let sd=91+k;const R=()=>(sd=(sd*16807)%2147483647)/2147483647;const t=tex(512,512,(g,w,h)=>{g.clearRect(0,0,w,h);g.strokeStyle='#e8fff4';g.lineCap='round';for(let i=0;i<16;i++){let x=w/2,y=h/2,an=i/16*6.28+R()*.3;g.lineWidth=5;g.beginPath();g.moveTo(x,y);for(let q=0;q<8;q++){an+=(R()-.5)*.9;const l=14+R()*24;x+=Math.cos(an)*l;y+=Math.sin(an)*l;g.lineTo(x,y)}g.stroke()}g.lineWidth=3;for(const r of[60,120,190]){g.beginPath();for(let i=0;i<=20;i++){const q=r*(.85+R()*.3),an=i/20*6.28;g.lineTo(w/2+Math.cos(an)*q,h/2+Math.sin(an)*q)}g.stroke()}},1,1,true);return t};
+ const gm=new THREE.MeshStandardMaterial({color:0x7fe8b8,roughness:.05,metalness:.3,transparent:true,opacity:.42,envMap:ENV,depthWrite:false}),gl=deco(new THREE.BoxGeometry(7,.5,7),gm,0,T-.25,Z);gl.userData.dyn=1;level.push(gl);solid(0,T-1.6,Z,7,1.6,7);const box=boxes[boxes.length-1];
+ const fr=deco(exBoxes([[0,.02,0,.14,.1,7],[0,.02,0,7,.1,.14],[0,.02,3.4,7.1,.14,.3],[0,.02,-3.4,7.1,.14,.3],[3.4,.02,0,.3,.14,7.1],[-3.4,.02,0,.3,.14,7.1]]),m.gold,0,T,Z);fr.userData.dyn=1;
+ const cr=deco(new THREE.PlaneGeometry(6.8,6.8).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:crack(1),transparent:true,depthWrite:false,opacity:.9}),0,T+.04,Z);cr.visible=false;cr.userData.dyn=1;
+ const ar=deco(new THREE.PlaneGeometry(3,3).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:m.arrow,color:EX_G,transparent:true,depthWrite:false}),0,T+.06,Z);ar.userData.dyn=1;
+ L5.gl={gl,box,fr,cr,ar,n:0};plight(0,T+9,50,0xffcf8a,1,40);plight(0,T+6,38,0xffb060,.7,22);plight(0,T-8,Z,0x2bff84,1,24);dust([[-12,12,35,67,T,T+14]],160,0xffe0a0)}
+/* удар по стеклу храма: с высоты от 2.6 м — сразу, иначе с двух раз */
+function exGlassSlam(x,y,z){const G=L5.gl;if(!G||G.n>1||Math.abs(x)>3.8||Math.abs(z-50)>3.8||Math.abs(y-EX_TY)>.8)return;const n=L5.airY-y>=2.6?2:G.n+1;if(mp())pushFx(['E',0,4,n]);exGlassDo(n)}
+function exGlassDo(n){const G=L5&&L5.gl;if(!G||n<=G.n)return;G.n=n;G.cr.visible=true;sfx('crack',1);const p=new V3(0,EX_TY+.2,50);puff(p,30,0x9fffd0,8,.7,6);if(n<2){banner('СТЕКЛО ТРЕСНУЛО — ЕЩЁ РАЗ');return}
+ exGlassSet(false);banner('ВНИЗ');sfx('boom',.5);shake=Math.max(shake,.4);for(let i=0;i<5;i++)puff(new V3(rnd(-3,3),EX_TY-.3,50+rnd(-3,3)),30,0xbfffe0,9,1.2,12);addStyle('РАЗБИЛ СТЕКЛО',60)}
+function exGlassSet(on){const G=L5.gl;if(!G)return;const i=boxes.indexOf(G.box),j=level.indexOf(G.gl);if(on){if(i<0)boxes.push(G.box);if(j<0)level.push(G.gl);G.n=0;G.cr.visible=false}else{if(i>=0)boxes.splice(i,1);if(j>=0)level.splice(j,1)}G.gl.visible=G.ar.visible=G.fr.visible=on;if(!on)G.cr.visible=false}
+
+function buildL5(){const m=exMats();storyMats();dressMats();L5={t:0,auras:[],cols:[],gongs:[],bonds:[],fx:[],drops:[],bottles:[],tapes:[],gongT:0,mkT:9,mkN:0,intro:{t:0},fin:null,crash:null,esc:null,airY:EX_F,safe:new V3(0,EX_F,46),debt:null,statues:[]};
  if(typeof exLoad==='function')exLoad();
  scene.background=new THREE.Color(0x05060b);scene.fog=new THREE.Fog(0x06070d,34,170);mapB={x0:-70,x1:70,z0:-360,z1:70};
  const hemi=new THREE.HemisphereLight(0xaab4e0,0x50301c,.5),dl=shadowLight(new THREE.DirectionalLight(0xffdca8,.5),34,90);addLights([hemi,dl]);followSun(dl,8,36,10);L5.hemi=hemi;L5.dl=dl;
  const F=EX_F,G=-30;
  /* === ЛИФТ И ВЕСТИБЮЛЬ (урок: удар в пол поднимает соседний столб) === */
  exSlab(-5.5,5.5,42,54,F,2,m.floor);exSlab(-5.5,5.5,34,36,F+3.6,40,m.marble);
- exWall('z',-6,34,54,G,F+12,m.panel);exWall('z',6,34,54,G,F+12,m.panel);exWall('x',54.5,-6.5,6.5,F-2,F+12,m.panel);exSlab(-6.5,6.5,34,55,F+13,1,m.ceil);exWall('x',42.2,-5.5,5.5,G,F-2,m.marble,[],.4);
+ exWall('z',-6,34,54,G,F+12,m.panel);exWall('z',6,34,54,G,F+12,m.panel);exWall('x',54.5,-6.5,6.5,F-2,F+12,m.panel);exSlab(-6.5,6.5,34,46.5,F+13,1,m.ceil);exSlab(-6.5,6.5,53.5,55,F+13,1,m.ceil);exSlab(-6.5,-3.5,46.5,53.5,F+13,1,m.ceil);exSlab(3.5,6.5,46.5,53.5,F+13,1,m.ceil);exWall('x',42.2,-5.5,5.5,G,F-2,m.marble,[],.4);
  exCol(-1,-2.75,39,5.5,6,2);exCol(-1,2.75,39,5.5,6,2);
  wsign('УДАР В ПОЛ (C в прыжке)',0,F+6.6,36.04,0,7,.8,'#2bff84','#06080a');wsign('СТОЛБ ▼   СОСЕД ▲',0,F+5.7,36.04,0,7,.7,'#ffb52a','#06080a');
  for(const s of[-1,1]){exScreen(s*5.45,F+3,40,-s*Math.PI/2,3.6,2.2,s>0?4:1);exLed(s*5.44,F+8.4,45,-s*Math.PI/2,16,.8,'ПОКУПАЙ НА ПАДЕНИИ|ГАЗ −38%|ПЕП −100%|АНГИДРИД +400%|ДОЛГ +9%')}
  plight(0,F+5,48,0xffb060,.55,20);plight(0,F+8,38,0x2bff84,.4,16);
+ exBuildTemple();
  // кабина лифта: решётка и бегущие стены шахты
  {const st=tex(128,256,(g,w,h)=>{g.fillStyle='#0c0c10';g.fillRect(0,0,w,h);g.fillStyle='#24242c';g.fillRect(0,0,w,26);g.fillRect(0,128,w,10);g.fillStyle='#c8902e';g.fillRect(0,26,w,5);g.fillStyle='#ffcf6a';g.fillRect(52,64,24,10);g.fillStyle='#3a1418';g.fillRect(16,168,96,54)},1,1);
   L5.shT=st;L5.shaft=[];for(const [x,z,ry,w] of[[0,53.9,Math.PI,11],[-5.4,50,Math.PI/2,8],[5.4,50,-Math.PI/2,8],[0,46.02,0,11]]){const t=st.clone();t.needsUpdate=true;t.repeat.set(w/4,1.5);const p=deco(new THREE.PlaneGeometry(w,12),new THREE.MeshBasicMaterial({map:t}),x,F+6,z);p.rotation.y=ry;p.userData.dyn=1;L5.shaft.push({p,t})}
-  const c=new THREE.Group();c.position.set(0,F,50);mapGroup.add(c);const bar=[];for(let x=-3;x<=3.01;x+=.75)for(const s of[-1,1])bar.push([x,1.6,s*3,.06,3.2,.06]);for(let z=-2.25;z<3;z+=.75)for(const s of[-1,1])bar.push([s*3,1.6,z,.06,3.2,.06]);for(const y of[.06,1.1,3.2])for(const s of[-1,1]){bar.push([0,y,s*3,6.1,.1,.1],[s*3,y,0,.1,.1,6.1])}const cage=new THREE.Mesh(exBoxes(bar),m.gold);c.add(cage);const roof=new THREE.Mesh(new THREE.BoxGeometry(6.4,.3,6.4),m.black);roof.position.y=3.5;c.add(roof);const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.7,.9,.12,16),m.neonA);lamp.position.y=3.3;c.add(lamp);L5.cage=c}
+  const c=new THREE.Group();c.position.set(0,F,50);mapGroup.add(c);const bar=[];for(let x=-3;x<=3.01;x+=.75)for(const s of[-1,1])bar.push([x,1.6,s*3,.06,3.2,.06]);for(let z=-2.25;z<3;z+=.75)for(const s of[-1,1])bar.push([s*3,1.6,z,.06,3.2,.06]);for(const y of[.06,1.1,3.2])for(const s of[-1,1]){bar.push([0,y,s*3,6.1,.1,.1],[s*3,y,0,.1,.1,6.1])}const cage=new THREE.Mesh(exBoxes(bar),m.gold);c.add(cage);const roof=new THREE.Mesh(new THREE.BoxGeometry(6.4,.3,6.4),m.black);roof.position.y=3.5;c.add(roof);L5.roof=roof;const lamp=new THREE.Mesh(new THREE.CylinderGeometry(.7,.9,.12,16),m.neonA);lamp.position.y=3.3;roof.add(lamp);lamp.position.y=-.2;L5.cage=c}
  exDoor(0,F+3.6,34.5,6,4.4,false,'');                                        // 0: вестибюль → зал
  /* === 5-1 ОПЕРАЦИОННЫЙ ЗАЛ === x±22, z −14…34 */
  {const X=22,Z0=-14,Z1=34,H=F+22;
@@ -186,7 +214,9 @@ function buildL5(){const m=exMats();storyMats();dressMats();L5={t:0,cols:[],gong
   plight(0,F+13,10,0xffc070,.95,46);plight(-15,F+6,24,0xffb060,.5,22);plight(15,F+6,24,0xffb060,.5,22);plight(0,F+9,-9,0x2bff84,.55,26);plight(0,-4,10,0xff2a3a,.8,30);
   exBond(-19,F+4.8,10,0);const pl=deco(new THREE.PlaneGeometry(44,48).rotateX(-Math.PI/2),m.grid,0,G+.2,10);const t=m.grid.map.clone();t.needsUpdate=true;t.repeat.set(11,12);pl.material=m.grid.clone();pl.material.map=t;pl.userData.noCast=true}
  /* === АКВАРИУМ (передышка, вид на бутылку) === z −32…−15 */
- {exSlab(-4,4,-32,-15,F,1);exSlab(-5,5,-32,-15,F+7.4,.4,m.black);for(const s of[-1,1]){const g=deco(new THREE.PlaneGeometry(17,6.6),m.glass,s*4.02,F+3.4,-23.5);g.rotation.y=-s*Math.PI/2;g.userData.dyn=1;solid(s*4.5,F-1,-23.5,1,9,17);for(const z of[-31.6,-27.4,-23.5,-19.4,-15.3])decoW(s*4.1,F,z,.4,7,.4,m.gold,2);decoW(s*4.1,F,-23.5,.5,.5,17,m.gold,2)}
+ {exSlab(-4,4,-19,-15,F,10);exSlab(-4,4,-32,-29,F,10);for(const s of[-1,1])addBoxW(s*4.5,F-10,-24,1,9,10,m.marble,4);exTrim(-4,4,-29,-19,F);exSlab(-5,5,-32,-15,F+7.4,.4,m.black);
+  // урок гонга: столб-стена и столб-яма меняются местами; гонг виден с любой точки
+  exCol(-2,0,-21.5,8,5,4);exCol(-2,0,-26.5,8,5,0);solid(0,F+3.6,-19.1,8,3.8,.3);{const g=deco(new THREE.PlaneGeometry(8,3.6),m.glass,0,F+5.3,-19.1);g.userData.dyn=1}exAddGong(0,F+4.9,-30.4,0,-2,1);exAddGong(-3.5,F+4.6,-21.5,Math.PI/2,-2,1);wsign('СТРЕЛЯЙ В ГОНГ: ВЕРХ ⇄ НИЗ',0,F+6.5,-18.9,0,7.4,.7,'#ffb52a','#06080a');plight(0,F+4,-24,0xffb52a,.6,16);for(const s of[-1,1]){const g=deco(new THREE.PlaneGeometry(17,6.6),m.glass,s*4.02,F+3.4,-23.5);g.rotation.y=-s*Math.PI/2;g.userData.dyn=1;solid(s*4.5,F-1,-23.5,1,9,17);for(const z of[-31.6,-27.4,-23.5,-19.4,-15.3])decoW(s*4.1,F,z,.4,7,.4,m.gold,2);decoW(s*4.1,F,-23.5,.5,.5,17,m.gold,2)}
   for(const z of[-27.4,-19.4])decoW(0,F+6.7,z,8.2,.35,.4,m.gold,2);exLed(0,F+6,-31.3,0,7,.6,'АКТИВ «АНГИДРИД» +400%|ПРИЗНАКИ СОЗНАНИЯ|НЕ ОТКРЫВАТЬ',.05);
   const b=exBottle(-44,-30,-24,1);b.rotation.z=.06;plight(-30,F+4,-24,0x2bff84,1.2,40);plight(0,F+5.5,-23.5,0x7fe0c0,.5,18);
   // морское дно: тёмные скалы и взвесь
@@ -206,24 +236,26 @@ function buildL5(){const m=exMats();storyMats();dressMats();L5={t:0,cols:[],gong
   const t=m.grid.map.clone();t.needsUpdate=true;t.repeat.set(13,9);const pl=deco(new THREE.PlaneGeometry(52,36).rotateX(-Math.PI/2),m.grid.clone(),0,G+.2,-62);pl.material.map=t;pl.userData.noCast=true;L5.gridT=[t]}
  /* === ШЛЮЗ ХРАНИЛИЩА (передышка) === z −112…−93 */
  {exSlab(-5,5,-112,-93,F,2);exWall('z',-5.5,-112,-93,F-2,F+9,m.panel);exWall('z',5.5,-112,-93,F-2,F+9,m.panel);exSlab(-6,6,-112,-93,F+9.5,.5,m.ceil);const d=deco(new THREE.TorusGeometry(4.6,.5,10,36),m.gold,0,F+4,-111);d.userData.dyn=1;const d2=deco(new THREE.TorusGeometry(4.1,.12,6,36),m.neonR,0,F+4,-110.6);d2.userData.dyn=1;for(const s of[-1,1]){exScreen(s*4.94,F+3.4,-98,-s*Math.PI/2,4,2.5,4);exLed(s*4.93,F+6.2,-102,-s*Math.PI/2,14,.7,'УРОВЕНЬ ДОСТУПА: НАСЛЕДНИК|ВЕС АКТИВА: ВЕСЬ ГАЗ МИРА',.03)}plight(0,F+6,-102,0xffb060,.6,20)}
- /* === 5-3 ХРАНИЛИЩЕ === центр (0,−138), сетка 5×5 по 8 м, печать 24×24 в центре */
- {const X=26,Z0=-164,Z1=-112,H=F+30,C=EX_CZ;exSlab(-X,X,-118,Z1,F,36);exSlab(-X,X,Z0,-158,F,36);exSlab(-X,-20,-158,-118,F,36);exSlab(20,X,-158,-118,F,36);
-  for(const sx of[-1,1])for(const sz of[-1,1]){exSlab(sx>0?12:-20,sx>0?20:-12,C+(sz>0?12:-20),C+(sz>0?20:12*-1),F+3.6,40,m.marble);exTrim(sx*16-4,sx*16+4,C+sz*16-4,C+sz*16+4,F+3.6);const n=deco(new THREE.BoxGeometry(.2,7,.2),m.neonA,sx*12.1,F,C+sz*12.1);n.userData.dyn=1}
-  for(let i=-1;i<=1;i++)for(const s of[-1,1]){let c=exCol(2,i*8,C+s*16,8,8);c.gx=i+2;c.gz=s>0?4:0;c.nx=5;c=exCol(2,s*16,C+i*8,8,8);c.gx=s>0?4:0;c.gz=i+2;c.nx=5}
-  // печать: стеклянный пол в стальной раме, под ним крышка бутылки
-  {const g=deco(new THREE.BoxGeometry(24,1,24),m.seal,0,F-.5,C);g.userData.dyn=1;level.push(g);solid(0,F-1,C,24,1,24);L5.sealBox=boxes[boxes.length-1];L5.seal=g;const L=[];for(let i=-1;i<=1;i++){L.push([i*6,.02,0,.35,.12,24],[0,.02,i*6,24,.12,.35])}for(const s of[-1,1])L.push([s*11.8,.02,0,.5,.14,24],[0,.02,s*11.8,24,.14,.5]);const fr=deco(exBoxes(L),m.gold,0,F,C);fr.userData.dyn=1;L5.sealF=fr;
-   const rg=deco(new THREE.RingGeometry(8.6,9.2,48).rotateX(-Math.PI/2),m.neonG.clone(),0,F+.1,C);rg.userData.dyn=1;L5.sealR=rg;const rg2=deco(new THREE.RingGeometry(3.4,3.8,36).rotateX(-Math.PI/2),rg.material,0,F+.1,C);rg2.userData.dyn=1;L5.sealR2=rg2;
-   const b=exBottle(0,-92,C,1.35);L5.vault=b;plight(0,-6,C,0x2bff84,1.6,40)}
+ /* === 5-3 ХРАНИЛИЩЕ === центр (0,EX_CZ), зал 88×88: сплошной пол без пропастей, стеклянная печать 40×40 в центре,
+    вокруг неё четыре тройки столбов. Столбы здесь не опускаются ниже пола (min 2): бегать можно везде. */
+ {const X=44,C=EX_CZ,Z0=C-44,Z1=-112,H=F+34;
+  const isCol=(i,j)=>(Math.abs(i)===3&&Math.abs(j)<=1)||(Math.abs(j)===3&&Math.abs(i)<=1);
+  for(let j=-5;j<=5;j++){let st=null;const z=C+j*8;for(let i=-5;i<=6;i++){const free=i<=5&&!isCol(i,j)&&!(Math.abs(i)<=2&&Math.abs(j)<=2);if(free&&st===null)st=i;if(!free&&st!==null){exSlab(st*8-4,(i-1)*8+4,z-4,z+4,F,j===-5||j===5||st===-5||i-1===5?36:16);st=null}}
+   for(let i=-5;i<=5;i++)if(isCol(i,j)){const c=exCol(2,i*8,z,8,8,(i+j)%2?4:2);c.gx=i+3;c.gz=j+3;c.nx=7;c.min=2}}
+  exTrim(-20,20,C-20,C+20,F);
+  {const g=deco(new THREE.BoxGeometry(40,1,40),m.seal,0,F-.5,C);g.userData.dyn=1;level.push(g);solid(0,F-1,C,40,1,40);L5.sealBox=boxes[boxes.length-1];L5.seal=g;const L=[];for(let i=-2;i<=2;i++){L.push([i*8,.02,0,.35,.12,40],[0,.02,i*8,40,.12,.35])}for(const s of[-1,1])L.push([s*19.8,.02,0,.5,.14,40],[0,.02,s*19.8,40,.14,.5]);const fr=deco(exBoxes(L),m.gold,0,F,C);fr.userData.dyn=1;L5.sealF=fr;
+   const rg=deco(new THREE.RingGeometry(14.4,15.2,56).rotateX(-Math.PI/2),m.neonG.clone(),0,F+.1,C);rg.userData.dyn=1;L5.sealR=rg;const rg2=deco(new THREE.RingGeometry(5.4,6,40).rotateX(-Math.PI/2),rg.material,0,F+.1,C);rg2.userData.dyn=1;L5.sealR2=rg2;
+   const b=exBottle(0,-92,C,1.35);L5.vault=b;plight(0,-6,C,0x2bff84,1.6,46)}
   exWall('x',Z1+.5,-X-1,X+1,G,H,m.panel,[{c:0,w:10,y:F,h:9}]);exWall('x',Z0-.5,-X-1,X+1,G,H,m.panel);exWall('z',-X-.5,Z0,Z1,G,H,m.panel);exWall('z',X+.5,Z0,Z1,G,H,m.panel);exSlab(-X-1,X+1,Z0-1,Z1+1,H+1,1,m.ceil);
-  for(const s of[-1,1]){for(const z of[-116,-129,-147,-160])exPilaster(s*25.1,z,F,26,1.7,-s*Math.PI/2);exLed(s*25.9,F+20,C,-s*Math.PI/2,46,1.6,s>0?'▲ БЫК|▲ ПОКУПАЙ|+900%':'▼ МЕДВЕДЬ|▼ ПРОДАВАЙ|−900%',.03*s);exScreen(s*25.92,F+12,C,-s*Math.PI/2,15,9,s>0?0:1);
-   // ячейки сейфа по стенам
-   {const L=[],K=[];for(let y=0;y<4;y++)for(let z=0;z<4;z++){L.push([0,y*2.4,-18+z*2.6,.4,2.1,2.3]);K.push([-s*.25,y*2.4,-18+z*2.6,.1,.3,.3])}const g=new THREE.Group();g.position.set(s*25.7,F+1.4,C+5);g.add(new THREE.Mesh(exBoxes(L),m.steel),new THREE.Mesh(exBoxes(K),m.gold));mapGroup.add(g)}}
-  exAddGong(-16,F+6.6,C+18.6,Math.PI*.75,2);exAddGong(16,F+6.6,C-18.6,-Math.PI*.25,2);
-  wsign('ХРАНИЛИЩЕ',0,F+15,Z0+.06,0,16,2.6,'#ffcf6a','#0b0b10');exScreen(0,F+21.5,Z0+.06,0,18,7.5,4);exBond(0,F+1.2,-162,2);
-  plight(0,F+16,C,0xffc070,.9,56);plight(-19,F+7,-120,0xff2a3a,.7,28);plight(19,F+7,-156,0x2bff84,.7,28);plight(19,F+7,-120,0xffb060,.4,24);plight(-19,F+7,-156,0xffb060,.4,24)}
+  for(const sx of[-1,1])for(const sz of[-1,1]){addBoxW(sx*35,F,C+sz*35,4.4,H-F,4.4,m.marble,4);decoW(sx*35,F,C+sz*35,5,.8,5,m.gold,2);decoW(sx*35,F+9,C+sz*35,5,.5,5,m.gold,2)}
+  for(const s of[-1,1]){for(const z of[-38,-18,18,38])exPilaster(s*43.1,C+z,F,30,1.8,-s*Math.PI/2);exLed(s*43.9,F+23,C,-s*Math.PI/2,80,1.8,s>0?'▲ БЫК|▲ ПОКУПАЙ|+900%':'▼ МЕДВЕДЬ|▼ ПРОДАВАЙ|−900%',.03*s);exScreen(s*43.92,F+15,C,-s*Math.PI/2,20,11,s>0?0:1);
+   {const L=[],K=[];for(let y=0;y<4;y++)for(let z=0;z<4;z++){L.push([0,y*2.4,-18+z*2.6,.4,2.1,2.3]);K.push([-s*.25,y*2.4,-18+z*2.6,.1,.3,.3])}const g=new THREE.Group();g.position.set(s*43.7,F+1.4,C-10);g.add(new THREE.Mesh(exBoxes(L),m.steel),new THREE.Mesh(exBoxes(K),m.gold));mapGroup.add(g)}
+   exAddGong(s*42.6,F+6.4,C,-s*Math.PI/2,2);exAddGong(s*26,F+6.4,C+s*42.6,s>0?Math.PI:0,2)}
+  wsign('ХРАНИЛИЩЕ',0,F+17,Z0+.06,0,18,2.8,'#ffcf6a','#0b0b10');exScreen(0,F+25,Z0+.06,0,22,9,4);exBond(0,F+1.2,Z0+3,2);
+  plight(0,F+18,C,0xffc070,1,74);plight(-32,F+8,C+30,0xff2a3a,.7,40);plight(32,F+8,C-30,0x2bff84,.7,40);plight(32,F+8,C+30,0xffb060,.5,38);plight(-32,F+8,C-30,0xffb060,.5,38)}
  /* === 5-4 ЦЕПЬ === якорная плита под донышком бутылки, z −300 */
  exBuildChain();
- dust([[-20,20,-12,32,F,24],[-24,24,-90,-34,F,28],[-24,24,-162,-114,F,28]],700,0xffcf8a);
+ dust([[-20,20,-12,32,F,24],[-24,24,-90,-34,F,28],[-42,42,EX_CZ-42,-114,F,30]],800,0xffcf8a);
  exLink();addBeacon(0);addBeacon(1);addBeacon(2);exReset();
  mapAnims.push(dt=>{if(!L5)return;for(const b of L5.bottles)if(Math.abs(b.position.z-P.pos.z)<110)exBottleUpd(b,dt);for(const v of L5.gongs){v.spin=Math.max(0,v.spin-dt*.6);v.sw.rotation.x=Math.sin(lvT*9)*.35*v.spin;v.gm.color.setHex(L5.gongT>0?0x503000:EX_A)}for(const b of L5.bonds)if(!b.got){b.g.rotation.y+=dt*1.6;b.g.position.y=b.y+Math.sin(lvT*2+b.i)*.15}})}
 
@@ -254,8 +286,8 @@ function exAir(k){if(!L5||!scene.fog)return;const c=[[0x05060b,0x06070d,34,170],
 function exFlash(k,col){let e=document.getElementById('exfl');if(!e){if(k<=0)return;e=document.createElement('div');e.id='exfl';e.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:4;opacity:0';($('syr').parentNode||document.body).appendChild(e)}e.style.background=col||'#fff';e.style.opacity=Math.max(0,Math.min(1,k))}
 
 /* ---------- сброс и очистка ---------- */
-function exClearFx(){if(!L5)return;for(const f of L5.fx)scene.remove(f.m);L5.fx=[];for(const q of L5.drops){scene.remove(q.mk);scene.remove(q.f);scene.remove(q.b)}L5.drops=[];for(const t of L5.tapes)scene.remove(t.m);L5.tapes=[];if(L5.links)for(const l of L5.links)scene.remove(l.m);L5.links=[];L5.debt=null}
-function exReset(){if(!L5)return;exClearFx();L5.intro={t:0};L5.fin=null;L5.crash=null;L5.escDone=false;L5.gongT=0;L5.mkT=9;for(const b of L5.bonds){b.got=false;b.g.visible=true}exColsHome(-9);exSealSet(false);if(L5.chain){L5.chain.pull=0;L5.chain.st=0}exFlash(0);exAir(0)}
+function exClearFx(){if(!L5)return;for(const f of L5.fx)scene.remove(f.m);L5.fx=[];for(const q of L5.drops){scene.remove(q.mk);scene.remove(q.f);scene.remove(q.b)}L5.drops=[];for(const t of L5.tapes)scene.remove(t.m);L5.tapes=[];for(const a of L5.auras||[])scene.remove(a.g);L5.auras=[];L5.debt=null}
+function exReset(){if(!L5)return;exClearFx();L5.intro={t:0};L5.fin=null;L5.crash=null;L5.escDone=false;L5.gongT=0;L5.mkT=9;for(const b of L5.bonds){b.got=false;b.g.visible=true}exColsHome(-9);exSealSet(false);exGlassSet(true);if(L5.chain){L5.chain.pull=0;L5.chain.st=0}exFlash(0);exAir(0)}
 function exColsHome(room){for(const c of L5.cols)if(room===-9||c.room===room){c.tier=c.t0;c.st='';c.warn=null;c.launch=0;c.sp=40;c.top=exTop(c.tier);c.box.max.y=c.top;c.box.min.y=c.top-c.H;c.g.position.y=c.top}}
 function exSealSet(broken){const on=!broken,i=boxes.indexOf(L5.sealBox);if(on&&i<0)boxes.push(L5.sealBox);if(!on&&i>=0)boxes.splice(i,1);L5.seal.visible=L5.sealF.visible=L5.sealR.visible=L5.sealR2.visible=on;if(!on&&level.includes(L5.seal))level.splice(level.indexOf(L5.seal),1);if(on&&!level.includes(L5.seal))level.push(L5.seal)}
 function exRoomReset(){if(!L5||!story)return;exClearFx();L5.fin=null;L5.gongT=0;L5.mkT=9;exColsHome(story.room)}
@@ -267,9 +299,9 @@ function updL5(dt){const S=story;if(!L5||!S)return;L5.t+=dt;L5.gongT-=dt;exColsU
  for(const f of L5.fx){f.t-=dt;if(f.m.material)f.m.material.opacity=.14+.26*Math.abs(Math.sin(T*18));if(f.up)f.up(f,dt)}L5.fx=L5.fx.filter(f=>{if(f.t<=0)scene.remove(f.m);return f.t>0});
  if(typeof exFoesUpd==='function')exFoesUpd(dt);
  // лифт: 5 секунд спуска
- const I=L5.intro;I.t+=dt;{const k=Math.max(0,Math.min(1,(5.2-I.t)/1.2)),on=I.t<5.2&&S.room<0;for(const s of L5.shaft){s.t.offset.y-=dt*2.2*k;s.p.visible=on||s.p.position.z>50}if(L5.cage)L5.cage.position.y=EX_F+(on?Math.sin(I.t*31)*.012*k:0);
+ const I=L5.intro;if(!I.land){if(S.room>=0)I.land=1;else if(P.alive&&P.grounded&&P.pos.y<EX_F+1){I.land=1;sfx('slam',.7);shake=Math.max(shake,.3);puff(new V3(P.pos.x,EX_F+.2,P.pos.z),30,0xffcf8a,7,.6,5)}if(S.room<0&&P.alive&&P.pos.y>EX_TY-2)exHint('glass','ЗАБЕРИСЬ НА АЛТАРЬ, ПРЫГНИ НА СТЕКЛО И НАЖМИ C')}if(I.land)I.t+=dt;if(L5.roof)L5.roof.visible=!!I.land;{const k=Math.max(0,Math.min(1,(5.2-I.t)/1.2)),on=I.land&&I.t<5.2&&S.room<0;for(const s of L5.shaft){s.t.offset.y-=dt*2.2*k;s.p.visible=on||s.p.position.z>50}if(L5.cage)L5.cage.position.y=EX_F+(on?Math.sin(I.t*31)*.012*k:0);
   if(on){shake=Math.max(shake,.02*k);if(P.alive&&state==='play'){P.pos.x=Math.max(-2.5,Math.min(2.5,P.pos.x));P.pos.z=Math.max(47.6,Math.min(52.4,P.pos.z))}if(I.t>.9&&!I.a){I.a=1;feed.unshift({label:'«…ПОКУПАЙ… НА ПАДЕНИИ…»',t:4});exTone(.5,'sawtooth',70,52,.08)}if(I.t>2.8&&!I.b){I.b=1;feed.unshift({label:'ЗАВЕЩАНИЕ ПЕПСШТЕЙНА ИСПОЛНЯЕТСЯ',t:4})}}
-  else if(!I.o){I.o=1;L5.cage.visible=false;sfx('door',.8);shake=Math.max(shake,.15);if(S.room<0){banner('ЧЁРНЫЙ ПОНЕДЕЛЬНИК');if(exHost())setDoor(doors[0],true,true);exHint('slam','УДАР В ПОЛ: СТОЛБ ▼, СОСЕД ▲')}}
+  else if(I.land&&!I.o){I.o=1;L5.cage.visible=false;sfx('door',.8);shake=Math.max(shake,.15);if(S.room<0){banner('ЧЁРНЫЙ ПОНЕДЕЛЬНИК');if(exHost())setDoor(doors[0],true,true);exHint('slam','УДАР В ПОЛ: СТОЛБ ▼, СОСЕД ▲')}}
   if(I.t<.3){L5.cage.visible=true;I.o=0}}
  // высота полёта (для финального удара) и последняя твёрдая опора
  if(P.grounded){if(!L5.wasG)L5.lastFall=L5.airY-P.pos.y;L5.airY=P.pos.y;const c=exColAt(P.pos.x,P.pos.z,P.pos.y,1);if(!c&&P.pos.y>EX_F-1&&P.alive)L5.safe.copy(P.pos)}else L5.airY=Math.max(L5.airY,P.pos.y);L5.wasG=P.grounded;
@@ -279,7 +311,8 @@ function updL5(dt){const S=story;if(!L5||!S)return;L5.t+=dt;L5.gongT-=dt;exColsU
   else if(!ENEMY[e.type].boss)exHop(e,dt)}
  // рынок
  if(S.phase==='fight'&&exHost()){L5.mkT-=dt;if(S.room===1&&S.wi>=1&&L5.mkT<=0){L5.mkT=12;const L=S.wi===1?['chess','flat']:['rise','wave','fall'];exMarket(1,L[L5.mkN++%L.length]);if(S.wi>=2&&L5.mkN%3===0)setTimeout(()=>{if(L5&&story&&story.room===1)exCrash(1,2)},2200)}}
- if(S.room===0&&S.phase==='fight'){exHint('kill','УБИЙСТВО НА СТОЛБЕ — СТОЛБ ПРОСЕДАЕТ');if(S.wi===1)exHint('gong','ВЫСТРЕЛИ В ГОНГ — ГРАФИК ПЕРЕВЕРНЁТСЯ')}
+ if(S.room===0&&S.phase==='fight'){exHint('kill','УБИЙСТВО НА СТОЛБЕ — СТОЛБ ПРОСЕДАЕТ');exHint('gong','ВЫСТРЕЛИ В ГОНГ НАД ДВЕРЬЮ — ГРАФИК ПЕРЕВЕРНЁТСЯ')}
+ if(S.room===2&&S.phase==='fight'){exHint('bg1','ГОНГ НА СТЕНЕ: СТОЛБЫ ВЗЛЕТАЮТ И ПОДБРАСЫВАЮТ ЗВЕРЕЙ');if(L5.gongN>0)exHint('bg2','ПОДНЯТЫЙ СТОЛБ — СТЕНА: ЗАМАНИ НА НЕЁ ТАРАН')}
  // облигации
  for(const b of L5.bonds)if(!b.got&&P.alive&&b.p.distanceTo(new V3(P.pos.x,P.pos.y+1,P.pos.z))<1.7){b.got=true;b.g.visible=false;addStyle('ОБЛИГАЦИЯ',150);bankAdd(500);sfx('frag');puff(b.p,40,EX_G,8,.8,2);const n=L5.bonds.filter(q=>q.got).length;banner('ОБЛИГАЦИЯ '+n+' / '+L5.bonds.length+' · +500 ★')}
  // статуи быка и медведя, как только модели загрузились
@@ -291,9 +324,9 @@ function exHop(e,dt){if(e.exAir>0)e.exAir-=dt;if(e.stun>0||e.wind>0||e.leaping||
 /* обвал хранилища: печать лопается, бутылка рвётся вверх → все на якорной плите */
 function exCrashUpd(dt){const S=story;if(!L5.crash){if(S.room===2&&S.phase==='clear'){L5.crash={t:0};banner('ОБВАЛ РЫНКА');sfx('boom',1.2);shake=1;for(const c of L5.cols)if(c.room===2){c.st='gone';c.goneT=60;c.sp=9+Math.random()*9;c.warn=null}}return}
  const C=L5.crash;C.t+=dt;const t=C.t;if(S.room>2){if(!C.end){C.end=1;exFlash(0)}return}
- shake=Math.max(shake,.12+t*.05);if(Math.random()<dt*14)puff(new V3(rnd(-11,11),EX_F+.3,EX_CZ+rnd(-11,11)),8,Math.random()<.5?EX_G:0xffffff,9,.8,-3);L5.sealR.material.color.setHex(Math.sin(t*24)>0?EX_R:0xffffff);
+ shake=Math.max(shake,.12+t*.05);if(Math.random()<dt*14)puff(new V3(rnd(-18,18),EX_F+.3,EX_CZ+rnd(-18,18)),8,Math.random()<.5?EX_G:0xffffff,9,.8,-3);L5.sealR.material.color.setHex(Math.sin(t*24)>0?EX_R:0xffffff);
  if(L5.vault)L5.vault.position.y=-92+t*t*2.2;if(t>1.2&&!C.a){C.a=1;banner('ПЕЧАТЬ ЛОПАЕТСЯ — БУТЫЛКА РВЁТСЯ ВВЕРХ');sfx('crack',1)}
- if(t>3&&!C.b){C.b=1;sfx('boom',1.4);blast(new V3(0,EX_F,EX_CZ),16,EX_G);exSealSet(true);for(let i=0;i<6;i++)puff(new V3(rnd(-9,9),EX_F+1,EX_CZ+rnd(-9,9)),40,0x9fffc8,16,1.4,4)}
+ if(t>3&&!C.b){C.b=1;sfx('boom',1.4);blast(new V3(0,EX_F,EX_CZ),16,EX_G);exSealSet(true);for(let i=0;i<6;i++)puff(new V3(rnd(-16,16),EX_F+1,EX_CZ+rnd(-16,16)),40,0x9fffc8,16,1.4,4)}
  exFlash(t<3.1?0:t<4?(t-3.1)/.9:1-(t-4.1),'#d8ffe8');
  if(t>3&&P.vel.y<-11)P.vel.y=-11;if(t>4&&!C.c){C.c=1;L5.vault.position.y=-92;if(P.alive){P.pos.set(rnd(-2,2),EX_F+.05,EX_PZ+5);P.vel.set(0,0,0);P.slam=false;P.yaw=0;P.pitch=.3}L5.safe.set(0,EX_F,EX_PZ);S.cp.set(0,EX_F,EX_PZ+5);banner('ДЕРЖИСЬ ЗА ЦЕПЬ')}}
 /* вторая полоса босса */
@@ -302,12 +335,12 @@ function exBar2(){const bs=enemies.filter(e=>(e.type==='bull'||e.type==='bear')&
  const f=enemies.find(e=>ENEMY[e.type]&&ENEMY[e.type].boss&&!e.dead),o=bs.find(e=>e!==f);el.hidden=false;el.firstChild.textContent=ENEMY[o.type].name;el.querySelector('b').style.width=Math.max(0,o.hp/(o.maxHp||1)*100)+'%'}
 const EX_EPI='<b>КОНЕЦ ТОРГОВ</b>Биржа обвалилась до дна, и дно тоже обвалилось. Бутылка с газом всего мира пробила остров, море и облака. Внутри кто-то впервые открыл глаза. <i>Люк в донышке захлопнулся за твоей спиной.</i>';
 LEVELS.push({id:'l5',n:5,name:'ЧЁРНЫЙ ПОНЕДЕЛЬНИК',sub:'Биржа под островом. Пол — это график: удар в пол роняет твой столб и поднимает соседние, парирование подбрасывает, гонг переворачивает рынок.',
- desc:'Пол из столбов-свечей растёт и рушится от твоих ударов. На дне биржи — хранилище со всем газом мира.',boss:'Бык и Медведь',diff:7,par:600,build:buildL5,start:[0,6,50],open:[],
+ desc:'Пол из столбов-свечей растёт и рушится от твоих ударов. На дне биржи — хранилище со всем газом мира.',boss:'Бык и Медведь',diff:7,par:600,build:buildL5,start:[0,36,64],open:[],
  rooms:[{name:'ОПЕРАЦИОННЫЙ ЗАЛ',trig:[-22,22,-13,28.6],bounds:[-21.6,21.6,-13.6,34.2],cp:[0,9.6,31.5],entry:0,exit:1,
    sp:[[-8,6,2],[8,6,2],[0,6,10],[-8,6,18],[8,6,18],[-17,6,-4],[17,6,-4],[0,6,-9],[-16,6,20],[16,6,20],[0,6,2]],waves:[{vend:4,can:3},{broker:1,vend:3,drone:2},{broker:2,can:3,ticker:1}]},
   {name:'ТОРГОВАЯ ЯМА',trig:[-25,25,-90,-35],bounds:[-25.6,25.6,-91.8,-32.2],cp:[0,6,-34],entry:1,exit:2,
    sp:[[-12,6,-50],[4,6,-50],[-4,6,-62],[12,6,-62],[-12,6,-74],[4,6,-74],[0,6,-85],[-14,6,-84],[14,6,-84],[-18,6,-84],[18,6,-84],[-8,6,-40]],waves:[{vend:4,can:3,ticker:1},{broker:2,vend:3,drone:2,ticker:1},{collector:1,broker:1,can:4,ticker:1},{collector:2,broker:1,vend:2,drone:2}]},
-  {name:'ХРАНИЛИЩЕ',trig:[-25,25,-163,-114.5],bounds:[-25.6,25.6,-163.6,-112.4],cp:[0,6,-114],entry:2,exit:null,bossAt:[0,6,-138],
-   sp:[[-8,6,-130],[8,6,-130],[-8,6,-146],[8,6,-146],[0,6,-160],[-22,6,-138],[22,6,-138]],waves:[{bull:1,bear:1}]},
+  {name:'ХРАНИЛИЩЕ',trig:[-43,43,-199,-114.5],bounds:[-43.6,43.6,-199.6,-112.4],cp:[0,6,-114],entry:2,exit:null,bossAt:[0,6,-156],
+   sp:[[-12,6,-146],[12,6,-146],[-12,6,-166],[12,6,-166],[0,6,-190],[-38,6,-156],[38,6,-156]],waves:[{bull:1,bear:1}]},
   {name:'ЦЕПЬ',trig:[-9,9,-309,-291],bounds:[-10,10,-310,-290],cp:[0,6,-295],entry:null,exit:null,
    sp:[[-4,6,-303],[4,6,-303],[0,6,-300],[-4,6,-297],[4,6,-297],[0,6,-305]],waves:[{ticker:1,drone:2,can:2},{ticker:2,vend:2,can:2},{drone:4,ticker:2}]}]});

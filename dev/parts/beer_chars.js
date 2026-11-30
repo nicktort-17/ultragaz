@@ -910,7 +910,7 @@ function ketoAnim(e,dt){const K=e.g.userData.keto;if(!K)return;const hs=e.remote
  const by=ac===2?1.05:1.45+Math.abs(Math.sin(e.rt))*.15*run;K.body.position.y+=(by-K.body.position.y)*k;K.legs.forEach(l=>l.hip.position.y=K.body.position.y);K.body.rotation.x+=((ac===1?.35:ac===3?-.2:.08*run)-K.body.rotation.x)*k;
  e.eyes.color.setHex(ac===1||ac===2?0xffffff:0xffcc33)}
 let kmarks=[];
-function ketoMark(x,y,z,host,hex){hex=hex||(curMap==='l4'?BLUE:0xff2a3a);const m=new THREE.Mesh(MARK_G,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));m.position.set(x,y+.08,z);m.scale.setScalar(3.2);scene.add(m);
+function ketoMark(x,y,z,host,hex){hex=hex||(curMap==='l4'||curMap==='l5'?BLUE:0xff2a3a);const m=new THREE.Mesh(MARK_G,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));m.position.set(x,y+.08,z);m.scale.setScalar(3.2);scene.add(m);
  const f=new THREE.Mesh(GOO_G,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.2,depthWrite:false}));f.position.copy(m.position);f.scale.setScalar(.1);scene.add(f);kmarks.push({m,f,x,y,z,t:1,host});if(host&&mp())pushFx(['A',0,9,r1(x),r1(y),r1(z)])}
 function updKmarks(dt){for(const k of kmarks){k.t-=dt;const a=1-Math.max(0,k.t);k.f.scale.setScalar(3.2*a);k.m.material.opacity=.5+.4*Math.sin(T*24);
   if(k.t<=0){scene.remove(k.m);scene.remove(k.f);const p=new V3(k.x,k.y+.2,k.z);ring(p,3.6,0xff5a3a);puff(p,40,0xf2efe8,9,.6);sfx('slam',.7*Math.max(.3,sndV(k.x,k.y,k.z)));shake=Math.max(shake,.3*sndV(k.x,k.y,k.z));

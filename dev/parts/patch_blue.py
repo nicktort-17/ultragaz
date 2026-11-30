@@ -10,7 +10,7 @@ def rep(a,b,cnt=1):
 
 JS=r'''/*BLUE4*/
 const BLUE_T={vend:1,can:1,drone:1,golem:1,keto:1},BLUE=0x2f6bff,BLUE_L=0x8cc0ff;
-function blueOn(type){return curMap==='l4'&&!!BLUE_T[type]}
+function blueOn(type){return(curMap==='l4'||curMap==='l5')&&!!BLUE_T[type]}
 function blueCanvas(src){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);const im=g.getImageData(0,0,c.width,c.height),d=im.data;
  for(let i=0;i<d.length;i+=4){const r=d[i],gg=d[i+1],b=d[i+2],mx=Math.max(r,gg,b),mn=Math.min(r,gg,b);if(mx<30||mx-mn<40||r!==mx||gg>r*.72)continue;
   // красный → синий: меняем местами R и B, зелёный чуть поднимаем для «пепси-синего»
@@ -78,7 +78,7 @@ rep(" e.ac=0;e.vel.x+=(to.x*e.speed-e.vel.x)*Math.min(1,dt*6);e.vel.z+=(to.z*e.s
     " if(dist<2.4&&e.cd<=0)e.wind=.35;")
 rep("ketoMark(e.pos.x,e.pos.y,e.pos.z,true);sfx('slam'","ketoMark(e.pos.x,e.pos.y,e.pos.z,true,e.blue?BLUE:0);sfx('slam'")
 rep("function ketoMark(x,y,z,host){const m=new THREE.Mesh(MARK_G,new THREE.MeshBasicMaterial({color:0xff2a3a,",
-    "function ketoMark(x,y,z,host,hex){hex=hex||(curMap==='l4'?BLUE:0xff2a3a);const m=new THREE.Mesh(MARK_G,new THREE.MeshBasicMaterial({color:hex,")
+    "function ketoMark(x,y,z,host,hex){hex=hex||(curMap==='l4'||curMap==='l5'?BLUE:0xff2a3a);const m=new THREE.Mesh(MARK_G,new THREE.MeshBasicMaterial({color:hex,")
 rep("const f=new THREE.Mesh(GOO_G,new THREE.MeshBasicMaterial({color:0xff2a3a,transparent:true,opacity:.2,depthWrite:false}));f.position.copy(m.position)",
     "const f=new THREE.Mesh(GOO_G,new THREE.MeshBasicMaterial({color:hex,transparent:true,opacity:.2,depthWrite:false}));f.position.copy(m.position)")
 
