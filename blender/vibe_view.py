@@ -22,7 +22,7 @@ for b in S['boxes'] + TB:
     lo = np.array([b[0] - b[3] / 2, b[1], b[2] - b[5] / 2]) - OG; hi = np.array([b[0] + b[3] / 2, b[1] + b[4], b[2] + b[5] / 2]) - OG; i = np.floor(lo + .3).astype(int); j = np.floor(hi - .3).astype(int); m = j < i; i[m] = j[m] = np.floor((lo + hi) / 2)[m].astype(int); i = np.maximum(i, 0); j = np.minimum(j, on - 1)
     if (j >= i).all():
         O[i[0]:j[0] + 1, i[1]:j[1] + 1, i[2]:j[2] + 1] = 1
-        if b[6] not in ('cei', 'ceil', 'exceil'): O2[i[0]:j[0] + 1, i[1]:j[1] + 1, i[2]:j[2] + 1] = 1
+        if b[6] not in ('cei', 'ceil', 'exceil', 'salceil'): O2[i[0]:j[0] + 1, i[1]:j[1] + 1, i[2]:j[2] + 1] = 1
 
 
 def occ(P, Q=None): k = np.floor(P - OG).astype(int); ok = ((k >= 0) & (k < on)).all(-1); r = np.zeros(P.shape[:-1], bool); kk = k[ok]; r[ok] = (O if Q is None else Q)[kk[:, 0], kk[:, 1], kk[:, 2]]; return r
@@ -62,7 +62,7 @@ for _ in range(2):
         for sh in (1, -1): m = ~np.roll(s0, sh, ax); acc += np.roll(V_, sh, ax) * m[..., None]; cnt += m
     k = s0 & (cnt > 0); V_[k] = acc[k] / cnt[k][:, None]; so[k] = 0
 V_[..., 3:6] /= np.maximum(V_[..., 6:7], 1e-4); V_[..., :3] = np.minimum(V_[..., :3], 2.6); print('свет', LS.__len__(), 'ламп, сетка', N, 'среднее', E[fr].mean(0))
-SUN = np.array([8, 40, 6.]) / np.linalg.norm([8, 40, 6]); sh = rgb(C['sh']) * .85; HM = [rgb(C['hemi'][0]), rgb(C['hemi'][1])]
+SUN = np.array(S.get('sun', [8, 40, 6.]), float); SUN /= np.linalg.norm(SUN); sh = rgb(C['sh']) * .85; HM = [rgb(C['hemi'][0]), rgb(C['hemi'][1])]
 
 
 def lit(p, n):
@@ -70,7 +70,7 @@ def lit(p, n):
     for a in range(8): o_ = np.array([a & 1, a >> 1 & 1, a >> 2]); w = np.prod(np.where(o_, f, 1 - f), 1); k = np.minimum(i + o_, N - 1); v = v + V_[k[:, 0], k[:, 1], k[:, 2]] * w[:, None]
     d = v[:, 3:6]; l = np.linalg.norm(d, axis=1); k = (n * d).sum(1) / np.maximum(l, .01); l = np.minimum(1, l); e = v[:, :3] * (.8 * (1 - l) + l * (.16 + 1.1 * np.maximum(0, k * .62 + .38)))[:, None]; e = e / (1 + .34 * e.max(1, keepdims=True)); ao = v[:, 7]; ao = ao * ao * (3 - 2 * ao); hk = (n[:, 1] * .5 + .5)[:, None]
     hemi = (HM[1] * (1 - hk) + HM[0] * hk) * C['hemi'][2]; am = 1 + C['ao'] * ((sh[None] * (1 - ao[:, None]) + ao[:, None]) - 1); s = np.maximum(0, n @ SUN); k = np.where(s > 0)[0]
-    for t_ in np.arange(1.2, 16, 1): k = k[~occ(p[k] + n[k] * .4 + SUN * t_, O2)]
+    for t_ in np.arange(1.2, 34 if S.get('sun') else 16, 1): k = k[~occ(p[k] + n[k] * .4 + SUN * t_, O2)]
     m = np.zeros(len(p)); m[k] = 1; return np.clip(e + hemi * am + rgb(C['sun'][0]) * C['sun'][1] * (s * m)[:, None], 0, 4)
 
 
@@ -103,11 +103,12 @@ for i in range(72):
         for j in range(ny): ya, yb = y0 + (y1 - y0) * j / ny, y0 + (y1 - y0) * (j + 1) / ny; Q['tnk'][0].append(np.array([pt(a0, ya), pt(a1, ya), pt(a1, yb), pt(a0, yb)])); Q['tnk'][1].append(np.tile([-math.sin(am), 0, -math.cos(am)], (4, 1))); Q['tnk'][2].append(np.array([[a0 * t['r'], ya], [a1 * t['r'], ya], [a1 * t['r'], yb], [a0 * t['r'], yb]]) / 4)
 for k, (a, b, u) in Q.items():
     p, n, u = np.concatenate(a), np.concatenate(b), np.concatenate(u); me = bpy.data.meshes.new('Q_' + k); nq = len(p) // 4; me.vertices.add(len(p)); me.vertices.foreach_set('co', (p * [1, -1, 1] if False else np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)).astype(np.float32).ravel()); me.loops.add(len(p)); me.loops.foreach_set('vertex_index', np.arange(len(p), dtype=np.int32)); me.polygons.add(nq); me.polygons.foreach_set('loop_start', np.arange(0, len(p), 4, dtype=np.int32)); me.update(calc_edges=True)
-    me.uv_layers.new(name='UVMap').data.foreach_set('uv', u.astype(np.float32).ravel()); L_ = lit(p, n); FL = dict(hz=(.95, .62, .06), redp=(.83, .08, .16), neon=(1, .16, .23)); L_ = np.ones_like(L_) if k == 'neon' else L_; L_ = L_ * np.array(FL[k]) if k in FL else L_; setlit(me, L_); me.materials.append(em('E_' + k, IMG.get(k) or (None if k in FL else IMG['stl']))); col.objects.link(bpy.data.objects.new('Q_' + k, me))
+    me.uv_layers.new(name='UVMap').data.foreach_set('uv', u.astype(np.float32).ravel()); L_ = lit(p, n); FL = dict(hz=(.95, .62, .06), redp=(.83, .08, .16), neon=(1, .16, .23), gold=(.86, .62, .24), bulb=(1, .86, .56)); L_ = np.ones_like(L_) if k in ('neon', 'bulb') else L_; L_ = L_ * np.array(FL[k]) if k in FL else L_ * rgb(k[5:]) if k[:5] == 'FLAT:' else L_; setlit(me, L_); me.materials.append(em('E_' + k, IMG.get(k) or (None if k in FL or k[:5] == 'FLAT:' else IMG['stl']))); col.objects.link(bpy.data.objects.new('Q_' + k, me))
 def addmesh(nm, p, n, u, f, mt, tint=None, full=0):
     me = bpy.data.meshes.new(nm); me.from_pydata([(a, -c_, b_) for a, b_, c_ in p], [], f); vi = np.array([i for q in f for i in q]); me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(u, np.float32)[vi].ravel()); L_ = np.ones((len(p), 3)) if full else lit(np.array(p, float), np.array(n, float)); L_ = L_ * (rgb(tint) if tint else 1); setlit(me, L_[vi]); me.materials.append(mt); col.objects.link(bpy.data.objects.new(nm, me))
 EM = {}
 def emt(t, alpha=0):
+    if t[:5] == 'FLAT:' and (t, alpha) not in EM: EM[t, alpha] = em('C_flat')
     if (t, alpha) not in EM:
         m = EM[t, alpha] = em('C_' + t, IMG[t])
         if alpha: T_ = m.node_tree; o_ = next(x for x in T_.nodes if x.type == 'OUTPUT_MATERIAL'); e_ = next(x for x in T_.nodes if x.type == 'EMISSION'); ti = next(x for x in T_.nodes if x.type == 'TEX_IMAGE'); mx = T_.nodes.new('ShaderNodeMixShader'); tr = T_.nodes.new('ShaderNodeBsdfTransparent'); T_.links.new(ti.outputs[1], mx.inputs[0]); T_.links.new(tr.outputs[0], mx.inputs[1]); T_.links.new(e_.outputs[0], mx.inputs[2]); T_.links.new(mx.outputs[0], o_.inputs[0])
@@ -119,14 +120,14 @@ for x, y, z, r0, r1, h, ax, t_, ru, rv, tint, cap in S.get('cyl', []):      # r0
         for i in range(n_ + 1): a = i / n_ * math.tau; rr = r0 + (r1 - r0) * j / m_; v = (math.sin(a) * rr, h / 2 - h * j / m_, math.cos(a) * rr); k = (math.sin(a), 0, math.cos(a)); ro = (lambda q: q) if ax == 'y' else (lambda q: (q[0], -q[2], q[1])) if ax == 'z' else (lambda q: (-q[1], q[0], q[2])); v, k = ro(v), ro(k); P_.append((v[0] + x, v[1] + y, v[2] + z)); N_.append(k); U_.append((i / n_ * ru, (1 - j / m_) * rv))
     F_ = [(j * (n_ + 1) + i, (j + 1) * (n_ + 1) + i, (j + 1) * (n_ + 1) + i + 1, j * (n_ + 1) + i + 1) for j in range(m_) for i in range(n_)]
     if t_ == 'COLA': COLA_ = COLA_ or em('COLA_'); addmesh('cy', P_, N_, U_, F_, COLA_, '#8c2c0c')
-    else: addmesh('cy', P_, N_, U_, F_, emt(t_), tint)
+    else: addmesh('cy', P_, N_, U_, F_, emt(t_), t_[5:] if t_[:5] == 'FLAT:' else tint)
 for q in S.get('quad', []):
-    x, y, z, w_, h_, ry, t_, full, flat = q[:9]; ru, rv = (q[9], q[10]) if len(q) > 10 else (1, 1); md = q[11] if len(q) > 11 else ''; nu, nv = max(1, round(w_)), max(1, round(h_)); s_, c_ = math.sin(ry), math.cos(ry); P_, N_, U_ = [], [], []
+    x, y, z, w_, h_, ry, t_, full, flat = q[:9]; ru, rv = (q[9], q[10]) if len(q) > 10 else (1, 1); md = q[11] if len(q) > 11 else ''; nu, nv = min(60, max(1, round(w_))), min(60, max(1, round(h_))); s_, c_ = math.sin(ry), math.cos(ry); P_, N_, U_ = [], [], []
     for j in range(nv + 1):
-        for i in range(nu + 1): a, b_ = (i / nu - .5) * w_, (j / nv - .5) * h_; P_.append((x + c_ * a, y + b_, z - s_ * a) if not flat else (x + a, y, z - b_) if flat > 0 else (x + a, y, z + b_)); N_.append((s_, 0, c_) if not flat else (0, flat, 0)); U_.append((i / nu * ru, j / nv * rv))
+        for i in range(nu + 1): a, b_ = (i / nu - .5) * w_, (j / nv - .5) * h_; P_.append((x + c_ * a, y + b_, z - s_ * a) if not flat else (x + a, y, z - b_) if flat > 0 else (x + a, y, z + b_)); N_.append((s_, 0, c_) if not flat else (0, flat, 0)); U_.append((i / nu * ru + (q[12] if len(q) > 12 else 0), j / nv * rv + (q[13] if len(q) > 13 else 0)))
     F_ = [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nv) for i in range(nu)]
     if md == 'disc': F_ = [f for f in F_ if math.hypot(sum(P_[k][0] for k in f) / 4 - x, sum(P_[k][2] for k in f) / 4 - z) < w_ / 2]
-    addmesh('qd', P_, N_, U_, F_, emt(t_, md == 'alpha'), None, full)
+    addmesh('qd', P_, N_, U_, F_, emt(t_, md == 'alpha'), t_[5:] if t_[:5] == 'FLAT:' else None, full)
 KM = {}
 for o in [o for o in col.objects if o.name.startswith('p')]:
     me = o.data
@@ -140,7 +141,13 @@ for o in [o for o in col.objects if o.name.startswith('p')]:
         me.materials[i] = KM.get(m.name) if m else None
     o.data = me
 for m, cl in ((SYR, (.92, .42, .05)), (FALL, (.98, .55, .12))): T_ = m.node_tree; b = next(x for x in T_.nodes if x.type == 'BSDF_PRINCIPLED'); e = T_.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*cl, 1); T_.links.new(e.outputs[0], next(x for x in T_.nodes if x.type == 'OUTPUT_MATERIAL').inputs[0])
-w = bpy.data.worlds.new('w'); sc.world = w; bg = next(x for x in w.node_tree.nodes if x.type == 'BACKGROUND'); bg.inputs[0].default_value = (*rgb(C['bg']), 1); sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'Raw'; sc.render.resolution_x, sc.render.resolution_y = 1120, 630; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '16'
+w = bpy.data.worlds.new('w'); sc.world = w; bg = next(x for x in w.node_tree.nodes if x.type == 'BACKGROUND'); bg.inputs[0].default_value = (*rgb(C['bg']), 1); 
+if S.get('sky'):      # небо: [[высота −1..1, цвет], ...]
+    nt = w.node_tree; tc_ = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); cr_ = nt.nodes.new('ShaderNodeValToRGB'); mr_ = nt.nodes.new('ShaderNodeMapRange'); mr_.inputs[1].default_value = -.2; mr_.inputs[2].default_value = 1; nt.links.new(tc_.outputs['Generated'], sx.inputs[0]); nt.links.new(sx.outputs[2], mr_.inputs[0]); nt.links.new(mr_.outputs[0], cr_.inputs[0]); nt.links.new(cr_.outputs[0], bg.inputs[0]); E_ = cr_.color_ramp.elements
+    while len(E_) < len(S['sky']): E_.new(.5)
+    for e_, (h_, c_) in zip(E_, S['sky']): e_.position = (h_ + .2) / 1.2
+    for e_, (h_, c_) in zip(sorted(E_, key=lambda q: q.position), S['sky']): e_.color = (*rgb(c_), 1)
+sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'Raw'; sc.render.resolution_x, sc.render.resolution_y = 1120, 630; sc.render.image_settings.file_format = 'OPEN_EXR'; sc.render.image_settings.color_depth = '16'
 exec("cd = " + src.split("\ncd = ")[1].split('\nfor n, (a, b) in VW')[0]); G_ = C['g']
 if S.get('views'): VW = {k: tuple(map(tuple, v)) for k, v in S['views'].items()}
 
@@ -152,7 +159,7 @@ def blur(a, r):
 
 
 def post(f, out):
-    im = bpy.data.images.load(f); w_, h_ = im.size; c_ = np.empty(w_ * h_ * 4, np.float32); im.pixels.foreach_get(c_); c_ = np.clip(c_.reshape(h_, w_, 4)[::-1, :, :3], 0, 1); v = c_.max(2) * .6 + c_ @ np.array([.299, .587, .114]) * .4; th = C['bl'][2]; k = np.clip((v - th) / .01, 0, 1)[..., None]; s_ = (c_ * k)[::2, ::2]; bl = sum(blur(s_, r) for r in (3, 8, 18, 36)) / 4 * C['bl'][0] * 2.0; c_ = np.minimum(1, c_ + np.repeat(np.repeat(bl, 2, 0), 2, 1)[:h_, :w_])
+    im = bpy.data.images.load(f); w_, h_ = im.size; c_ = np.empty(w_ * h_ * 4, np.float32); im.pixels.foreach_get(c_); c_ = np.clip(c_.reshape(h_, w_, 4)[::-1, :, :3], 0, 1); v = c_.max(2) * .6 + c_ @ np.array([.299, .587, .114]) * .4; th = C.get('bl', [.36, .45, .96])[2]; k = np.clip((v - th) / .01, 0, 1)[..., None]; s_ = (c_ * k)[::2, ::2]; bl = sum(blur(s_, r) for r in (3, 8, 18, 36)) / 4 * C.get('bl', [.36, .45, .96])[0] * 2.0; c_ = np.minimum(1, c_ + np.repeat(np.repeat(bl, 2, 0), 2, 1)[:h_, :w_])
     c_ = c_ * G_['exp']; lu = np.array([.299, .587, .114]); l = (c_ @ lu)[..., None]; mx, mn = c_.max(2, keepdims=True), c_.min(2, keepdims=True); c_ = np.maximum(0, l + (c_ - l) * (G_['sat'] + G_['vib'] * (1 - (mx - mn) / np.maximum(mx, .02)))); c_ = c_ + (c_ * c_ * (3 - 2 * np.minimum(c_, 1)) - c_) * G_['con'] * (c_ <= 1); l = np.clip(c_ @ lu, 0, 1)[..., None]; c_ = c_ + np.array(G_['sh']) * (1 - l) ** 2; c_ = c_ * (1 + (np.array(G_['hi']) - 1) * l) * np.array([1.02, 1, .98]); Y, X = np.mgrid[0:h_, 0:w_]; d = np.hypot(X / w_ - .5, Y / h_ - .5); k = np.clip((d - .35) / .5, 0, 1); c_ = c_ * (1 - G_['vig'] * k * k * (3 - 2 * k))[..., None]; by = np.tile(np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .47, (h_ // 4 + 1, w_ // 4 + 1))[:h_, :w_, None]; c_ = np.clip(np.floor(c_ * 48 + .5 + by * .9) / 48, 0, 1)
     o_ = bpy.data.images.new('o', w_, h_); o_.colorspace_settings.name = 'Non-Color'; o_.pixels.foreach_set(np.concatenate([c_[::-1], np.ones((h_, w_, 1))], 2).astype(np.float32).ravel()); o_.filepath_raw = out; o_.file_format = 'PNG'; o_.save()
 

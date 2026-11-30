@@ -7,6 +7,7 @@ import numpy as np
 from PIL import Image
 MODELS = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'models')
 BAYER = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]]) / 16 - .47
+math_cos, math_sin = np.cos, np.sin
 hx = lambda s: np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], float)
 OUT = {}
 
@@ -259,6 +260,15 @@ def drain(t): rr = np.hypot(t.X - 63.5, t.Y - 63.5); t.v = np.where(rr > 52, .6,
 
 
 decal('d_drain', STEEL, drain)
+WP = ramp('#8c8484', '#c8c0b4', '#ece4d4', '#fff8e8')
+def heli(t): t.v[:] = .6; rr = np.hypot(t.X - 127.5, t.Y - 127.5); g = t.pal(YP); t.put((rr > 92) & (rr < 100), .45, g); return ((rr > 108) & (rr < 122)) | ((rr > 92) & (rr < 100)) | ((np.abs(np.abs(t.X - 127.5) - 38) < 13) & (np.abs(t.Y - 127.5) < 66)) | ((np.abs(t.X - 127.5) < 40) & (np.abs(t.Y - 127.5) < 13))
+def rose(t):
+    t.v[:] = .5; X, Y = t.X - 127.5, t.Y - 127.5; rr = np.hypot(X, Y); an = np.arctan2(Y, X); g, n_ = t.pal(GOLD), t.pal(ramp('#1c0c14', '#3c1c18', '#5c2c1c', '#8c5030')); al = ((rr > 104) & (rr < 122)); t.put(al, .5, n_); k = (rr > 104) & (rr < 107) | (rr > 119) & (rr < 122); t.put(k, .55, g)
+    for i in range(16): a = i * np.pi / 8; L = (100, 40, 64, 40)[i % 4]; u, w = X * np.cos(a) + Y * np.sin(a), -X * np.sin(a) + Y * np.cos(a); W = (15, 7, 10, 7)[i % 4] * (1 - u / L); k = (u > 0) & (u < L) & (np.abs(w) < W); t.put(k & (w < 0), .62, g).put(k & (w >= 0), .45, n_); al |= k
+    k = rr < 17; t.put(k, .5, g).put(rr < 12, .5, n_).put(rr < 5, .7, g); return al | k
+decal('d_heli', WP, heli, 256); decal('d_rose', WP, rose, 256)
+def porth(t): rr = np.hypot(t.X - 63.5, t.Y - 63.5); an = np.arctan2(t.Y - 63.5, t.X - 63.5); g, w_ = t.pal(GOLD), t.pal(ramp('#b85c10', '#f0a030', '#ffd880', '#fff8d8')); t.put(rr < 62, .5, g).put((rr < 62) & (t.X + t.Y < 110), .85, g).put((rr > 59), .1, g).put((rr > 42) & (rr < 46), .08, g).put(rr <= 42, .6, w_).put((rr <= 42) & (t.Y > 74 + t.X * .1), .34, w_).put((rr <= 42) & (np.abs(t.X + t.Y - 104) < 7), .95, w_); [t.disc(int(63.5 + np.cos(a) * 52), int(63.5 + np.sin(a) * 52), 4, .95, g).disc(int(64.5 + np.cos(a) * 52), int(64.5 + np.sin(a) * 52), 2, .2, g) for a in np.arange(8) * np.pi / 4]; return rr < 62
+t = T('d_port', GOLD, 128, .5); al = porth(t).astype(float); t.save(al=al, dith=.2)
 
 # ---------- цистерны (уровень 2)
 def plates(n, pal):
@@ -311,16 +321,97 @@ def planks(n, pal, h=16, vert=False, gap=.04, jit=.13):
     return t
 
 
-planks('teak', WOOD).save(); planks('plank', ramp('#34203c', '#7c5040', '#bc8c58', '#f4d8a0')).save(); planks('slat', WOODD, vert=True).save()
-t = T('parq', WOOD)
-for i in range(8):
-    for j in range(8):
-        x, y = i * 16, j * 16; b = .4 + .22 * ((i + j) % 2) + (t.R.random() - .5) * .1
-        if (i + j) % 2: t.rect(x, y, 16, 16, b); [t.rect(x, y + k, 16, 1, a=-.12) for k in (3, 7, 11, 15)]
-        else: t.rect(x, y, 16, 16, b); [t.rect(x + k, y, 1, 16, a=-.12) for k in (3, 7, 11, 15)]
-        t.bev(x, y, 16, 16, .16, -.2)
+planks('plank', ramp('#34203c', '#7c5040', '#bc8c58', '#f4d8a0')).save(); planks('slat', WOODD, vert=True).save()
+# палуба: узкие рейки вдоль борта, чёрная конопатка, стыки вразбежку, пробки
+t = T('teak', ramp('#2c1c24', '#80644c', '#bc9868', '#f0dcac'), 256)
+for i in range(32):
+    b = .52 + (t.R.random() - .5) * .22; x = i * 8; t.rect(x, 0, 8, 256, b).rect(x, 0, 1, 256, b + .16).rect(x + 6, 0, 1, 256, b - .12).rect(x + 7, 0, 1, 256, .03)
+    for q_ in range(3): t.rect(x + 2, int(t.R.integers(0, 256)), 1, int(t.R.integers(20, 70)), a=-.11); t.rect(x + 4, int(t.R.integers(0, 256)), 1, int(t.R.integers(16, 50)), a=.09)
+    y = int(t.R.integers(0, 8)) * 32 + 16; t.rect(x, y, 7, 1, .04).rect(x + 3, y + 3, 2, 2, .2).rect(x + 3, y - 4, 2, 2, .2)
+t.save(dith=.2)
+# паркет «ёлочкой», лак
+t = T('parq', ramp('#2c1424', '#74482c', '#b07c44', '#f0cc90'))
+for j in range(8):
+    for i in range(8):
+        x, y, k = i * 16, j * 16, (i - j) % 4; hz_ = k < 2; b = .34 + (((i - k) * 5 + j * 3) % 7 if hz_ else (i * 3 + (j - (3 - k)) * 5) % 7) * .05; t.rect(x, y, 16, 16, b)
+        if hz_: t.rect(x, y, 16, 1, b + .2).rect(x, y + 15, 16, 1, .06).rect(x, y + 6 + (i % 3), 16, 1, a=-.08)
+        else: t.rect(x, y, 1, 16, b + .2).rect(x + 15, y, 1, 16, .06).rect(x + 6 + (j % 3), y, 1, 16, a=-.08)
+        if k == 1: t.rect(x + 15, y, 1, 16, .06)
+        if k == 2: t.rect(x, y + 15, 16, 1, .06)
+t.save(dith=.2)
+# борт 16×6 м: белая эмаль, шов листов, латунный поясок, ватерлиния, иллюминаторы
+t = T('hull1', ramp('#4c5084', '#8488ac', '#c4bcbc', '#f4ecdc'), 512, .7); g, n_, w_ = t.pal(GOLD), t.pal(ramp('#060c24', '#122048', '#243c78', '#5878b8')), t.pal(ramp('#f09030', '#ffc860', '#fff0b0', '#ffffff')); t.grad(0, 0, 512, 380, .08)
+for x in range(0, 512, 128):
+    t.rect(x, 0, 1, 380, .2).rect(x + 1, 0, 1, 380, .98)
+    for y in range(10, 380, 22): t.rect(x - 4, y, 2, 2, .3).rect(x + 4, y, 2, 2, .3)
+for y in (128, 256): t.rect(0, y, 512, 2, .3).rect(0, y + 2, 512, 2, .95)
+t.rect(0, 14, 512, 14, .5, g).rect(0, 14, 512, 3, .98, g).rect(0, 26, 512, 2, .1, g).rect(0, 372, 512, 18, .55, g).rect(0, 372, 512, 4, .98, g).rect(0, 388, 512, 2, .1, g).rect(0, 390, 512, 122, .5, n_).rect(0, 390, 512, 6, .25, n_).grad(0, 390, 512, 122, .25); [t.rect(int(x), 420 + int(k) * 30, 40, 2, a=.12) for k in range(3) for x in range(0, 512, 96)]
+for cx in (64, 192, 320, 448):
+    ex = ((t.X - cx) / 15.) ** 2 + ((t.Y - 200) / 38.) ** 2; t.put(ex < 1.5, .15).put(ex < 1.42, .55, g).put((ex < 1.42) & (t.Y < 186), .9, g).put(ex < 1, .05, n_).put(ex < .9, .55, w_).put((ex < .9) & (t.Y - 200 > (t.X - cx) * 1.6 + 8), .28, w_).put((ex < .9) & (np.abs(t.X - cx + (t.Y - 200) * .4 + 6) < 2), .95, w_)
+t.save(dith=.2)
+# фальшборт 6×1 м (v 0..1): филёнки и шпигаты
+t = T('bulw', ramp('#4c5084', '#8488ac', '#c0b8b8', '#f0e8d8'), 256, .68); g = t.pal(GOLD)
+for x in range(0, 256, 43): t.rect(x, 0, 43, 256, .7).rect(x, 0, 2, 256, .3).rect(x + 2, 0, 1, 256, .98).rect(x + 7, 40, 30, 150, a=-.08).rect(x + 7, 40, 30, 5, .35).rect(x + 7, 185, 30, 5, .98).rect(x + 14, 222, 16, 20, .08).rect(x + 14, 222, 16, 4, .3)
+t.rect(0, 0, 256, 18, .55, g).rect(0, 0, 256, 5, .95, g).rect(0, 14, 256, 4, .12, g).save(dith=.2)
+# надстройка: белые листы 2×2 м, ряд заклёпок, тень со сдвигом в сирень
+t = T('sup1', ramp('#4c4c84', '#8480ac', '#c0b4b4', '#f0e4d4'), 128, .62)
+for x in (0, 64):
+    for y in (0, 64): t.rect(x, y, 64, 64, .66 + (.05 if (x + y) % 128 else 0)).grad(x, y, 64, 64, .05).bev(x, y, 64, 64, .3, -.34); [t.rect(x + k, y + a, 1, 1, .28) for k in range(6, 64, 10) for a in (4, 59)]
+t.save(dith=.2)
+# красное дерево 2,4 м: филёнка с латунной жилкой, цоколь
+t = T('mahog', ramp('#280a18', '#5c2420', '#945038', '#dc9c68')); g = t.pal(GOLD)
+for _ in range(26): x, y = t.R.integers(0, 128, 2); t.rect(x, y, int(t.R.integers(14, 40)), 1, a=-.1 if _ % 2 else .08)
+for x in (0, 64): t.bev(x, 0, 64, 128, .3, -.34).rect(x + 8, 8, 48, 72, .56).sink(x + 8, 8, 48, 72, .26, -.3, 2).rect(x + 14, 14, 36, 60, .6).bev(x + 14, 14, 36, 60, .24, -.28).rect(x + 18, 18, 28, 1, .8, g).rect(x + 18, 69, 28, 1, .5, g).rect(x + 18, 18, 1, 52, .75, g).rect(x + 45, 18, 1, 52, .5, g).rect(x + 8, 92, 48, 24, .44).sink(x + 8, 92, 48, 24, .24, -.3)
+t.rect(0, 84, 128, 4, .6, g).rect(0, 84, 128, 1, 1, g).rect(0, 87, 128, 1, .1, g).rect(0, 120, 128, 8, .25).rect(0, 120, 128, 1, .75).save()
+# потолок салона: кремовые кессоны с золотой тягой
+t = T('salceil', ramp('#8c6c74', '#c8a890', '#f0dcb8', '#fffae8'), 128, .62); g = t.pal(GOLD)
+for x in (0, 64):
+    for y in (0, 64): t.rect(x, y, 64, 64, .66).bev(x, y, 64, 64, .25, -.28, 2).rect(x + 9, y + 9, 46, 46, .52).sink(x + 9, y + 9, 46, 46, .22, -.26, 2).rect(x + 12, y + 12, 40, 1, .7, g).rect(x + 12, y + 51, 40, 1, .45, g).rect(x + 12, y + 12, 1, 40, .65, g).rect(x + 51, y + 12, 1, 40, .45, g).disc(x + 32, y + 32, 6, .5, g).disc(x + 32, y + 32, 6, .95, g, t=1).disc(x + 32, y + 32, 2, .2, g)
+t.save(dith=.2)
+# ковёр 9×12 м: кайма, медальон-крышка
+t = T('rug1', ramp('#2c0418', '#6c0c24', '#a81c30', '#e46454'), 256, .4); g, n_ = t.pal(GOLD), t.pal(ramp('#0c0c30', '#1c2460', '#3c50a0', '#8ca0e0'))
+t.rect(0, 0, 256, 256, .42); t.rect(8, 8, 240, 240, .5, n_).rect(22, 22, 212, 212, .42, 0).rect(12, 12, 232, 2, .6, g).rect(12, 242, 232, 2, .5, g).rect(12, 12, 2, 232, .6, g).rect(242, 12, 2, 232, .5, g).rect(24, 24, 208, 2, .6, g).rect(24, 230, 208, 2, .5, g).rect(24, 24, 2, 208, .6, g).rect(230, 24, 2, 208, .5, g)
+for k in range(17, 240, 14): [t.dia(a, b, 4, .6, g) for a, b in ((k, 17), (k, 238), (17, k), (238, k))]
+rr = np.hypot(t.X - 127.5, t.Y - 127.5); an = np.arctan2(t.Y - 127.5, t.X - 127.5); t.put(rr < 78 + 6 * np.sign(np.sin(an * 21)), .5, n_).put((rr < 70), .55, g).put(rr < 66, .42, 0).put((rr < 60) & (np.abs(np.sin(an * 6)) * rr < 13), .55, g).put(rr < 26, .5, n_).put(rr < 22, .6, g).put(rr < 12, .42, 0)
+for a in (50, 205):
+    for b in (50, 205): t.dia(a, b, 18, .5, n_).dia(a, b, 13, .6, g).dia(a, b, 7, .42, 0)
+t.save(dith=.2)
+# тонированное стекло (UV 0..1): закат в отражении, переплёт
+t = T('wint', ramp('#0c1030', '#283068', '#a84c74', '#ffa868', n=9)); k_ = t.pal(GRAPH); t.v = np.clip(.12 + (t.Y / 127) ** 1.3 * .8, 0, 1)
+for a in (20, 34, 70): t.put(np.abs(t.X + t.Y * .6 - a * 2) < (5 if a != 34 else 2), a=.12)
+for x in range(0, 128, 32): t.rect(x, 0, 2, 128, .3, k_).rect(x, 0, 1, 128, .7, k_)
+t.rect(0, 0, 128, 5, .35, k_).rect(0, 123, 128, 5, .3, k_).save(dith=.4)
+# стёганая кожа, полосатая ткань, синяя эмаль
+t = T('leath', ramp('#4c1c1c', '#984c2c', '#d08c50', '#ffd8a0'))
+for x in range(0, 128, 32):
+    for y in range(0, 128, 32): o = (y // 32 % 2) * 16; dx, dy = t.d1(x + o + 16, y + 16); d = dx + dy; k = d <= 16; t.v[k] = (.62 - d * .016)[k]; t.put((d > 14) & (d <= 16), .16)
+for x in range(0, 128, 16):
+    for y in range(0, 128, 16):
+        if (x + y) // 16 % 2 == 0: t.rect(x - 1, y - 1, 3, 3, .9).rect(x + 1, y + 1, 1, 1, .1)
 t.save()
-
+t = T('strip1', ramp('#8c8cb0', '#c8c8d8', '#f4ece0', '#ffffff'), 128, .72); n_ = t.pal(ramp('#0c1838', '#1c3468', '#345c9c', '#7ca0d4'))
+for x in range(0, 128, 32): t.rect(x, 0, 16, 128, .5, n_).rect(x, 0, 1, 128, .3, n_).rect(x + 15, 0, 1, 128, .75, n_)
+t.rect(0, 0, 128, 6, .4, n_).rect(0, 122, 128, 6, .4, n_); t.save(dith=.2)
+t = T('navy1', ramp('#040818', '#101c40', '#243c74', '#5c7cb8'))
+for x in (0, 64):
+    for y in (0, 64): t.rect(x, y, 64, 64, .46).grad(x, y, 64, 64, .1).bev(x, y, 64, 64, .3, -.3); [t.bolt(x + a, y + b, .9, .1) for a in (4, 57) for b in (4, 57)]
+t.save()
+# кега (развёртка): нержавейка, рёбра, янтарная этикетка
+t = T('keg1', ramp('#343c50', '#7c8898', '#c0c8cc', '#f8fafa'), 256, .55); a_, k_, g = t.pal(ramp('#5c2404', '#c07010', '#f4b028', '#fff0a0')), t.pal(GRAPH), t.pal(RED); t.v += .22 * np.cos(t.X / 256 * 4 * np.pi);
+for y in (0, 60, 190, 244): t.rect(0, y, 256, 10, a=.16).rect(0, y, 256, 2, a=.2).rect(0, y + 9, 256, 2, a=-.3)
+for x in (0, 128): t.rect(x, 78, 128, 104, .55, a_).rect(x, 78, 128, 4, .95, a_).rect(x, 178, 128, 4, .15, a_).rect(x, 84, 128, 2, .2, a_).rect(x, 174, 128, 2, .2, a_); stamp(t, 'ПИВО', 42, x + 4, 92, 120, 46, .12, k_); t.rect(x + 14, 142, 100, 22, .5, g); stamp(t, 'ГАЗ-АД', 18, x + 14, 142, 100, 22, .98, a_)
+t.save(dith=.2)
+# пиво в джакузи: янтарь, кружево пены у края
+t = T('beert', ramp('#8c4404', '#d08810', '#f8c040', '#fff0a8'), 128, .46); w_ = t.pal(CREAM); rr = np.hypot(t.X - 63.5, t.Y - 63.5)
+for _ in range(110): x, y = t.R.integers(0, 128, 2); q_ = int(t.R.integers(1, 4)); t.disc(x, y, q_, .72).disc(x, y, max(q_ - 1, 0), .5)
+for _ in range(90): a = t.R.random() * 6.283; d = 44 + t.R.random() * 20; t.disc(int(64 + math_cos(a) * d), int(64 + math_sin(a) * d), int(t.R.integers(3, 9)), .85, w_)
+for _ in range(60): a = t.R.random() * 6.283; d = 40 + t.R.random() * 22; t.disc(int(64 + math_cos(a) * d), int(64 + math_sin(a) * d), int(t.R.integers(1, 3)), .6, w_)
+t.save()
+# зонты (u по кругу)
+for k, (a, b) in enumerate((('#b81c6c', '#ff6cb4'), ('#148c84', '#68e0cc'), ('#c88410', '#ffd060'), ('#b83c10', '#ff8c48'))):
+    t = T('umb%d' % k, ramp('#b0a0a8', '#e0d4c8', '#fff8ec', '#ffffff'), 128, .7); q_ = t.pal(ramp('#2c0c20', a, b, '#fff4e0'))
+    for x in range(0, 128, 32): t.rect(x, 0, 16, 128, .5, q_).rect(x, 0, 1, 128, .2, q_).rect(x + 16, 0, 1, 128, .3)
+    t.rect(0, 118, 128, 10, .4, q_).rect(0, 118, 128, 1, .8, q_).save(dith=.2)
 
 # ---------- остров (уровень 4)
 def blobs(t, n, r, dv):

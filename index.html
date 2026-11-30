@@ -647,8 +647,8 @@ const VIBE={"l1":{"bg":"#0c1420","fog":["#24344a",28,125],"hemi":["#a8c8e0","#4c
 "l2":{"bg":"#100c14","fog":["#34202c",28,130],"hemi":["#b8b0d0","#7c4028",0.36],"sun":["#ffc898",0.3],"gk":1.7,"pool":0.3,"ao":0.82,"sh":"#5854a8","env":["#d8b898",0.55],"y":[-4,36],"g":{"exp":1.06,"sat":1.12,"vib":0.16,"con":0.28,"sh":[0.01,0.0,0.04],"hi":[1.06,1.0,0.9],"vig":0.32},
 "bl":[0.3,0.5,0.84],"z":[{"b":[-25,25,-24,34],"c":"#ffc470","amb":"#3c5490","ai":0.14},{"b":[-21,21,-69,-27],"c":"#ffb05c","amb":"#4c4870","ai":0.14},{"b":[-31,31,-152,-97],"c":"#ffc070","amb":"#2c4c90","ai":0.3},{"b":[-33,33,-228,-160],"c":"#ffc878","amb":"#44548c","ai":0.16}],"keep":["#ff5a20"],"pools":["#e08428",0.2,13],"props":{"window":["#ffa068",0.3,11,1.2,1.5],"rose":["#ff6c8c",0.55,17,1.6,0],"lampw":["#ffc470",0.2,8,0.9,0],"skyglass":["#ffd088",0.5,18,0,-1,6,12],"furnace":["#ff6420",0.55,10,2,1]},
 "L":[]},
-"l3":{"fog":["#ff8c6c",62,275],"bg":"#ff8c6c","hemi":["#f0a8bc","#5c5498",0.52],"sun":["#ffac58",1.25],"gk":1.4,"pool":0.4,"ao":0.45,"sh":"#7460c0","env":["#ffc8b0",0.8],"y":[-11,24],"max":80000,"box":[-17,17,-11,24,-100,60],"g":{"exp":1.04,"sat":1.14,"vib":0.16,"con":0.26,"sh":[0.015,0.0,0.04],"hi":[1.05,1.0,0.94],"vig":0.3},
-"z":[],"L":[]},
+"l3":{"fog":["#ff8c6c",62,275],"bg":"#ff8c6c","hemi":["#f0a8c4","#5c5cac",0.55],"sun":["#ffb468",1.0],"gk":1.4,"pool":0.4,"ao":0.45,"sh":"#7460c0","env":["#ffc8b0",0.8],"y":[-11,24],"max":80000,"box":[-17,17,-11,24,-100,60],"g":{"exp":1.04,"sat":1.14,"vib":0.16,"con":0.26,"sh":[0.015,0.0,0.04],"hi":[1.05,1.0,0.94],"vig":0.3},
+"z":[],"L":[[0,3.4,14,"#ffc878",0.55,13,1,0,3],[-6.5,5.4,-22,"#ffd080",0.28,10,0,0,16],[6.5,5.4,-22,"#ffd080",0.28,10,0,0,16],[0,0.7,-22,"#ffa020",0.4,7,1.6,0,1.6],[0,1.6,21.8,"#ffa020",0.4,7,2,0,0.4],[10.6,3.4,-61,"#ff5ca0",0.4,9,0,0,0]]},
 "l4":{"fog":["#8cdcff",84,330],"bg":"#68c4ff","hemi":["#98d0f8","#8ca468",0.56],"sun":["#fff0c0",1.1],"gk":1.4,"pool":0.4,"ao":0.4,"sh":"#6478c8","env":["#d8ecfa",0.85],"y":[-3,30],"max":80000,"g":{"exp":1.02,"sat":1.14,"vib":0.16,"con":0.24,"sh":[0.0,0.008,0.04],"hi":[1.03,1.01,0.96],"vig":0.26},
 "z":[],"L":[]},
 "l5":{"bg":"#06060e","fog":["#100e1c",32,170],"hemi":["#8c98d8","#6c3428",0.6],"sun":["#ffd088",0.6],"gk":4.2,"pool":0.35,"ao":0.78,"sh":"#5460b0","env":["#d8c8a8",0.9],"y":[-24,44],"max":110000,"box":[-48,48,-24,44,-210,58],"g":{"exp":1.2,"sat":1.16,"vib":0.18,"con":0.26,"sh":[0.008,0.008,0.035],"hi":[1.06,1.02,0.9],"vig":0.32},
@@ -1801,35 +1801,19 @@ void main(){vec3 V=normalize(cameraPosition-vW);float dist=length(vW-cameraPosit
 let BM=null,_flM=null;
 function beerMats(){if(BM)return BM;const E={envMap:ENV};const C=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g0=c.getContext('2d');g0.save();f(g0,w,h);g0.restore();retroPass(g0,w,h);const t=retroTex(new THREE.CanvasTexture(c));t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
  const rr=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
- const teak=C(512,512,(g,w,h)=>{const n=16,pw=w/n;for(let i=0;i<n;i++){let y=0;while(y<h){const L=120+rr()*260,v=150+rr()*40|0;g.fillStyle='rgb('+v+','+(v*.62|0)+','+(v*.36|0)+')';g.fillRect(i*pw,y,pw,L);
-   g.strokeStyle='rgba(60,30,10,.18)';g.lineWidth=1;for(let k=0;k<5;k++){g.beginPath();const x0=i*pw+2+rr()*(pw-4);g.moveTo(x0,y);g.bezierCurveTo(x0+rr()*6-3,y+L*.3,x0+rr()*6-3,y+L*.6,x0+rr()*4-2,y+L);g.stroke()}
-   g.fillStyle='#2a1a10';g.fillRect(i*pw,y,pw,2);y+=L}g.fillStyle='#1d130c';g.fillRect(i*pw,0,3,h)}});teak.repeat.set(1/4.5,1/4.5);
- const hull=C(1024,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,0,h);gr.addColorStop(0,'#fbfaf6');gr.addColorStop(.62,'#eceae4');g.fillStyle=gr;g.fillRect(0,0,w,h);
-   g.fillStyle='#14213d';g.fillRect(0,h*.78,w,h*.22);g.fillStyle='#d4a640';g.fillRect(0,h*.74,w,7);g.fillStyle='#e2c06a';g.fillRect(0,h*.06,w,4);
-   for(let x=40;x<w;x+=128){g.fillStyle='#9aa3ad';g.beginPath();g.arc(x,h*.42,17,0,7);g.fill();const pg=g.createRadialGradient(x-5,h*.42-5,2,x,h*.42,14);pg.addColorStop(0,'#5b7da0');pg.addColorStop(1,'#101826');g.fillStyle=pg;g.beginPath();g.arc(x,h*.42,13,0,7);g.fill()}
-   g.strokeStyle='rgba(0,0,0,.05)';for(let x=0;x<w;x+=256){g.beginPath();g.moveTo(x,0);g.lineTo(x,h*.74);g.stroke()}});
- const panel=C(512,512,(g,w,h)=>{g.fillStyle='#5a3218';g.fillRect(0,0,w,h);for(let i=0;i<60;i++){g.strokeStyle='rgba('+(30+rr()*40|0)+',14,4,.35)';g.lineWidth=1+rr()*2;g.beginPath();const y=rr()*h;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+rr()*20-10,w*.6,y+rr()*20-10,w,y+rr()*10-5);g.stroke()}
-   g.strokeStyle='#c9a24a';g.lineWidth=6;g.strokeRect(24,24,w-48,h-48);g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=2;g.strokeRect(30,30,w-60,h-60)});
- const cream=C(256,256,(g,w,h)=>{g.fillStyle='#efe4cf';g.fillRect(0,0,w,h);for(let i=0;i<500;i++){g.fillStyle='rgba(120,90,50,'+rr()*.05+')';g.fillRect(rr()*w,rr()*h,2,2)}g.fillStyle='#c9a24a';g.fillRect(0,h-6,w,6)});
- const rug=C(512,512,(g,w,h)=>{g.fillStyle='#7a1022';g.fillRect(0,0,w,h);g.strokeStyle='#d8b05a';g.lineWidth=10;g.strokeRect(14,14,w-28,h-28);g.lineWidth=3;g.strokeRect(34,34,w-68,h-68);
-   g.translate(w/2,h/2);for(let k=0;k<16;k++){g.rotate(Math.PI/8);g.fillStyle=k%2?'#1f2a5a':'#d8b05a';g.beginPath();g.ellipse(0,110,22,70,0,0,7);g.fill()}g.fillStyle='#1f2a5a';g.beginPath();g.arc(0,0,60,0,7);g.fill();g.fillStyle='#d8b05a';g.beginPath();g.arc(0,0,26,0,7);g.fill()});
- const parq=C(256,256,(g,w,h)=>{for(let y=0;y<h;y+=32)for(let x=0;x<w;x+=64){const v=120+rr()*50|0;g.fillStyle='rgb('+v+','+(v*.66|0)+','+(v*.4|0)+')';const o=(y/32)%2?32:0;g.fillRect((x+o)%w,y,62,30);g.fillRect((x+o)%w-w,y,62,30)}});
+ const teak=ugtTex('teak','#b87838');teak.repeat.set(1/6,1/6);const hull=ugtTex('hull1','#ece8e0'),k=(n,hex,o)=>M(0xffffff,Object.assign({map:ugtTex(n,hex)},o));
  const money=C(512,512,(g,w,h)=>{g.fillStyle='#3b5a36';g.fillRect(0,0,w,h);for(let i=0;i<46;i++){g.save();g.translate(rr()*w,rr()*h);g.rotate((rr()-.5)*1.1);const bw=150,bh=66;
    for(const [dx,dy] of[[0,0],[-w,0],[w,0],[0,-h],[0,h]]){g.save();g.translate(dx,dy);g.fillStyle='#cfe0c0';g.fillRect(-bw/2,-bh/2,bw,bh);g.strokeStyle='#4c7a46';g.lineWidth=4;g.strokeRect(-bw/2+5,-bh/2+5,bw-10,bh-10);
     g.fillStyle='#6a9a62';g.beginPath();g.ellipse(0,0,19,24,0,0,7);g.fill();g.fillStyle='#2f5030';g.fillRect(-4,-16,8,26);g.fillRect(-8,6,16,8);
     g.font='bold 16px Arial';g.fillStyle='#2f5030';g.fillText('100',-bw/2+10,-bh/2+22);g.fillText('100',bw/2-40,bh/2-10);g.font='bold 10px Arial';g.fillText('ГАЗБАКС',bw/2-62,-bh/2+20);g.restore()}g.restore()}});
  const ringT=C(256,64,(g,w,h)=>{for(let i=0;i<8;i++){g.fillStyle=i%2?'#f6f2ea':'#e8461e';g.fillRect(i*w/8,0,w/8,h)}g.fillStyle='rgba(0,0,0,.18)';g.fillRect(0,h*.45,w,3)});
- const keg=C(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#8e9399');gr.addColorStop(.5,'#e6e9ec');gr.addColorStop(1,'#8e9399');g.fillStyle=gr;g.fillRect(0,0,w,h);
-   g.fillStyle='#d8a020';g.fillRect(0,h*.34,w,h*.32);g.fillStyle='#1b1208';g.font='900 46px "Russo One",Arial';g.textAlign='center';g.fillText('ПИВО',w*.25,h*.56);g.fillText('ПИВО',w*.75,h*.56);
-   g.fillStyle='#c8102e';g.beginPath();g.moveTo(w*.5,h*.38);g.lineTo(w*.56,h*.62);g.lineTo(w*.44,h*.62);g.fill();g.fillStyle='#fff';g.font='bold 18px Arial';g.fillText('!',w*.5,h*.6)});
- ugtUse(teak,'teak');ugtUse(parq,'parq');
- BM={teak:M(0xffffff,{map:teak,roughness:.62}),hull:M(0xffffff,{map:hull,roughness:.22,metalness:.05,...E,envMapIntensity:.6,side:THREE.DoubleSide}),white:M(0xf4f2ec,{roughness:.3,...E,envMapIntensity:.4}),
-  chrome:M(0xe6e9ee,{metalness:1,roughness:.12,...E}),panel:M(0xffffff,{map:panel,roughness:.45,...E,envMapIntensity:.3}),cream:M(0xffffff,{map:cream,roughness:.7}),rug:M(0xffffff,{map:rug,roughness:.95}),
-  parq:M(0xffffff,{map:parq,roughness:.4,...E,envMapIntensity:.25}),gold:M(0xd8b05a,{metalness:1,roughness:.25,...E}),leather:M(0xf1ece2,{roughness:.42,...E,envMapIntensity:.3}),
-  tint:M(0x1a2430,{roughness:.05,metalness:.6,...E,envMapIntensity:1.2}),glass:Object.assign(M(0xbfe4ff,{roughness:.02,metalness:.2,transparent:true,opacity:.18,...E,depthWrite:false}),{userData:{mergeOK:1}}),
+ BM={teak:M(0xffffff,{map:teak,roughness:.62}),teakB:k('teak','#b87838',{roughness:.62}),sup:k('sup1','#ece4dc',{roughness:.4,...E,envMapIntensity:.3}),bulw:k('bulw','#ece8e0',{roughness:.4,side:THREE.DoubleSide}),strip:k('strip1','#f4ece0',{roughness:.8}),hull:M(0xffffff,{map:hull,roughness:.22,metalness:.05,...E,envMapIntensity:.6,side:THREE.DoubleSide}),white:M(0xf4f2ec,{roughness:.3,...E,envMapIntensity:.4}),
+  chrome:M(0xe6e9ee,{metalness:1,roughness:.12,...E}),panel:k('mahog','#983c20',{roughness:.4,...E,envMapIntensity:.35}),cream:k('salceil','#f0dcb8',{roughness:.7}),rug:k('rug1','#6c0c24',{roughness:.95}),
+  parq:k('parq','#ac5c28',{roughness:.35,...E,envMapIntensity:.35}),gold:M(0xd8b05a,{metalness:1,roughness:.25,...E}),leather:k('leath','#d08c50',{roughness:.42,...E,envMapIntensity:.3}),
+  tint:M(0xffffff,{map:ugtTex('wint','#283068'),roughness:.08,metalness:.1,...E,envMapIntensity:.7,emissive:0xffffff,emissiveMap:ugtTex('wint','#283068'),emissiveIntensity:.35}),glass:Object.assign(M(0xbfe4ff,{roughness:.02,metalness:.2,transparent:true,opacity:.18,...E,depthWrite:false}),{userData:{mergeOK:1}}),
   beer:M(0xe09a18,{roughness:.08,transparent:true,opacity:.82,...E,emissive:0x4a2200}),foam:M(0xfff6e2,{roughness:.8}),money:M(0xffffff,{map:money,roughness:.75}),ring:M(0xffffff,{map:ringT,roughness:.5}),
-  keg:M(0xffffff,{map:keg,metalness:.6,roughness:.3,...E}),navy:M(0x14213d,{roughness:.4,metalness:.2,...E}),orange:M(0xf0641e,{roughness:.45}),dark:M(0x22252b,{roughness:.5,metalness:.4,...E}),
-  palm:M(0x2f7a3a,{roughness:.7,side:THREE.DoubleSide}),bark:M(0x6a4a2a,{roughness:.9}),moneyT:money};
+  keg:k('keg1','#c0c8cc',{metalness:.35,roughness:.3,...E,envMapIntensity:.6}),navy:k('navy1','#101c40',{roughness:.4,...E,envMapIntensity:.4}),orange:M(0xf0641e,{roughness:.45}),dark:M(0x22252b,{roughness:.5,metalness:.4,...E}),
+  beerT:k('beert','#f0a030',{roughness:.12,...E,emissive:0xffffff,emissiveMap:ugtTex('beert','#f0a030'),emissiveIntensity:.28}),palm:M(0x2f8a3a,{roughness:.7,side:THREE.DoubleSide}),bark:M(0x6a4a2a,{roughness:.9}),moneyT:money};
  return BM}
 
 /* ---------- контур яхты, борта, палуба ---------- */
@@ -1865,7 +1849,7 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
  for(let z=30;z<58;z+=.5){const hw=hullHW(z);if(hw>0)solid(0,-1,z+.25,hw*2,1,.5)}
  const bulw=(x0,x1,z0,z1)=>solid((x0+x1)/2,0,(z0+z1)/2,x1-x0,1.65,z1-z0);
  bulw(12.8,13.3,-96,30);bulw(-13.3,-12.8,-96,30);bulw(-13,13,-96.4,-95.9);for(let z=29.5;z<58;z+=.5){const a=hullHW(z),b2=hullHW(Math.min(58,z+.5));if(a<0)continue;const lo=Math.max(0,(b2>0?b2:0)-.35),hi=a+.3;bulw(lo,hi,z,z+.5);bulw(-hi,-lo,z,z+.5)}solid(0,0,57.9,1.6,1.65,.8)
- const rail=offsetPts(out,-.12);ribbon(rail.concat([rail[0]]),0,1.02,b.white,6).material.side=THREE.DoubleSide;
+ const rail=offsetPts(out,-.12);ribbon(rail.concat([rail[0]]),0,1.02,b.bulw,6);
  // корпус ниже палубы тоже твёрдый: из воды под яхту не заплыть
  solid(-13.05,-7,-33,.5,6,126.5);solid(13.05,-7,-33,.5,6,126.5);solid(0,-7,-96.05,26.6,6,.5);for(let z=30;z<58.5;z+=.5){const hw=hullHW(Math.min(58,z+.25));if(hw<0)continue;for(const s of[-1,1])solid(s*(hw-.2),-7,z+.25,.6,6,.5)}
  // фальшборт: планширь сверху + леерное ограждение из нержавейки на стойках (высота = коллизии 1.65)
@@ -1879,7 +1863,7 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
  const salonH=5.4,winH=[1,3.7];
  // --- КАЮТ-КОМПАНИЯ x[-10.5,10.5] z[2,28] ---
  const W={floor:b.parq,wall:b.panel,ceil:b.cream};
- const yw=(x,y,z,w,h,d,face)=>{const mt=[b.white,b.white,b.white,b.white,b.white,b.white];mt[{px:0,nx:1,py:2,ny:3,pz:4,nz:5}[face]]=face==='ny'?b.cream:b.panel;return addBoxW(x,y,z,w,h,d,mt,2.4)};
+ const yw=(x,y,z,w,h,d,face)=>{const mt=[b.sup,b.sup,b.sup,b.sup,b.sup,b.sup];mt[{px:0,nx:1,py:2,ny:3,pz:4,nz:5}[face]]=face==='ny'?b.cream:b.panel;return addBoxW(x,y,z,w,h,d,mt,2.4)};
  yw(0,salonH,15,23,.5,28,'ny').userData.noCast=true;
  for(const [z,f] of[[28.5,'nz'],[1.5,'pz']]){yw(-6.8,0,z,9.4,salonH,1,f);yw(6.8,0,z,9.4,salonH,1,f);yw(0,3.4,z,4.2,salonH-3.4,1,f)}
  for(const s of[-1,1]){const x=s*11,f=s>0?'nx':'px';let cz=1;for(const [z0,z1] of[[3,9],[10,16],[17,23],[24,27]]){yw(x,0,(cz+z0)/2,1,salonH,z0-cz,f);yw(x,0,(z0+z1)/2,1,winH[0],z1-z0,f);yw(x,winH[1],(z0+z1)/2,1,salonH-winH[1],z1-z0,f);
@@ -1890,13 +1874,13 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
  {const nm=deco(new THREE.PlaneGeometry(7,1.05),new THREE.MeshBasicMaterial({map:signTex('ПЕННАЯ ЛЕДИ','#d4a640','rgba(0,0,0,0)',1024,154,'italic bold 118px "Russo One",Arial'),transparent:true}),0,4.7,29.06)}
  for(const x of[-2.6,2.6]){plight(x,3.2,30.5,0xffd7a0,.5,9)}
  // внешний облик надстройки
- decoW(0,salonH+.5,15,23.6,.12,29,b.teak);
- addBoxW(0,salonH+.5,16,18,4.2,18,b.white);for(const s of[-1,1]){const t=deco(new THREE.PlaneGeometry(16,1.3),b.tint,s*9.02,salonH+2.9,16);t.rotation.y=s*Math.PI/2}deco(new THREE.PlaneGeometry(16,1.4),b.tint,0,salonH+2.9,25.02);
+ decoW(0,salonH+.5,15,23.6,.12,29,b.teakB,6);
+ addBoxW(0,salonH+.5,16,18,4.2,18,b.sup);for(const s of[-1,1]){const t=deco(new THREE.PlaneGeometry(16,1.3),b.tint,s*9.02,salonH+2.9,16);t.rotation.y=s*Math.PI/2}deco(new THREE.PlaneGeometry(16,1.4),b.tint,0,salonH+2.9,25.02);
  decoW(0,salonH+4.7,13,14,.3,14,b.navy);{const ar=deco(new THREE.TorusGeometry(4.6,.35,10,40,Math.PI),b.white,0,salonH+4.8,10);ar.rotation.y=Math.PI/2}
  for(const [x,y,z,r] of[[-1.6,salonH+9.2,10,.7],[1.6,salonH+9.1,10,.55]])deco(new THREE.SphereGeometry(r,16,12),b.white,x,y,z);
  deco(new THREE.CylinderGeometry(.12,.16,8,8),b.chrome,0,salonH+8,10);
  // интерьер салона
- decoW(0,.012,15,21,.02,25.5,b.parq,2);{const rg=deco(new THREE.PlaneGeometry(9,12).rotateX(-Math.PI/2),b.rug,1.5,.03,14);rg.receiveShadow=true}
+ decoW(0,.012,15,21,.02,25.5,b.parq,2.4);{const rg=deco(new THREE.PlaneGeometry(9,12).rotateX(-Math.PI/2),b.rug,1.5,.03,14);rg.receiveShadow=true}
  // бар
  addBoxW(-8.2,0,14,1.6,1.12,12,b.panel,2);decoW(-8.2,1.12,14,1.9,.08,12.4,b.gold);decoW(-10.1,0,14,1.2,1.12,12,b.panel,2);decoW(-10.1,1.12,14,1.3,.06,12.2,b.gold);solid(-9.6,0,14,2.4,1.2,12);for(const z of[7.9,20.1])addBoxW(-9.6,0,z,2.4,1.12,.2,b.panel,2);
  for(let i=0;i<5;i++){const z=9.5+i*2.2;deco(new THREE.CylinderGeometry(.05,.05,.5,8),b.chrome,-8.6,1.42,z);const hd=deco(new THREE.CylinderGeometry(.07,.05,.34,8),new THREE.MeshBasicMaterial({color:[0xffc040,0xff7a2a,0x5fe0c8,0xffc040,0xff5a8a][i]}),-8.6,1.84,z)}
@@ -1911,7 +1895,7 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
   mapAnims.push(dt=>{for(const k of L3.fish){const t=lvT*.6+k.ph;k.f.position.set(Math.sin(t)*1.8,k.y+Math.sin(t*2.3)*.15,21.8+Math.cos(t*1.3)*.4);k.f.rotation.y=Math.cos(t)>0?0:Math.PI}
    if(Math.random()<dt*4)puff(new V3(rnd(-2,2),1,21.8+rnd(-.5,.5)),1,0xfff6e2,.4,1.2,-3)})}
  // колонны
- for(const [x,z] of[[-4.5,6],[4.5,6],[-4.5,24],[4.5,24]]){addBoxW(x,0,z,.7,salonH,.7,b.white,2);decoW(x,0,z,.82,.3,.82,b.gold);decoW(x,salonH-.3,z,.82,.3,.82,b.gold)}
+ for(const [x,z] of[[-4.5,6],[4.5,6],[-4.5,24],[4.5,24]]){addBoxW(x,0,z,.7,salonH,.7,b.panel,1.4);decoW(x,0,z,.82,.3,.82,b.gold);decoW(x,salonH-.3,z,.82,.3,.82,b.gold)}
  // люстра
  {const ch=new THREE.Group();ch.position.set(0,salonH-.05,14);mapGroup.add(ch);const arm=new THREE.Group();ch.add(arm);arm.add(new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,1.2,6),b.gold)).position.y=-.6;
   const cr=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.02,metalness:.1,envMap:ENV,transparent:true,opacity:.8}),og=new THREE.OctahedronGeometry(.07);
@@ -1926,7 +1910,7 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
  // джакузи с пивом
  discSolid(0,-22,3.1,0,.62,.9);
  {const jr=deco(new THREE.CylinderGeometry(3.1,3.2,.62,40,1,true),b.white,0,.31,-22);jr.material=b.white;level.push(jr);const lip=deco(new THREE.TorusGeometry(3,.12,8,48),b.teak,0,.62,-22);lip.rotation.x=Math.PI/2;
-  deco(new THREE.CylinderGeometry(2.85,2.85,.02,40),b.beer,0,.5,-22);mapAnims.push(dt=>{if(Math.random()<dt*14)puff(new V3(rnd(-2,2),.5,-22+rnd(-2,2)),2,0xfff6e2,1,.8,-4)})}
+  {const bt=deco(new THREE.CylinderGeometry(2.85,2.85,.02,40),b.beerT,0,.5,-22);bt.userData.dyn=1;mapAnims.push(dt=>{bt.rotation.y+=dt*.12})}mapAnims.push(dt=>{if(Math.random()<dt*14)puff(new V3(rnd(-2,2),.5,-22+rnd(-2,2)),2,0xfff6e2,1,.8,-4)})}
  // шезлонги
  for(const s of[-1,1])for(let i=0;i<4;i++){const x=s*9.6,z=-6-i*3.2;addChair(x,z,s)}
  // шлюпки на шлюпбалках
@@ -1947,8 +1931,8 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
   const bg=new THREE.SphereGeometry(.09,8,6),im=new THREE.InstancedMesh(bg,new THREE.MeshBasicMaterial({color:0xffd98a}),bulbs.length),o=new THREE.Object3D();bulbs.forEach((p,i)=>{o.position.set(p[0],p[1],p[2]);o.updateMatrix();im.setMatrixAt(i,o.matrix)});mapGroup.add(im)}
  plight(0,5,-12,0xffc070,.45,22);plight(0,5,-32,0xffc070,.45,22);
  // --- рубка на корме z[-56,-44] ---
- wallX(-44.5,-13.3,13.3,3.6,b.white,[{c:0,w:4.2,h:3.4}]);addDoor(0,0,-44.5,4.2,3.4,false,doorM,'slide');
- for(const s of[-1,1]){addBoxW(s*8.4,0,-50,9.8,3.6,11,b.white);addBoxW(s*8.4,3.6,-50,9.8,3.9,11,b.white)}addBoxW(0,3.9,-50.25,26.6,.3,12.5,b.white);addBoxW(0,4.2,-50,7,3.3,11,b.white);
+ wallX(-44.5,-13.3,13.3,3.6,b.sup,[{c:0,w:4.2,h:3.4}]);addDoor(0,0,-44.5,4.2,3.4,false,doorM,'slide');
+ for(const s of[-1,1]){addBoxW(s*8.4,0,-50,9.8,3.6,11,b.sup);addBoxW(s*8.4,3.6,-50,9.8,3.9,11,b.sup)}addBoxW(0,3.9,-50.25,26.6,.3,12.5,b.teakB,6);addBoxW(0,4.2,-50,7,3.3,11,b.sup);
  addBoxW(0,3.6,-50,4.6,.3,11,b.cream).userData.noCast=true;for(const s of[-1,1])addBoxW(s*2.9,0,-50,.8,3.6,11,b.panel);decoW(0,.012,-50,5,.02,11,b.parq,2);
  for(const s of[-1,1]){const t=deco(new THREE.PlaneGeometry(10,1.3),b.tint,s*13.32,5.2,-50);t.rotation.y=s*Math.PI/2}{const t=deco(new THREE.PlaneGeometry(22,1.2),b.tint,0,5.4,-44.24)}{const t=deco(new THREE.PlaneGeometry(22,1.2),b.tint,0,5.4,-55.76);t.rotation.y=Math.PI}
  wsign('КОРМА · ВЕРТОЛЁТНАЯ ▸',0,3.95,-44.22,0,5.2,.6,'#d8b05a','#1a1008');plight(0,3,-50,0xffd7a0,.5,10);
@@ -1962,7 +1946,7 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
  // --- КОРМОВАЯ ПАЛУБА z[-96,-56] ---
  wsign('ВЕРТОЛЁТНАЯ ПЛОЩАДКА',0,4.6,-55.78,Math.PI,6.4,.7,'#f6eee2','#14213d');
  // люк ракетной шахты: открывается, когда Альтушка вызывает ракету
- {const hz=storyMats().hz,dm=new THREE.MeshStandardMaterial({color:0x2b2f36,metalness:.65,roughness:.38,envMap:ENV}),g=new THREE.Group();g.position.set(0,0,-75);mapGroup.add(g);
+ {const hz=storyMats().hz,dm=l1Mats().cyl(SM.frame,2,5),g=new THREE.Group();g.position.set(0,0,-75);mapGroup.add(g);
   for(const [x,z,w,d] of[[0,-5.25,7.9,.5],[0,5.25,7.9,.5],[-3.85,0,.5,10],[3.85,0,.5,10]]){const m=new THREE.Mesh(new THREE.BoxGeometry(w,.05,d),hz);m.position.set(x,.025,z);g.add(m)}
   const tc=document.createElement('canvas');tc.width=tc.height=256;const c2=tc.getContext('2d');c2.fillStyle='#ffcf1a';c2.beginPath();c2.arc(128,128,118,0,7);c2.fill();c2.fillStyle='#111';for(let k=0;k<3;k++){c2.beginPath();c2.moveTo(128,128);c2.arc(128,128,104,-Math.PI/2+k*2.094-.52,-Math.PI/2+k*2.094+.52);c2.closePath();c2.fill()}c2.fillStyle='#ffcf1a';c2.beginPath();c2.arc(128,128,30,0,7);c2.fill();c2.fillStyle='#111';c2.beginPath();c2.arc(128,128,18,0,7);c2.fill();
   const tm=new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(tc),transparent:true,roughness:.6});const doors=[];
@@ -1973,11 +1957,10 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
   wsign('ШАХТА · НЕ СТОЯТЬ',0,.03,-69.2,0,4,.5,'#111','#ffcf1a').rotation.x=-Math.PI/2;
   L3.hatch={g,doors,glow:gl,k:0,want:0}}
  // вертолётная площадка и шахта ракеты
- {const hc=document.createElement('canvas');hc.width=hc.height=512;const g=hc.getContext('2d');g.strokeStyle='#f4f2ec';g.lineWidth=18;g.beginPath();g.arc(256,256,226,0,7);g.stroke();g.strokeStyle='#d8b05a';g.lineWidth=8;g.beginPath();g.arc(256,256,196,0,7);g.stroke();
-  g.fillStyle='#f4f2ec';g.font='900 260px Arial';g.textAlign='center';g.textBaseline='middle';g.fillText('H',256,262);const hp=deco(new THREE.PlaneGeometry(13,13).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(hc),transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2}),0,.02,-88)}
+ {l1Mark('d_heli',0,-88,13)}
 
  // бар-киоск, пальмы, шезлонги
- addBoxW(-10.8,0,-58.7,4,1.15,2.4,b.panel,2);decoW(-10.8,1.15,-58.7,4.3,.08,2.7,b.gold);deco(new THREE.CylinderGeometry(.06,.06,2.6,8),b.chrome,-10.8,2.45,-58.7);{const um=deco(new THREE.ConeGeometry(2.6,.8,16,1,true),new THREE.MeshStandardMaterial({color:0xf0641e,side:THREE.DoubleSide,roughness:.6}),-10.8,3.8,-58.7)}
+ addBoxW(-10.8,0,-58.7,4,1.15,2.4,b.panel,2);decoW(-10.8,1.15,-58.7,4.3,.08,2.7,b.gold);deco(new THREE.CylinderGeometry(.06,.06,2.6,8),b.chrome,-10.8,2.45,-58.7);{const um=deco(new THREE.ConeGeometry(2.6,.8,16,1,true),M(0xffffff,{map:ugtTex('umb3','#ff8c48'),side:THREE.DoubleSide,roughness:.7}),-10.8,3.8,-58.7)}
  for(const [x,z] of[[11.6,-58],[-11.8,-76],[11.6,-93.5],[11.6,-74]])addPalm(x,z);
  for(const s of[-1,1])for(let i=0;i<3;i++)addChair(s*9.8,-67-i*3,s);
  for(const [x,z] of[[11.6,-66],[-11.6,-82],[11.6,-84]])addBox(x,0,z,1.4,1,1.8,mats.crate);
@@ -1995,11 +1978,11 @@ function buildL3(){const m=storyMats(),b=beerMats();L3={kegs:[],rings:[],chairs:
 
 /* ---------- реквизит ---------- */
 function addChair(x,z,s){const g=new THREE.Group();g.position.set(x,0,z);mapGroup.add(g);const b=beerMats();
- const fr=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2),b.chrome);fr.position.y=.32;g.add(fr);const cu=new THREE.Mesh(new THREE.BoxGeometry(.84,.12,1.4),b.leather);cu.position.set(0,.44,.25);g.add(cu);
- const bk=new THREE.Mesh(new THREE.BoxGeometry(.84,.1,.75),b.leather);bk.position.set(0,.62,-.72);bk.rotation.x=-.75;g.add(bk);for(const dz of[-.85,.85])for(const dx of[-.38,.38]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.32,6),b.chrome);l.position.set(dx,.16,dz);g.add(l)}
+ const fr=new THREE.Mesh(new THREE.BoxGeometry(.9,.12,2),b.chrome);fr.position.y=.32;g.add(fr);const cu=new THREE.Mesh(new THREE.BoxGeometry(.84,.12,1.4),b.strip);cu.position.set(0,.44,.25);g.add(cu);
+ const bk=new THREE.Mesh(new THREE.BoxGeometry(.84,.1,.75),b.strip);bk.position.set(0,.62,-.72);bk.rotation.x=-.75;g.add(bk);for(const dz of[-.85,.85])for(const dx of[-.38,.38]){const l=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.32,6),b.chrome);l.position.set(dx,.16,dz);g.add(l)}
  g.rotation.y=s>0?.08:-.08;mergeKids(g);const box={min:new V3(x-.45,0,z-1),max:new V3(x+.45,.5,z+1)};boxes.push(box);L3.chairs.push({g,box,x,z,alive:true})}
 function breakChair(c){if(!c.alive)return;c.alive=false;const i=boxes.indexOf(c.box);if(i>=0)boxes.splice(i,1);c.g.visible=false;puff(new V3(c.x,.5,c.z),24,0xf1ece2,7,.7);puff(new V3(c.x,.5,c.z),10,0xc0c4ca,6,.6);sfx('hit',.5)}
-function addPalm(x,z){const b=beerMats();addBoxW(x,0,z,1.3,.9,1.3,b.white,2);solid(x,.9,z,.45,6,.45);decoW(x,.9,z,1.1,.05,1.1,m3dirt());const tr=new THREE.Group();tr.position.set(x,.9,z);mapGroup.add(tr);tr.userData.dyn=1;
+function addPalm(x,z){const b=beerMats();addBoxW(x,0,z,1.3,.9,1.3,b.panel,1.3);solid(x,.9,z,.45,6,.45);decoW(x,.9,z,1.1,.05,1.1,m3dirt());const tr=new THREE.Group();tr.position.set(x,.9,z);mapGroup.add(tr);tr.userData.dyn=1;
  let y=0;for(let i=0;i<6;i++){const s=new THREE.Mesh(new THREE.CylinderGeometry(.12-i*.01,.14-i*.01,.55,8),b.bark);s.position.set(Math.sin(i*.3)*.15,y+.27,0);tr.add(s);y+=.52}
  for(let i=0;i<7;i++){const lf=new THREE.Mesh(new THREE.PlaneGeometry(.5,2.2,1,4),b.palm);lf.geometry.translate(0,1.1,0);const p=lf.geometry.attributes.position;for(let k=0;k<p.count;k++){const yy=p.getY(k);p.setZ(k,-yy*yy*.18)}lf.geometry.computeVertexNormals();
   lf.position.set(Math.sin(1.8)*.15,y,0);lf.rotation.set(1.1,i/7*6.283,0,'YXZ');tr.add(lf)}mergeKids(tr)}
@@ -2185,18 +2168,24 @@ function dressL3(b){const M=(c,o)=>new THREE.MeshStandardMaterial(Object.assign(
  // кнехты, бухты каната, зонтики, столики с коктейлями, растения
  const rope=M(0xc9a26a,{roughness:.9}),iron=M(0x2a2d33,{metalness:.5,roughness:.4});
  for(const [x,z] of[[12,-12],[-12,-22],[12,-38],[-12,-62],[12,-89],[-12,-90],[4.6,45],[-4.6,45]]){deco(new THREE.CylinderGeometry(.2,.26,.55,10),iron,x,.27,z);solid(x,0,z,.56,.62,.56);deco(new THREE.CylinderGeometry(.28,.28,.08,10),iron,x,.58,z);const t=deco(new THREE.TorusGeometry(.42,.11,6,18),rope,x+(x>0?-.9:.9),.12,z+(z>40?-.9:.6));t.rotation.x=Math.PI/2}
- const umC=[0xff3fa4,0x5fe0c8,0xf2b84b,0xf0641e];[[-9.5,-8],[9.5,-30],[-5.2,40],[5.2,40]].forEach(([x,z],i)=>{deco(new THREE.CylinderGeometry(.05,.05,2.6,8),b.chrome,x,1.3,z);solid(x,0,z,.2,2.6,.2);const u=deco(new THREE.ConeGeometry(2.1,.7,12,1,true),M(umC[i],{side:THREE.DoubleSide}),x,2.75,z);u.userData.dyn=1});
+ [[-9.5,-8],[9.5,-30],[-5.2,40],[5.2,40]].forEach(([x,z],i)=>{deco(new THREE.CylinderGeometry(.05,.05,2.6,8),b.chrome,x,1.3,z);solid(x,0,z,.2,2.6,.2);const u=deco(new THREE.ConeGeometry(2.1,.7,12,1,true),M(0xffffff,{map:ugtTex('umb'+i,'#fff8ec'),side:THREE.DoubleSide}),x,2.75,z);u.userData.dyn=1});
  const glassM=new THREE.MeshPhysicalMaterial?new THREE.MeshPhysicalMaterial({color:0xffffff,transparent:true,opacity:.35,roughness:.05}):M(0xffffff,{transparent:true,opacity:.35}),cockM=M(0xff8a3a,{emissive:0x501800});
  for(const [x,z] of[[-8.6,-6],[8.6,-28],[-5.6,37.4],[5.6,37.4],[-10.4,-60.5]]){deco(new THREE.CylinderGeometry(.42,.42,.05,14),b.white,x,.62,z);solid(x,0,z,.8,.66,.8);deco(new THREE.CylinderGeometry(.04,.04,.6,6),b.chrome,x,.31,z);for(const d of[-.15,.15]){deco(new THREE.CylinderGeometry(.06,.035,.18,8),glassM,x+d,.74,z);deco(new THREE.CylinderGeometry(.05,.03,.1,8),cockM,x+d,.71,z)}}
  const pot=M(0xd8c8b0,{roughness:.8}),leaf=M(0x2f8a3a,{roughness:.7});for(const [x,z] of[[-12.2,0],[12.2,0],[-12.2,-43],[12.2,-43],[-6,30],[6,30]]){deco(new THREE.CylinderGeometry(.45,.35,.7,12),pot,x,.35,z);solid(x,0,z,.9,1.4,.9);for(let i=0;i<6;i++){const l=deco(new THREE.ConeGeometry(.12,1.2,4),leaf,x+Math.sin(i)*.15,1.1,z+Math.cos(i)*.15);l.rotation.set(Math.cos(i*1.3)*.5,0,Math.sin(i*1.3)*.5)}}
  // диджей-пульт с колонками и диско-шаром у бара на корме
  addBoxW(10.6,0,-61,2.6,1.1,1.2,M(0x1a1a20,{metalness:.3}),2);decoW(10.6,1.12,-61,2.4,.05,1,M(0x2d2f36,{emissive:0x101830}));for(const s of[-1,1]){deco(new THREE.CylinderGeometry(.36,.36,.06,18),M(0x111111),10.6+s*.6,1.16,-61);decoW(10.6+s*1.75,0,-61,.8,1.9,.8,M(0x15151a),1);solid(10.6+s*1.75,0,-61,.8,1.9,.8);deco(new THREE.CylinderGeometry(.28,.28,.05,16),M(0x333333),10.6+s*1.75,1.35,-60.58).rotation.x=Math.PI/2}
  const disco=deco(new THREE.IcosahedronGeometry(.45,2),M(0xdddddd,{metalness:1,roughness:.12,envMap:ENV,flatShading:true}),10.6,3.6,-61);disco.userData.dyn=1;deco(new THREE.CylinderGeometry(.015,.015,1.3,4),b.chrome,10.6,4.45,-61);
+ // рамы окон салона, бра, иллюминаторы рубки, роза ветров на баке
+ for(const s of[-1,1])for(const [z0,z1] of[[3,9],[10,16],[17,23],[24,27]]){const x=s*10.46,c=(z0+z1)/2,w=z1-z0;for(const [y,h] of[[.92,.12],[3.62,.12]])decoW(x,y,c,.1,h,w+.2,b.gold);for(let i=0;i<=Math.round(w/3);i++)decoW(x,1,z0+i*w/Math.round(w/3),.1,2.7,.1,b.gold)}
+ const scM=new THREE.MeshBasicMaterial({color:0xffe0a0});for(const s of[-1,1])for(const z of[9.5,16.5,23.5]){decoW(s*10.4,2.1,z,.14,.5,.2,b.gold);decoW(s*10.28,2.3,z,.16,.34,.24,scM);plight(s*9.8,2.5,z,0xffc878,.3,7)}
+ const pm=M(0xffffff,{map:ugtTex('d_port','#f0a030'),alphaTest:.5,emissive:0xffffff,emissiveMap:ugtTex('d_port','#f0a030'),emissiveIntensity:.45,roughness:.4}),pg=new THREE.PlaneGeometry(.9,.9),pt=(x,y,z,ry)=>{deco(pg,pm,x,y,z,ry).castShadow=false};
+ for(const x of[-11,-8.8,-6.6,-4.4,4.4,6.6,8.8,11]){pt(x,1.9,-43.98,0);pt(x,1.9,-55.54,Math.PI)}for(const s of[-1,1])for(const z of[-53,-50.5,-48])pt(s*13.34,1.9,z,s*Math.PI/2);for(const x of[-9,9])plight(x,2.2,-43,0xffb860,.3,8);
+ l1Mark('d_rose',0,40,7);
  // чайки
  const gullM=M(0xfafafa,{side:THREE.DoubleSide,roughness:.8}),gulls=[];for(let i=0;i<8;i++){const g=new THREE.Group(),wg=new THREE.BufferGeometry();wg.setAttribute('position',new THREE.Float32BufferAttribute([0,0,-.25,0,0,.25,1.1,.1,0],3));wg.computeVertexNormals();
   const L=new THREE.Mesh(wg,gullM),R=new THREE.Mesh(wg,gullM);R.scale.x=-1;g.add(L,R);const bd=new THREE.Mesh(new THREE.ConeGeometry(.12,.8,6).rotateX(Math.PI/2),gullM);g.add(bd);g.userData={L,R,r:rnd(18,40),h:rnd(14,26),sp:rnd(.15,.3)*(Math.random()<.5?1:-1),ph:Math.random()*6,cz:rnd(-60,30)};g.userData.dyn=1;mapGroup.add(g);gulls.push(g)}
  // острова, маяк, корабли на горизонте, плавучие бутылки-буи и надувные игрушки
- const sand=M(0xe8d39a,{roughness:.95}),hill=M(0x6f8a3c,{roughness:.9}),rock=M(0x7a6a5a,{roughness:.9});
+ const gt=(n,h,u,v)=>{const t=ugtTex(n,h);t.repeat.set(u,v);return t},sand=M(0xffffff,{map:gt('sand','#e4c07c',24,1),roughness:.95}),hill=M(0xffffff,{map:gt('jungle','#348040',16,5),roughness:.9}),rock=M(0xffffff,{map:gt('rock','#a09080',3,2),roughness:.9});
  for(const [x,z,r] of[[-190,-60,34],[210,40,40],[-160,170,26],[150,-210,30]]){deco(new THREE.CylinderGeometry(r*1.15,r*1.3,2,32),sand,x,SEA_Y-.4,z);const h=deco(new THREE.ConeGeometry(r,r*.55,24),hill,x,SEA_Y+r*.27,z);h.scale.z=.8;
   deco(new THREE.DodecahedronGeometry(r*.18,0),rock,x+r*.6,SEA_Y+1,z+r*.2);for(let i=0;i<5;i++){const a=i*1.3,px=x+Math.cos(a)*r*.75,pz=z+Math.sin(a)*r*.6;deco(new THREE.CylinderGeometry(.5,.8,10,6),M(0x8a6a40),px,SEA_Y+5,pz);deco(new THREE.ConeGeometry(4,3,7),M(0x3f8f3a),px,SEA_Y+10.5,pz)}}
  {const x=-190,z=-60;for(let i=0;i<6;i++)deco(new THREE.CylinderGeometry(2.1-i*.12,2.2-i*.12,3,16),M(i%2?0xffffff:0xd03030),x+12,SEA_Y+12+i*3,z);deco(new THREE.CylinderGeometry(1.5,1.5,2,12),M(0xfff4c0,{emissive:0xffe080,emissiveIntensity:.8}),x+12,SEA_Y+31,z);
