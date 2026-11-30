@@ -24,9 +24,9 @@ for k, L in by.items():
             fc = bm.faces.new([vs[i] for i in f]); fc.normal_update(); n = fc.normal
             for l in fc.loops: p = l.vert.co; l[uv].uv = ((p.x / 4, p.y / 4) if abs(n.z) > .5 else (p.x / 4, p.z / 4) if abs(n.y) > .5 else (p.y / 4, p.z / 4))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces); me = bpy.data.meshes.new(k); bm.to_mesh(me); me.materials.append(T.get(k) or T['stl']); col.objects.link(bpy.data.objects.new('B_' + k, me))
-def put(n, x, y, z, ry=0, s=1):
+def put(n, x, y, z, ry=0, s=1, dr=None):      # dr — куда смотрит вертикаль детали (кольца труб)
     if n not in kit: print('!! нет детали', n); return
-    o = bpy.data.objects.new('p', kit[n].data); s = s if isinstance(s, list) else [s] * 3; o.matrix_world = Matrix.Translation(G(x, y, z)) @ Matrix.Rotation(ry, 4, 'Z') @ Matrix.Diagonal((s[0], s[2], s[1], 1)); col.objects.link(o)
+    o = bpy.data.objects.new('p', kit[n].data); s = s if isinstance(s, list) else [s] * 3; o.matrix_world = Matrix.Translation(G(x, y, z)) @ (V((0, 0, 1)).rotation_difference(G(*dr)).to_matrix().to_4x4() if dr else Matrix.Rotation(ry, 4, 'Z')) @ Matrix.Diagonal((s[0], s[2], s[1], 1)); col.objects.link(o)
 for p in S['props']: put(*p)
 for p in S['pads']: put('pad', *p[:3])
 for p in S['vents']: put('vent', *p[:3])

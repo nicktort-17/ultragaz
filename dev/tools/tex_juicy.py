@@ -504,9 +504,76 @@ def marble(n, pal, vein, acc, cell=64, cnt=7, ring=0, chk=None, gr=.08, base=.34
 
 
 VEIN = ramp('#2c2c3c', '#5c5a64', '#a89870')
-t = marble('exmar', MARB, VEIN, GOLD, 128, 2, gr=.02, base=.5); t.rect(0, 0, 128, 1, .03, 0).sink(8, 8, 113, 113, .14, -.16, 1); t.save(dith=.16)
-t = marble('exflo', MARB, VEIN, GOLD, 64, 4, chk=GRAPH, gr=.03); [t.dia(x + 32, y + 32, 12, .5, 2).dia(x + 32, y + 32, 12, .95, 2, t=1).dia(x + 32, y + 32, 8, .2, 0) for x, y in ((0, 0), (64, 64))]; t.save(dith=.16)
-marble('extop', MARB, VEIN, GOLD, 128, 3, ring=1, gr=.03).save()
+def veins(t, n, pal, v=.62, L=(40, 90), w=2):
+    """жилы: ломаная со сменой направления, светлая сердцевина и тень снизу"""
+    for _ in range(n):
+        x, y = [float(q) for q in t.R.integers(0, t.n, 2)]; a = t.R.random() * 6.28
+        for k in range(int(t.R.integers(*L))):
+            a += (t.R.random() - .5) * .5 + (1.1 if t.R.random() < .04 else 0); x += math_cos(a); y += math_sin(a) * .9; ww = w if k % 23 < 16 else 1; t.rect(int(x), int(y), ww, ww, v, pal); t.rect(int(x), int(y) + ww, ww, 1, a=-.06)
+    return t
+
+
+# чёрный мрамор: четыре плиты 4 × 4 м, у каждой свои жилы (плитка 8 × 8 м)
+t = T('exmar', MARB, 256, .44); g, e_ = t.pal(GOLD), t.pal(VEIN); AA = np.ones((256, 256), bool); t.strokes(AA, 36, (20, 60), (3, 9), .05); veins(t, 13, e_, .5, (30, 90), 1); veins(t, 5, g, .42, (30, 80), 1)
+for i in range(2):
+    for j in range(2): x, y = i * 128, j * 128; t.rect(x, y, 128, 128, a=(t.R.random() - .5) * .08).grad(x, y, 128, 128, .04).rect(x, y, 128, 2, .02, 0).rect(x, y, 2, 128, .02, 0).rect(x, y + 2, 128, 1, .85, 0).rect(x + 2, y, 1, 128, .7, 0).rect(x, y + 127, 128, 1, .12, 0)
+t.save(dith=.18)
+# пол биржи: чёрные и тёплые светлые плиты, латунные вставки в углах
+t = T('exflo', MARB, 128, .3); c_, g, e_ = t.pal(ramp('#3c2c3c', '#806c6c', '#b8a08c', '#f0dcbc')), t.pal(GOLD), t.pal(VEIN)
+for i in range(2):
+    for j in range(2): x, y = i * 64, j * 64; q = (i + j) % 2; t.rect(x, y, 64, 64, .42 if q else .40, c_ if q else 0).grad(x, y, 64, 64, .05)
+t.strokes(A1, 14, (16, 40), (2, 5), .05); veins(t, 4, e_, .55, (24, 60), 1)
+for i in range(2):
+    for j in range(2): x, y = i * 64, j * 64; t.rect(x, y, 64, 1, .02, 0).rect(x, y, 1, 64, .02, 0).bev(x + 1, y + 1, 63, 63, .24, -.22); t.dia(x, y, 9, .06, 0).dia(x, y, 8, .55, g).dia(x, y, 8, .95, g, t=1).dia(x, y, 3, .15, g)
+t.save(dith=.16)
+t = marble('extop', MARB, VEIN, GOLD, 128, 0, ring=1, gr=.05, base=.40); t.strokes(A1, 8, (20, 50), (3, 7), .05); veins(t, 2, t.pal(GOLD), .45, (30, 60), 1); t.dia(64, 64, 24, .50, t.pal(GOLD), t=2).dia(64, 64, 14, .40, t.pal(GOLD), t=1); t.save(dith=.16)
+
+# панель зала: орех с золотыми тягами, чёрные филёнки (плитка 8 × 8 м, 256 px)
+t = T('expan', ramp('#24101c', '#5c3020', '#945c34', '#d8a468'), 256, .4); g, k_ = t.pal(GOLD), t.pal(GRAPH)
+for x in range(0, 256, 64):
+    for _ in range(20): t.rect(x + int(t.R.integers(2, 60)), int(t.R.integers(0, 256)), 1, int(t.R.integers(16, 60)), a=(-.10 if t.R.random() < .6 else .10))
+    t.rect(x, 0, 64, 256, a=(.05 if (x // 64) % 2 else -.02)).rect(x, 0, 3, 256, .55, g).rect(x, 0, 1, 256, .98, g).rect(x + 2, 0, 1, 256, .12, g).rect(x + 3, 0, 1, 256, .04, 0)
+    for y0, h_ in ((8, 150), (172, 76)): t.rect(x + 9, y0, 50, h_, .30, k_).sink(x + 9, y0, 50, h_, .3, -.3, 2).rect(x + 14, y0 + 5, 40, h_ - 10, .44, 0).bev(x + 14, y0 + 5, 40, h_ - 10, .24, -.26); [t.rect(x + 14 + q, y0 + 5, 1, h_ - 10, .75, g) for q in (8, 31)]
+    t.dia(x + 34, 82, 14, .5, g).dia(x + 34, 82, 14, .95, g, t=1).dia(x + 34, 82, 9, .3, k_).dia(x + 34, 82, 4, .9, g)
+for y in (0, 160): t.rect(0, y, 256, 8, .55, g).rect(0, y, 256, 2, .98, g).rect(0, y + 6, 256, 2, .10, g); [t.rect(x, y + 3, 4, 2, .2, g) for x in range(6, 256, 16)]
+t.save(dith=.2)
+# ковёр: малиновый ворс, золотые веера
+t = T('excarp', ramp('#2c0418', '#70102c', '#b02038', '#f07060'), 128, .42); g, k_ = t.pal(GOLD), t.pal(ramp('#0c2c24', '#14543c', '#248c58', '#68d498'))
+for j in range(3):
+    for i in range(2):
+        cx, cy = i * 64 + (32 if j % 2 else 0), j * 43 + 42; r_ = np.hypot((t.X - cx + 64) % 128 - 64, (t.Y - cy + 64) % 128 - 64); up = ((t.Y - cy + 64) % 128) <= 64; an = np.arctan2(-((t.Y - cy + 64) % 128 - 64), (t.X - cx + 64) % 128 - 64)
+        t.put(up & (r_ < 31), .40, 0).put(up & (r_ < 31) & (np.floor(an / np.pi * 8) % 2 == 0) & (r_ > 10), .56, 0).put(up & (np.abs(r_ - 30) < 1.2), .6, g).put(up & (np.abs(r_ - 24) < .8), .4, g).put(up & (r_ < 10), .5, k_).put(up & (np.abs(r_ - 9.5) < 1), .7, g)
+t.save(dith=.25)
+# малахит: слоистые кольца, тонкий золотой шов
+t = T('exmal', ramp('#04281c', '#0c5c3c', '#1c9460', '#7ce0a8'), 128, .4); g = t.pal(GOLD)
+for _ in range(16):
+    cx, cy = t.R.integers(0, 128, 2); dx, dy = t.d1(cx, cy); d_ = np.hypot(dx * (.7 + t.R.random() * .6), dy) + np.sin(t.X / 128 * 2 * np.pi * 2) * 2; R_ = int(t.R.integers(16, 40)); k = d_ < R_; t.v[k] = (.26 + .34 * ((d_ / 5) % 1 > .45) + .10 * np.sin(d_ * .5))[k]
+for q in (0, 64): t.rect(q, 0, 1, 128, .1, g).rect(q + 1, 0, 1, 128, .7, g).rect(0, q, 128, 1, .1, g).rect(0, q + 1, 128, 1, .7, g)
+t.save(dith=.2)
+# сейфовые ячейки: сталь, латунные номерки и ручки
+t = T('exsafe', ramp('#1c2030', '#485468', '#8c98a4', '#dce4e4'), 128, .4); g = t.pal(GOLD)
+for j in range(4):
+    for i in range(4):
+        x, y = i * 32, j * 32; t.rect(x, y, 32, 32, .06).rect(x + 1, y + 1, 30, 30, .42 + (t.R.random() - .5) * .16).grad(x + 1, y + 1, 30, 30, .08).bev(x + 1, y + 1, 30, 30, .30, -.30).rect(x + 5, y + 5, 22, 22, a=-.05).sink(x + 5, y + 5, 22, 22, .12, -.14).rect(x + 8, y + 8, 12, 6, .6, g).rect(x + 8, y + 8, 12, 1, .98, g).rect(x + 8, y + 13, 12, 1, .15, g).rect(x + 10, y + 10, 8, 2, .1, 0).disc(x + 22, y + 20, 3, .5, g).disc(x + 21, y + 19, 1, .98, g)
+t.save(dith=.2)
+# бок столба: шкала падения, 16 м → 512 px (развёртка: 16 м на плитку по обеим осям), деление — один уровень 1,8 м
+t = T('exside', MARB, 512, .30); g, r_ = t.pal(GOLD), t.pal(RED); st = 512 / 16 * 1.8
+for _ in range(26):
+    x, y = t.R.integers(0, 512, 2)
+    for _k in range(60): t.rect(int(x), int(y), 2, 1, .52); x += int(t.R.integers(-2, 3)); y += 1
+for x in range(0, 512, 128):
+    t.rect(x, 0, 4, 512, .04).rect(x + 124, 0, 4, 512, .04).rect(x + 4, 0, 1, 512, .6)
+    for k in range(1, 9): y = round(k * st); t.rect(x + 6, y - 2, 116, 4, .5, g).rect(x + 6, y - 2, 116, 1, .95, g).rect(x + 6, y + 1, 116, 1, .12, g).rect(x + 8, y + 8, 14, 2, .4, r_).rect(x + 106, y + 8, 14, 2, .4, r_); stamp(t, '−%d%%' % (k * 10), 30, x + 24, y + 12, 80, 34, .42, g)
+t.save(dith=.2)
+# решётка бездны: красная сетка на чёрном
+t = T('exgrid', ramp('#0c0004', '#3c0414', '#a0102c', '#ff405c'), 128, .06); [t.rect(q, 0, 4, 128, .62).rect(q + 1, 0, 1, 128, .98).rect(0, q, 128, 4, .62).rect(0, q + 1, 128, 1, .98) for q in (0,)]; [t.rect(q, 0, 1, 128, .30).rect(0, q, 128, 1, .30) for q in (32, 64, 96)]; t.put((t.X + t.Y) % 8 == 0, a=.03).save(dith=.2)
+# витраж храма (UV 0..1): растущий график, солнце, бутылка
+t = T('exwin', ramp('#0c0c3c', '#2c3c94', '#4c90dc', '#b8ecff', n=9), 256, .4); g, y_, r_, k_, gr_ = t.pal(GRAPH), t.pal(ramp('#a04c08', '#f09c14', '#ffd44c', '#fff8c0')), t.pal(ramp('#4c0818', '#b01c34', '#f04c58', '#ffa8a0')), t.pal(GRAPH), t.pal(ramp('#04341c', '#0c8444', '#2cdc7c', '#b0ffd0')); t.v = np.clip(.9 - t.Y / 255 * .7, 0, 1); rr = np.hypot(t.X - 128, (t.Y - 90) * 1.0); an = np.arctan2(t.Y - 90, t.X - 128); t.put((rr < 240) & (np.floor(an / np.pi * 12) % 2 == 0), a=.14).put(rr < 46, .72, y_).put(rr < 36, .9, y_)
+for i in range(8): h_ = 24 + i * 17 + (i * 37 % 23); t.rect(i * 32 + 4, 256 - h_, 24, h_, .5 + (i % 2) * .16, gr_ if i % 3 else r_)
+t.rect(112, 84, 32, 110, .55, r_).rect(112, 84, 8, 110, .8, r_).rect(120, 56, 16, 30, .6, r_).rect(118, 48, 20, 9, .7, y_).rect(112, 120, 32, 34, .85, y_).dia(128, 137, 11, .3, r_)
+for x in range(0, 256, 32): t.rect(x, 0, 3, 256, .10, k_)
+for y in range(0, 256, 36): t.rect(0, y, 256, 3, .10, k_)
+t.put((np.abs(rr - 46) < 1.6) | (np.abs(rr - 92) < 1.4), .10, k_).rect(0, 0, 256, 6, .2, k_).rect(0, 250, 256, 6, .2, k_).rect(0, 0, 6, 256, .2, k_).rect(250, 0, 6, 256, .2, k_).save(dith=.35)
 
 # ---------- сборка
 tot = sum(len(b) for b, _ in OUT.values()); js = '/* текстуры окружения: генерирует dev/tools/tex_juicy.py, руками не править */\nwindow.__UGT=' + json.dumps({k: 'data:image/png;base64,' + base64.b64encode(b).decode() for k, (b, _) in OUT.items()}, separators=(',', ':')) + ';\n'

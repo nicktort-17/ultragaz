@@ -2,7 +2,7 @@ import os,sys;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__f
 """Уровень 5 «Чёрный понедельник»: parts/exch_world.js + exch_foes.js (регион /*EXCH-BEGIN*/../*EXCH-END*/ после ISLE) и разовые хуки.
    Хуки внутри региона STORY живут в story.js, внутри PEP — в pep.js. Запускать после patch_story, isle, gz, pep, blue, director, debug."""
 s=open(INDEX).read()
-mod='/*EXCH-BEGIN*/\n'+''.join(open(os.path.join(PARTS,f)).read().strip()+'\n' for f in('exch_world.js','exch_foes.js'))+'/*EXCH-END*/'
+mod='/*EXCH-BEGIN*/\n'+''.join(open(os.path.join(PARTS,f)).read().strip()+'\n' for f in('exch_world.js','exch_foes.js')).replace('/*L5_MAP*/',open(os.path.join(PARTS,'l5_map.json')).read().strip())+'/*EXCH-END*/'
 def rep(a,b,cnt=1):
     global s
     if b in s: return
@@ -36,6 +36,9 @@ rep("addStyle(e.type==='pep'?pepWeakLbl(e):e.type==='alt'","addStyle(EX_T[e.type
 rep("function slamLand(){ring(P.pos","function slamLand(){exSlam();")
 rep("function parryOk(){pflashV=.7;","function parryOk(){exParry();pflashV=.7;")
 rep("ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4)}","ring(p,6,0xf2b84b);puff(p,30,0xf2b84b,9,.5);sfx('slam',.4);if(L5&&isHost)exSlamAt(n[0],n[1],n[2],false)}\n else if(k==='E'){if(L5&&isHost){if(n[0]===1)exPump(n[1],n[2],n[3],false);else if(n[0]===2&&L5.gongs[n[1]])exGong(L5.gongs[n[1]]);else if(n[0]===3)exFinDo()}if(L5&&n[0]===4)exGlassDo(n[1])}")
+# слитки: выстрел и взрыв
+rep("if(story)for(const v of valves){const t=raySphere(o,dir,v.pos,v.gong?1.7:.9)","/*L5C*/if(L5)wallD=exIngotHit(o,dir,wallD);if(story)for(const v of valves){const t=raySphere(o,dir,v.pos,v.gong?1.7:.9)")
+rep("function explode(pos,r,dmg,src){if(story)","function explode(pos,r,dmg,src){/*L5X*/if(L5)exIngotNear(pos,r*.8);if(story)")
 # кадр, баннеры, карточка уровня
 rep("gzFrame(dt);pepFrame(dt);","gzFrame(dt);pepFrame(dt);exFrame();")
 rep("const BANNER_ALWAYS=/*PEP2*//*PEP4*//","const BANNER_ALWAYS=/*PEP2*//*PEP4*//ОБВАЛ РЫНКА|НУЖНА ВЫСОТА|СЛИЯНИЕ|МАРЖИН|ДЕРЖИСЬ|")

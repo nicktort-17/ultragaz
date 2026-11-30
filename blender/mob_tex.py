@@ -393,6 +393,21 @@ def _sw4(im, d, r, base, hi, dark, chip, worn=1.0):
 atlas('l4kit', dict(grn=(paint, '#3c9c3c', '#8cd84c', '#14603c', '#2c7c38', 0, .7, .3), grn2=(paint, '#1c6c44', '#48a854', '#0c3c38', '#145038', 0, .75, .3), lime=(paint, '#8ccc3c', '#d0f068', '#4c9434', '#68ac34', 0, .7, .3), brk=(wood, '#b4804c', '#e4b878', '#6c4428', '#84582c', 0, .8, .4), brk2=(wood, '#845430', '#b88454', '#4c2c20', '#5c3820', 0, .85, .4),
     dwd=(wood, '#6c4428', '#a47444', '#38201c', '#482c1c', 0, .75, .4), plk=(wood, '#c8904c', '#f0c484', '#804c28', '#a0682c', 0, .7, .35), bam=(wood, '#e0bc58', '#fff0a0', '#987830', '#b89440', 0, .6, .3), thc=(fur, '#d8a848', '#ffe090', '#8c6424', '#a87c30', 0, .9, .5), sto=(paint, '#b4a894', '#e8dcc4', '#706860', '#94887c', 0, .8, .5), stn=(paint, '#787478', '#a8a4a4', '#44444c', '#585860', 0, .8, .5),
     wht=(paint, '#f4ece0', '#ffffff', '#b8b0b4', '#d8ccc4', 0, .5, .2), blu=(paint, '#2858c4', '#6c9cf0', '#142c7c', '#1c4094', 0, .45, .3), gold=(metal, '#f4b428', '#fff0a0', '#a46c10', '#c88c18', .35, .28, .3), marb=(paint, '#ece8ec', '#ffffff', '#a8a8c4', '#c8c4d4', 0, .35, .2), misc=(_sw4, '#ffffff', '#ffffff', '#ffffff', '#ffffff', 0, .6, 0)), {})
+# ---------- набор деталей уровня 5 (биржа)
+def _sw5(im, d, r, base, hi, dark, chip, worn=1.0):
+    for i, c in enumerate(('#f0e4c4', '#fff8e8', '#c01c30', '#c82038', '#3c8c5c', '#1c5c4c', '#ecd49c', '#c85040', '#4c8c3c', '#38b0c8', '#1c1828', '#f4ecd8', '#ff7c5c', '#d04c9c', '#8ce8c0', '#f8f0e4')): d.rectangle((i % 4 * 110, i // 4 * 110, i % 4 * 110 + 109, i // 4 * 110 + 109), fill=c)
+
+
+def chart(up):
+    def go(d, w, h, r, im):
+        d.rectangle((0, 0, w, h), fill=(6, 12, 16, 255)); [d.line((x, 0, x, h), fill=(24, 52, 52, 255), width=2) for x in range(0, w, 24)]; [d.line((0, y, w, y), fill=(24, 52, 52, 255), width=2) for y in range(0, h, 24)]; y = h * (.78 if up else .2); d.rectangle((0, 0, w, 5), fill=(60, 64, 76, 255))
+        for x in range(8, w - 12, 14): y2 = min(h - 18, max(16, y + (r.uniform(-16, 8) if up else r.uniform(-8, 16)))); c = (43, 255, 132, 255) if y2 < y else (255, 48, 64, 255); d.rectangle((x, min(y, y2), x + 9, max(y, y2) + 4), fill=c); d.line((x + 4, min(y, y2) - 8, x + 4, max(y, y2) + 10), fill=c, width=2); y = y2
+        d.text((8, 12), '+412%' if up else '-99%', font=font('impact.ttf', 26), fill=(43, 255, 132, 255) if up else (255, 48, 64, 255))
+    return go
+
+
+atlas('l5kit', dict(blk=(paint, '#2c2a3c', '#6c6884', '#100e1c', '#1c1a2c', 0, .28, .3), gold=(metal, '#ffc43c', '#fff8c0', '#b87c1c', '#dca02c', .4, .26, .2), brs=(metal, '#cc9034', '#fcdc90', '#7c4c18', '#a06c24', .4, .34, .3), mal=(crystal, '#148458', '#58d898', '#08442c', '#0c6444', 0, .3, .5), wal=(wood, '#8c5430', '#c88c58', '#4c2818', '#643c20', 0, .45, .35), mah=(wood, '#682c24', '#a8583c', '#341014', '#4c1c18', 0, .45, .35),
+    stl=(metal, '#7c8894', '#d0d8dc', '#3c4454', '#5c6874', .5, .36, .35), drk=(metal, '#2c3440', '#68788c', '#10141c', '#1c222c', .4, .42, .35), fab=(cloth, '#b01c34', '#e8505c', '#640c20', '#881428', 0, .85, .3), grn=(cloth, '#148c50', '#48d084', '#08482c', '#0c683c', 0, .85, .3), sto=(paint, '#38607c', '#78a8b8', '#183048', '#284c64', 0, .8, .5), misc=(_sw5, '#ffffff', '#ffffff', '#ffffff', '#ffffff', 0, .6, 0)), dict(ch0=(200, 136, chart(1)), ch1=(200, 136, chart(0))))
 # ---------- набор деталей уровня 2
 atlas('l2kit', dict(cop=(metal, '#b4562c', '#ec9c5c', '#5c2020', '#8c4028', .45, .42, .5), cop2=(metal, '#d86c24', '#ffb868', '#74202c', '#a84820', .55, .38, .4), drk=(metal, '#2c3444', '#6c7c90', '#121824', '#1c2230', .45, .48, .4), stl=(metal, '#78828c', '#c4ccd0', '#3c4454', '#545c68', .5, .42, .5), brs=(metal, '#e8a41c', '#fff090', '#8c480c', '#b87010', .6, .32, .4), red=(metal, '#d81c34', '#ff7c64', '#700a2c', '#98102c', .2, .4, .5),
     tan=(paint, '#f0d090', '#fff4cc', '#b07840', '#d0a060', 0, .6, .5), hzp=(hazard, '#ecb024', '#ffe488', '#1c1a20', '#8c5010', .2, .5, .5), wd=(wood, '#9c6030', '#d49c5c', '#4c2c20', '#643c1c', 0, .7, .6), wd2=(wood, '#744820', '#ac783c', '#38201c', '#4c2c18', 0, .7, .6), crt=(syrup, '#f08a0c', '#ffd04c', '#b04404', '#d06804', 0, .4, 1), crl=(syrup, '#ffae1c', '#fff08c', '#d87008', '#f09010', 0, .35, 1),
