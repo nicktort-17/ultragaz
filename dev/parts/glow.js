@@ -36,7 +36,7 @@ function ugBake(C){const t0=performance.now(),B=C.box||[mapB.x0-2,mapB.x1+2,C.y[
  const nx=Math.ceil(W[0]/c)+1,ny=Math.ceil(W[1]/c)+1,nz=Math.ceil(W[2]/c)+1,N=nx*ny*nz;
  // заслонки: коробки карты в сетке помельче
  let s=1;while(W[0]*W[1]*W[2]/(s*s*s)>2.5e6)s*=1.2;const ox=Math.ceil(W[0]/s),oy=Math.ceil(W[1]/s),oz=Math.ceil(W[2]/s),O=new Uint8Array(ox*oy*oz),rg=(a,b,o,n)=>{let i=Math.floor((a-o)/s+.3),j=Math.floor((b-o)/s-.3);if(j<i)i=j=Math.floor(((a+b)/2-o)/s);return[Math.max(0,i),Math.min(n-1,j)]},dr=new Set(doors.map(d=>d.box));
- for(const b of boxes){if(dr.has(b))continue;const [x0,x1]=rg(b.min.x,b.max.x,B[0],ox),[y0,y1]=rg(b.min.y,b.max.y,B[2],oy),[z0,z1]=rg(b.min.z,b.max.z,B[4],oz);for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const k=(y*oz+z)*ox;for(let x=x0;x<=x1;x++)O[k+x]=1}}
+ for(const b of boxes){if(dr.has(b)||b.ugNo)continue;const [x0,x1]=rg(b.min.x,b.max.x,B[0],ox),[y0,y1]=rg(b.min.y,b.max.y,B[2],oy),[z0,z1]=rg(b.min.z,b.max.z,B[4],oz);for(let y=y0;y<=y1;y++)for(let z=z0;z<=z1;z++){const k=(y*oz+z)*ox;for(let x=x0;x<=x1;x++)O[k+x]=1}}
  const occ=(x,y,z)=>{const i=Math.floor((x-B[0])/s),j=Math.floor((y-B[2])/s),k=Math.floor((z-B[4])/s);return i>=0&&j>=0&&k>=0&&i<ox&&j<oy&&k<oz&&O[(j*oz+k)*ox+i]};
  const clear=(x,y,z,X,Y,Z)=>{const dx=X-x,dy=Y-y,dz=Z-z,d=Math.sqrt(dx*dx+dy*dy+dz*dz),n=Math.floor((d-s*1.1)/(s*.9));for(let i=1;i<=n;i++){const t=(s*.55+(i-.5)*s*.9)/d;if(t<1&&occ(x+dx*t,y+dy*t,z+dz*t))return false}return true};
  const E=new Float32Array(N*3),D=new Float32Array(N*4),A=new Float32Array(N),S=new Uint8Array(N),at=(i,j,k)=>(j*nz+k)*nx+i;

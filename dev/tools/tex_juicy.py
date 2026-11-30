@@ -62,7 +62,7 @@ STEEL, IRON, GRAPH = ramp('#1c2034', '#48546c', '#8494a4', '#dce4e4'), ramp('#0c
 COP, COPD, BRICK = ramp('#300a1c', '#8c341c', '#d8743c', '#ffd088'), ramp('#1c0a18', '#582418', '#a0542c', '#eca85c'), ramp('#1c0c18', '#4c201c', '#904828', '#d89058')
 WOOD, WOODD, AMB = ramp('#3a1420', '#904c20', '#d48c3c', '#ffdc94'), ramp('#260e18', '#5c2c18', '#9c5828', '#e0a05c'), ramp('#7a2000', '#d86800', '#ffa81c', '#fff0a0')
 SAND, GRASS, GRASD = ramp('#b88850', '#e4c07c', '#ffe4ac', '#fff8dc'), ramp('#0c3430', '#247034', '#5ca830', '#c8e058'), ramp('#082a30', '#14543c', '#348040', '#88c04c')
-ROCK, STONE, WHITE = ramp('#2c2438', '#645868', '#a09080', '#f0dcb4'), ramp('#54404c', '#a88060', '#e0bc88', '#fff0cc'), ramp('#7890b8', '#c8d4dc', '#f6f0e0', '#ffffff')
+ROCK, STONE, WHITE = ramp('#3c2c48', '#84706c', '#c8a884', '#fce8bc'), ramp('#54404c', '#a88060', '#e0bc88', '#fff0cc'), ramp('#7890b8', '#c8d4dc', '#f6f0e0', '#ffffff')
 AQUA, MARB, GREEN = ramp('#0c4c8c', '#1c9cc4', '#68dcdc', '#e4fff4'), ramp('#0a0a14', '#20202e', '#42425a', '#9c9cb4'), ramp('#06201c', '#0e4434', '#248058', '#8cd09c')
 
 
@@ -438,7 +438,7 @@ def cobble(n, pal, cnt, rmin, size=256, gap=.08, jit=.16):
 
 ALL = np.ones((256, 256), bool); A1 = np.ones((128, 128), bool)
 cobble('path', ramp('#3a2834', '#886048', '#cca068', '#f8e0a8'), 70, 4).strokes(ALL, 40, (5, 12), (2, 4), .05).save()
-t = cobble('rock', ROCK, 34, 3, jit=.2, gap=.14); t.strokes(t.v > .2, 90, (10, 34), (3, 6), .07).save()
+t = cobble('rock', ROCK, 34, 3, jit=.15, gap=.14); t.strokes(t.v > .2, 90, (10, 34), (3, 6), .07).save()
 brick('stone', STONE, 64, 32, .1, .06).strokes(A1, 14, (8, 20), (2, 4), .05).save()
 t = T('pooltile', AQUA, v=.6)
 for i in range(8):
@@ -448,10 +448,42 @@ slab('pave', STONE, RED, 64, .1, .06, cor=False).save()
 t = T('plaza', STONE, v=.55); q, g = t.pal(ramp('#0c3c5c', '#1c7c8c', '#58b4a4', '#d8f4e0')), t.pal(GOLD)
 for i in range(2):
     for j in range(2):
-        x, y = i * 64, j * 64; t.rect(x, y, 64, 64, .6 if (i + j) % 2 else .48).rect(x, y, 64, 2, .1).rect(x, y, 2, 64, .1).bev(x + 2, y + 2, 62, 62, .2, -.2)
+        x, y = i * 64, j * 64; t.rect(x, y, 64, 64, .46 if (i + j) % 2 else .36).rect(x, y, 64, 2, .1).rect(x, y, 2, 64, .1).bev(x + 2, y + 2, 62, 62, .2, -.2)
         if (i + j) % 2: t.dia(x + 33, y + 33, 20, .5, q).dia(x + 33, y + 33, 20, .7, g, t=2).dia(x + 33, y + 33, 12, .75, q).dia(x + 33, y + 33, 5, .7, g)
 t.save()
 T('stucco', WHITE, v=.72).strokes(A1, 46, (14, 34), (3, 7), .07).save()
+# солома: ряды снопов, тень под каждым рядом
+t = T('thatch', ramp('#4c2c1c', '#98682c', '#d8a848', '#ffe498'), 128, .5)
+for y in range(0, 128, 32):
+    for x in range(0, 128, 3): h_ = int(t.R.integers(24, 36)); b = .42 + (t.R.random() - .5) * .34; t.rect(x, y, 3, h_, b).rect(x, y, 1, h_, b + .14).rect(x, y + h_ - 2, 3, 2, .12)
+    t.grad(0, y, 128, 32, .16)
+t.save(dith=.2)
+# полосатый храм: синие и белые ряды плит, блик сверху и тень снизу каждого ряда
+t = T('strp', ramp('#7c84b8', '#b8c0dc', '#f0ece4', '#ffffff'), 128, .72); n_ = t.pal(ramp('#0c1450', '#1c3494', '#3468d0', '#78b4ff'))
+for y in range(0, 128, 32):
+    for q_, yy, r_ in ((.66, y, 0), (.5, y + 16, n_)):
+        for k, x in enumerate(range(0, 128, 32)): xx = x + (16 if (yy // 16) % 2 else 0); t.rect(xx, yy, 32, 16, q_ + (t.R.random() - .5) * .16, r_).rect(xx, yy, 32, 1, .95, r_).rect(xx, yy + 14, 32, 2, .16, r_).rect(xx, yy, 1, 16, .25, r_).rect(xx + 1, yy + 1, 1, 12, .85, r_)
+t.save(dith=.2)
+# живая изгородь: мелкий лист крупными мазками, редкие цветы
+t = T('hedge', ramp('#0c2c30', '#1c6438', '#48a03c', '#c4ec70'), 128, .12); f_ = t.pal(ramp('#8c1c5c', '#e0408c', '#ff9cc0', '#fff0f4'))
+for k in range(520):
+    cx, cy = t.R.integers(0, 128, 2); r_ = int(t.R.integers(3, 7)); dx, dy = t.d1(cx, cy); b = .16 + .5 * k / 520 + (t.R.random() - .5) * .16; t.put(dx + dy <= r_, b).put((dx + dy <= r_) & (((t.Y - cy + 64) % 128) < 64 - r_ * .3), b + .18)
+for k in range(9): cx, cy = t.R.integers(0, 128, 2); t.dia(cx, cy, 4, .6, f_).dia(cx, cy, 2, .95, f_)
+t.save(dith=.2)
+planks('dwood', ramp('#1c1424', '#4c2c2c', '#84543c', '#c89464'), 32).save()
+# дневное тонированное стекло: небо, облака, пальма в отражении (UV 0..1)
+t = T('winb', ramp('#0c2448', '#1c5490', '#4ca4d4', '#b4ecf4', n=9)); k_, w_, p_ = t.pal(GRAPH), t.pal(WHITE), t.pal(ramp('#081c38', '#10385c', '#1c5c74')); t.v = np.clip(.9 - (t.Y / 127) ** 1.1 * .78, 0, 1)
+for cx, cy, r_ in ((30, 34, 12), (44, 38, 9), (90, 24, 10), (104, 28, 7)): t.put((np.hypot((t.X - cx) / 1.6, t.Y - cy) < r_ * .6), .7, w_)
+t.put((np.abs(t.X - 78 - (t.Y - 60) * .12) < 3) & (t.Y > 60), .4, p_); [t.put((np.abs((t.Y - 60) - (t.X - 80) * a) < 4 - np.abs(t.X - 80) * .12) & ((t.X - 80) * q > 0) & (np.abs(t.X - 80) < 24), .6, p_) for a, q in ((.5, 1), (-.25, 1), (.25, -1), (-.5, -1))]
+for a in (20, 34, 92): t.put(np.abs(t.X + t.Y * .6 - a * 2) < (5 if a != 34 else 2), a=.14)
+for x in range(0, 128, 32): t.rect(x, 0, 2, 128, .3, k_).rect(x, 0, 1, 128, .7, k_)
+t.rect(0, 0, 128, 5, .35, k_).rect(0, 123, 128, 5, .3, k_).save(dith=.4)
+# картина в доме: золотая рама, банка-луна над морем
+t = T('art', ramp('#1c1450', '#5c2c84', '#d0508c', '#ffb47c', n=9), 128, .5); g, n_, w_ = t.pal(GOLD), t.pal(ramp('#0c1450', '#1c3494', '#3468d0', '#a0d0ff')), t.pal(CREAM); t.v = np.clip(.1 + t.Y / 127 * 1.1, 0, 1)
+t.rect(0, 82, 128, 46, .4, n_); [t.rect(int(t.R.integers(8, 110)), y, int(t.R.integers(8, 26)), 2, .8, n_) for y in range(86, 118, 4)]
+t.disc(64, 56, 30, .8, w_).disc(64, 56, 30, .5, w_) if 0 else t.put(np.hypot(t.X - 64, t.Y - 56) < 30, .7, w_).put((np.hypot(t.X - 64, t.Y - 56) < 30) & (t.X - 64 > 8), .5, w_); t.rect(53, 34, 22, 44, .5, n_).rect(53, 34, 5, 44, .75, n_).rect(55, 30, 18, 4, .7, 1).rect(55, 78, 18, 4, .4, 1).rect(53, 50, 22, 10, .9, w_)
+for q in ((0, 0, 128, 9), (0, 119, 128, 9), (0, 0, 9, 128), (119, 0, 9, 128)): t.rect(*q, .55, g)
+t.bev(0, 0, 128, 128, .4, -.4, 2).sink(8, 8, 112, 112, .35, -.4, 2); t.save(dith=.3)
 
 
 # ---------- биржа (уровень 5)
