@@ -9,6 +9,7 @@ def rep(a,b,cnt=1):
     assert s.count(a)==cnt,('anchor',a[:90],s.count(a));s=s.replace(a,b)
 
 JS=r'''/*BLUE4*/
+const _UP=new V3(0,1,0);
 const BLUE_T={vend:1,can:1,drone:1,golem:1,keto:1},BLUE=0x2f6bff,BLUE_L=0x8cc0ff;
 function blueOn(type){return(curMap==='l4'||curMap==='l5')&&!!BLUE_T[type]}
 function blueCanvas(src){const c=document.createElement('canvas');c.width=src.width;c.height=src.height;const g=c.getContext('2d');g.drawImage(src,0,0);const im=g.getImageData(0,0,c.width,c.height),d=im.data;
