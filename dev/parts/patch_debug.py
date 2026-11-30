@@ -42,5 +42,5 @@ rep("updFx(dt);if(typeof updSoda==='function')updSoda(dt);","/*DBR7*/updFx(dt*db
 rep("if(!locked&&state==='play'&&!noLock)pause()","if(!locked&&state==='play'&&!noLock&&/*DBR8*/!dbrOpen())pause()")
 rep("const r=moveBody(P.pos,P.vel,.4,P.slide?.9:1.75,dt,true);P.grounded=r.ground;",
     "const r=/*DBR9*/dbrNoclip()?dbrNoclipMove(dt,wish):moveBody(P.pos,P.vel,.4,P.slide?.9:1.75,dt,true);P.grounded=r.ground;")
-rep("else if(id==='l4')buildL4();else buildFactory();","else if(id==='l4')buildL4();else if(id==='dbg')/*DBR11*/dbrBuild();else buildFactory();")
+if '/*DBR11*/' not in s: rep("else if(id==='l4')buildL4();else buildFactory();","else if(id==='l4')buildL4();else if(id==='dbg')/*DBR11*/dbrBuild();else buildFactory();")
 open(INDEX,'w').write(s);print('debug ok')

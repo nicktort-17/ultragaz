@@ -422,7 +422,7 @@ function jellyAnim(e,dt){const u=e.g.userData.j;if(!u)return;const t=T*3.2+e.see
  u.arms.forEach((a,i)=>a.rotation.x=Math.sin(t*.8+i*2)*.25)}
 
 /* Карамельная Царица: босс второго уровня */
-/*v9*/function buildQueen(g,mm){if(typeof QUEEN_T!=='undefined'&&QUEEN_T&&QUEEN_T!=='load')return buildQueenM(g,mm);const E={envMap:ENV,envMapIntensity:1.1},car=mm(0xd8801f,{roughness:.1,metalness:.05,transparent:true,opacity:.86,...E}),car2=mm(0xa8500e,{roughness:.14,metalness:.05,transparent:true,opacity:.92,...E}),gold=mm(0xf2c14b,{metalness:1,roughness:.2,...E});
+/*v9*/function buildQueen(g,mm){if(typeof bmReady==='function'&&bmReady('queen'))return queenBuild2(g,mm);if(typeof QUEEN_T!=='undefined'&&QUEEN_T&&QUEEN_T!=='load')return buildQueenM(g,mm);const E={envMap:ENV,envMapIntensity:1.1},car=mm(0xd8801f,{roughness:.1,metalness:.05,transparent:true,opacity:.86,...E}),car2=mm(0xa8500e,{roughness:.14,metalness:.05,transparent:true,opacity:.92,...E}),gold=mm(0xf2c14b,{metalness:1,roughness:.2,...E});
  const lathe=(pts,mat,par=g)=>{const m=new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r,y])=>new THREE.Vector2(r,y)),40),mat);par.add(m);return m};
  lathe([[5.6,-1.2],[4.9,.3],[3.9,1.5],[2.9,2.7],[2.05,3.9],[1.62,4.6]],car2);
  lathe([[1.62,4.45],[1.44,5.1],[1.82,6.1],[2.36,7.2],[2.56,7.9],[2.12,8.6],[1.02,9.1],[.62,9.32],[.001,9.34]],car);
@@ -496,7 +496,7 @@ function queenAnim(e,dt){const q=e.g.userData.q;if(!q)return;queenSyrupFx(e,dt);
   if(a===1&&s>0){x=-2.5;z=s*.4;el=-.9}else if(a===2){z=s*2.65;x=-.2;el=-.25}else if(a===3){z=s*.4;x=-1.25;el=-.2}else if(a===4&&s>0){x=-1.45;z=s*.25;el=-.05}else if(a===5){z=s*2.2;x=0;el=-.3}else if(a===6){z=s*1.6;x=-.3;el=-.6}else if(a===7){z=s*(1.9+Math.sin(t*9+s)*.25);x=.4;el=-1.3}else if(a===8){z=s*(1.5+Math.sin(t*5+s*1.5)*.35);x=-.5+Math.sin(t*5)*.4;el=-.35}else if(a===9){z=s*.7;x=-2.3+Math.abs(Math.sin(t*3))*.6;el=-.15}else if(a===10){z=s*(.14+Math.sin(t*1.7+s)*.03);x=.3+(e.gzColl||0)*.7;el=-.3-(e.gzColl||0)*.4}
   A.sh.rotation.z+=(z-A.sh.rotation.z)*k;A.sh.rotation.x+=(x-A.sh.rotation.x)*k;A.el.rotation.x+=(el-A.el.rotation.x)*k}
  if(q.model)queenArms(e,q,t);q.head.rotation.z=Math.sin(t*.8)*.06;q.head.rotation.x=(a===2?-.25:a===3?.2:a===10?.45:0)+Math.sin(t*.6)*.04;const hp=1+.14*Math.sin(t*5);q.heart.scale.setScalar(hp);q.heart.rotation.y+=dt;q.glow.material.opacity=.7+.3*Math.sin(t*5);if(a===10)gzQueenPost(e,q);
- q.heartM.color.setHex(drainT>0?0xffffff:0xfff2c8);q.hairs.forEach((h,i)=>h.rotation.z=Math.sin(t*1.3+i)*.12);
+ q.heartM.color.setHex(drainT>0?0xffffff:0xfff2c8);q.hairs.forEach((h,i)=>h.rotation.z=Math.sin(t*1.3+i)*.12);if(q.v2)queenAnim2(e,q,dt,a,t);
  if(Math.random()<dt*8){const an=Math.random()*6.28,r=rnd(2,3.5);puff(new V3(e.pos.x+Math.sin(an)*r,e.pos.y+rnd(2,6),e.pos.z+Math.cos(an)*r),1,0xd8801f,.5,1,10)}}
 const _wh=new V3();
 function weakHit(e,o,dir){if(e.type==='bull'||e.type==='bear')return exWeak(e,o,dir);if(e.type==='pep')return pepWeak(e);if(e.type!=='queen'||!e.g.userData.q)return false;e.g.userData.q.heart.getWorldPosition(_wh);const t=raySphere(o,dir,_wh,1.05*(e.qs||1));return t!==null}

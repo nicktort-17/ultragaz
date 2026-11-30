@@ -25,7 +25,7 @@ rep("   else if(dist<4.6&&e.cd<=0)e.wind=.85;","   else if(e.tw>0){e.tw-=dt;if(e
 rep("{enemyShot(pc.set(e.pos.x,e.pos.y+4,e.pos.z),t,17,20,.55,0xf3efe6);e.cd2=rnd(3,4.5)}","e.tw=.5;")
 # смерть: обломки, таяние
 rep("if(corpse)spawnCorpse(e);","if(corpse)spawnCorpse(e);else if((!quiet||src==='self')&&BM_T[e.type])bmDie(e);")
-rep("if(e.type==='pep')pepGone(e);scene.remove(e.g);puff(center(e),40,0x5a1f0e,9,1)}","if(e.type==='pep')pepGone(e);scene.remove(e.g);if(BM_T[e.type])bmDie(e);else if(EX_T[e.type])exDie2(e);puff(center(e),40,0x5a1f0e,9,1)}")
+rep("if(e.type==='pep')pepGone(e);scene.remove(e.g);","if(e.type==='pep')pepGone(e);scene.remove(e.g);if(BM_T[e.type])bmDie(e);else if(EX_T[e.type])exDie2(e);")
 rep("gzFrame(dt);pepFrame(dt);exFrame();","gzFrame(dt);pepFrame(dt);exFrame();bmFrame(dt);")
 # Бананини: замах перед броском
 rep("if(e.cd2<=0&&dist>5&&los(center(e,pc),new V3(t.pos.x,t.pos.y+1,t.pos.z))){enemyShot(pc.set(e.pos.x,e.pos.y+3,e.pos.z),t,19,15,.34,0xffe135);e.cd2=rnd(1.8,2.8)}",
