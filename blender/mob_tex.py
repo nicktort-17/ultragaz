@@ -201,6 +201,25 @@ def bottle(body, dark, txt):
     return go
 
 
+_RAW = {}
+def _raw(n):
+    import numpy as np, tempfile
+    if n not in _RAW: _RAW[n] = np.asarray(Image.open(os.path.join(tempfile.gettempdir(), 'ug_mob', 'retro', n + '.png')).convert('L'), float) / 255
+    return _RAW[n]
+def photo(src):
+    """фактура из dev/tools/tex_retro.py (карта яркости r_*), раскрашенная по базе, кромке и тени; сколы — из карты камня"""
+    def go(im, d, r, base, hi, dark, chip, worn=1.0):
+        import numpy as np
+        oy, ox = r.randrange(256), r.randrange(256); big = lambda n, a, b: np.tile(np.roll(_raw(n), (a, b), (0, 1)), (2, 2))[:T, :T]; L = big(src, oy, ox); v = np.clip(.5 + (L - L.mean()) * 1.9, 0, 1)[..., None]; D_, B_, H_ = [np.array(c[:3], float) for c in (dark, base, hi)]; c = np.where(v < .5, D_ + (B_ - D_) * v * 2, B_ + (H_ - B_) * (v - .5) * 1.5)
+        R2 = big('r_rock', oy + 77, ox + 31); k = np.clip((R2.mean() * .62 - R2) * 9, 0, 1)[..., None] * min(1, .8 * worn); c = c * (1 - k) + np.array(chip[:3], float) * (.6 + v * .8) * k
+        im.paste(Image.fromarray(np.clip(c, 0, 255).astype('uint8')).convert('RGBA'), (0, 0))
+    return go
+def phaz(im, d, r, base, hi, dark, chip, worn=1.0):
+    import numpy as np
+    hazard(im, d, r, base, hi, dark, chip, .2); a = np.asarray(im.convert('RGB'), float); L = np.tile(_raw('r_metal'), (2, 2))[:T, :T, None]; im.paste(Image.fromarray(np.clip(a * (.35 + .65 * L / L.mean()), 0, 255).astype('uint8')).convert('RGBA'), (0, 0))
+PM, PW, PR = photo('r_metal'), photo('r_wood'), photo('r_rock')
+
+
 def atlas(name, mats, decals):
     """mats: имя → (стиль, база, кромка, тень, скол, металл, шероховатость, износ)"""
     im = Image.new('RGBA', (SZ, SZ), (0, 0, 0, 0)); mr = Image.new('RGB', (SZ // 8, SZ // 8), (0, 160, 0)); J = {'size': SZ, 'mat': {}, 'dec': {}}
@@ -215,6 +234,7 @@ def atlas(name, mats, decals):
         assert y + hh < SZ, 'декали не влезли: ' + name
         t = Image.new('RGBA', (w, hh), (0, 0, 0, 0)); fn(ImageDraw.Draw(t), w, hh, random.Random(k), t); im.paste(t, (x, y)); J['dec'][k] = [x, y, w, hh]; x += w + 12; h = max(h, hh)
     dm.rectangle((0, rows * T // 8, SZ, SZ), fill=(0, 150, 0))
+    if name == 'l2kit': im = im.convert('RGB').quantize(220, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE)      # фактура шумная: палитра вместо полного цвета
     im.save(os.path.join(OUT, name + '_c.png'), optimize=True); mr.save(os.path.join(OUT, name + '_mr.png')); json.dump(J, open(os.path.join(OUT, name + '.json'), 'w'))
     print(name, len(mats), 'материалов', os.path.getsize(os.path.join(OUT, name + '_c.png')) // 1024, 'КБ')
 
@@ -360,6 +380,6 @@ atlas('hero', dict(arm=(metal, '#e6e6e6', '#ffffff', '#8e8e8e', '#5a5a5a', .2, .
 atlas('queen', dict(honey=(syrup, '#ff9d1c', '#ffd468', '#e07808', '#c86f10', 0, .40, 1), amber=(syrup, '#ee7a0a', '#ffb03c', '#b85004', '#a64a17', 0, .40, 1), deep=(syrup, '#a03e0a', '#e07a1c', '#7a2c06', '#4b1f0d', 0, .40, 1), burnt=(syrup, '#84300a', '#c8601a', '#521a04', '#3a1206', 0, .42, 1),
     dark=(syrup, '#4a1c0c', '#86401a', '#260d05', '#1c0a04', 0, .25, 1), sug=(sugar, '#f4e6cc', '#fffaf0', '#b89a70', '#d8bc90', 0, .8, 1), spike=(crystal, '#4a1c0e', '#a0501f', '#240a05', '#3a160a', 0, .2, 1), gold=(metal, '#f2b430', '#fff0a0', '#b0740e', '#a86c10', .35, .34, .6)), {})
 # ---------- набор деталей уровня 2
-atlas('l2kit', dict(cop=(metal, '#7e3226', '#c06648', '#3e1410', '#5a4034', .45, .42, 1.1), cop2=(metal, '#9a4a2c', '#dc8a58', '#4e2010', '#6a4434', .55, .38, .9), drk=(metal, '#2c2a2e', '#625e64', '#141316', '#1e1c20', .45, .48, .8), stl=(metal, '#8c8680', '#c0b8ae', '#4c4844', '#6a5c50', .5, .42, 1.1), brs=(metal, '#c8942e', '#ffe08a', '#74500f', '#6a4a14', .6, .32, .8), red=(metal, '#b8242a', '#f0685a', '#6a1014', '#4a2a2a', .2, .4, 1),
-    tan=(paint, '#cbb488', '#f0e0b8', '#8c7650', '#a08a60', 0, .6, 1), hzp=(hazard, '#e0a02a', '#ffd880', '#1e1a18', '#5a4020', .2, .5, 1), wd=(wood, '#8a5a30', '#c08a54', '#4a2c14', '#5a3818', 0, .7, 1), wd2=(wood, '#6a4020', '#a0703c', '#361e0c', '#442812', 0, .7, 1), crt=(syrup, '#c8700e', '#ffb44a', '#8a4206', '#a05010', 0, .4, 1), crl=(syrup, '#e8900e', '#ffd070', '#b05c06', '#c87010', 0, .35, 1),
-    crd=(syrup, '#7e3c08', '#c8761e', '#4a1e04', '#5a2806', 0, .45, 1), sug=(sugar, '#f4e6cc', '#fffaf0', '#b89a70', '#d8bc90', 0, .8, 1), brk=(wood, '#4e2820', '#84503c', '#28120e', '#34180f', 0, .8, 1)), {})
+atlas('l2kit', dict(cop=(PM, '#7e3226', '#c06648', '#3e1410', '#5a4034', .45, .42, 1.1), cop2=(PM, '#9a4a2c', '#dc8a58', '#4e2010', '#6a4434', .55, .38, .9), drk=(PM, '#2c2a2e', '#625e64', '#141316', '#1e1c20', .45, .48, .8), stl=(PM, '#8c8680', '#c0b8ae', '#4c4844', '#6a5c50', .5, .42, 1.1), brs=(PM, '#c8942e', '#ffe08a', '#74500f', '#6a4a14', .6, .32, .8), red=(PM, '#b8242a', '#f0685a', '#6a1014', '#4a2a2a', .2, .4, 1),
+    tan=(PM, '#cbb488', '#f0e0b8', '#8c7650', '#a08a60', 0, .6, 1), hzp=(phaz, '#e0a02a', '#ffd880', '#1e1a18', '#5a4020', .2, .5, 1), wd=(PW, '#8a5a30', '#c08a54', '#4a2c14', '#5a3818', 0, .7, 1), wd2=(PW, '#6a4020', '#a0703c', '#361e0c', '#442812', 0, .7, 1), crt=(PR, '#c8700e', '#ffb44a', '#8a4206', '#a05010', 0, .4, 1), crl=(PR, '#e8900e', '#ffd070', '#b05c06', '#c87010', 0, .35, 1),
+    crd=(PR, '#7e3c08', '#c8761e', '#4a1e04', '#5a2806', 0, .45, 1), sug=(PR, '#f4e6cc', '#fffaf0', '#b89a70', '#d8bc90', 0, .8, 1), brk=(PW, '#4e2820', '#84503c', '#28120e', '#34180f', 0, .8, 1)), {})

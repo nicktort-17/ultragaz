@@ -1,6 +1,6 @@
 /* ================= ОСТРОВ: постройки, реквизит, живность ================= */
 function isleMats(){if(L4&&L4.M)return L4.M;let sd=17;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
- const T=(w,h,f,rep)=>{const t=cTex(w,h,f);t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);return t};
+ const T=(w,h,f,rep)=>{const t=retroTex(cTex(w,h,(g,w,h)=>{g.save();f(g,w,h);g.restore();retroPass(g,w,h)}));t.wrapS=t.wrapT=THREE.RepeatWrapping;if(rep)t.repeat.set(rep[0],rep[1]);return t};
  const plank=T(512,512,(g,w,h)=>{for(let i=0;i<8;i++){const v=140+r()*40|0;const gr=g.createLinearGradient(0,i*64,0,i*64+60);gr.addColorStop(0,`rgb(${v},${v*.72|0},${v*.48|0})`);gr.addColorStop(1,`rgb(${v*.85|0},${v*.6|0},${v*.4|0})`);g.fillStyle=gr;g.fillRect(0,i*64,w,60);
    for(let k=0;k<40;k++){g.strokeStyle=`rgba(70,45,25,${.15+r()*.2})`;g.lineWidth=1;g.beginPath();const y=i*64+r()*60;g.moveTo(0,y);g.bezierCurveTo(w*.3,y+r()*6-3,w*.7,y+r()*6-3,w,y);g.stroke()}
    g.fillStyle='#3a2618';g.fillRect(0,i*64+60,w,4);const x=r()*w;g.fillRect(x,i*64,3,60);for(const xx of[x+12,x-12]){g.fillStyle='#555';g.beginPath();g.arc(xx,i*64+14,2.5,0,7);g.arc(xx,i*64+46,2.5,0,7);g.fill()}}});
@@ -18,6 +18,7 @@ function isleMats(){if(L4&&L4.M)return L4.M;let sd=17;const r=()=>(sd=(sd*16807)
  const net=T(256,64,(g,w,h)=>{g.strokeStyle='#f4f4f0';g.lineWidth=2;for(let x=0;x<=w;x+=12){g.beginPath();g.moveTo(x,0);g.lineTo(x,h);g.stroke()}for(let y=0;y<=h;y+=12){g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke()}g.fillStyle='#f4f4f0';g.fillRect(0,0,w,7)});
  const cloth=T(256,256,(g,w,h)=>{g.fillStyle='#fbf8f0';g.fillRect(0,0,w,h);for(let x=0;x<w;x+=64){g.fillStyle='rgba(60,150,190,.55)';g.fillRect(x+6,0,18,h);g.fillStyle='rgba(60,150,190,.25)';g.fillRect(x+28,0,5,h)}g.fillStyle='rgba(0,0,0,.05)';for(let i=0;i<500;i++)g.fillRect(r()*w,r()*h,1,6);g.fillStyle='#d8a838';g.fillRect(0,h-14,w,10);for(let x=0;x<w;x+=10){g.fillRect(x,h-4,5,4)}});
  const parasol=(a,b)=>T(256,256,(g,w,h)=>{for(let i=0;i<16;i++){g.fillStyle=i%2?a:b;g.beginPath();g.moveTo(w/2,h/2);g.arc(w/2,h/2,w*.71,i/16*6.283,(i+1)/16*6.283);g.fill()}});
+ ugtUse(plank,'plank');ugtUse(stone,'stone');ugtUse(tile,'pooltile');ugtUse(pave,'pave');ugtUse(plaza,'plaza');ugtUse(stucco,'stucco');ugtUse(slat,'slat');
  const M=(o)=>new THREE.MeshStandardMaterial(Object.assign({roughness:.7},o));
  return {plank:M({map:plank,roughness:.85}),thatch:M({map:thatch,roughness:.95,side:THREE.DoubleSide}),fringe:M({map:fringe,alphaTest:.4,side:THREE.DoubleSide,roughness:.95,transparent:false}),bamboo:M({map:bamboo,roughness:.6}),
   stone:M({map:stone,roughness:.85}),tile:M({map:tile,roughness:.25,envMap:ENV,envMapIntensity:.4}),pave:M({map:pave,roughness:.85,color:0xbfb4a2}),plaza:M({map:plaza,roughness:.85,color:0xb3a894}),stripe:M({map:stripe,roughness:.45}),stucco:M({map:stucco,roughness:.65,color:0xe8e4da}),slat:M({map:slat,roughness:.75}),

@@ -6,7 +6,9 @@ A = sys.argv[sys.argv.index('--') + 1:]; OUT = A[0]; WANT = A[1:]; S = json.load
 G = lambda x, y, z: V((x, -z, y)); sc = bpy.context.scene; col = bpy.data.collections.new('LVL'); sc.collection.children.link(col); kit = {o.name: o for o in bpy.data.objects if o.type == 'MESH'}
 for o in list(bpy.data.objects): o.hide_render = True
 for o in [o for o in bpy.data.objects if o.type == 'LIGHT']: bpy.data.objects.remove(o)
-T = {n[2:]: o.data.materials[0] for n, o in kit.items() if n.startswith('T_')}
+T = {}
+for n in ('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp'):
+    m = bpy.data.materials.new('T_' + n); m.use_nodes = True; t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = bpy.data.images.load(os.path.join(OUT, 'retro', ('pitc' if n == 'pit' else n) + '.png')); m.node_tree.links.new(t.outputs[0], next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED').inputs['Base Color']); T[n] = m
 for m in T.values(): b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs['Roughness'].default_value = .7; next(x for x in m.node_tree.nodes if x.type == 'TEX_IMAGE').interpolation = 'Closest'
 def mat(n, c, e=0): m = bpy.data.materials.new(n); b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); b.inputs['Base Color'].default_value = (*c, 1); b.inputs['Emission Color'].default_value = (*c, 1); b.inputs['Emission Strength'].default_value = e; b.inputs['Roughness'].default_value = .15 if e else .6; return m
 T['hz'] = mat('hz', (.75, .42, .05)); SYR = mat('syr', (.75, .25, .02), .9); FALL = mat('fall', (.9, .35, .04), .8)

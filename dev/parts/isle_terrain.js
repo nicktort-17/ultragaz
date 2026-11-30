@@ -63,7 +63,7 @@ function isleWeights(x,z,h,slope){let sand=0,grass=0,jung=0,path=0,rock=0;const 
  const s=sand+grass+jung+path||1;return [sand/s,grass/s,jung/s,path/s,rock]}
 
 /* ---------- текстуры поверхности: процедурные, тайлящиеся, чёткие ---------- */
-function tTex(n,f){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');f(g,n);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy?Math.min(16,renderer.capabilities.getMaxAnisotropy()):8;return t}
+function tTex(n,f){const c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');f(g,n);const t=retroTex(new THREE.CanvasTexture(c));t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=renderer.capabilities.getMaxAnisotropy?Math.min(16,renderer.capabilities.getMaxAnisotropy()):8;return t}
 function tWrap(g,n,draw){for(const ox of[-n,0,n])for(const oy of[-n,0,n]){g.save();g.translate(ox,oy);draw();g.restore()}}
 function isleTextures(){if(GT.isleTex)return GT.isleTex;let sd=91;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
  const sand=tTex(1024,(g,n)=>{g.fillStyle='#d9c393';g.fillRect(0,0,n,n);
@@ -88,7 +88,7 @@ function isleTextures(){if(GT.isleTex)return GT.isleTex;let sd=91;const r=()=>(s
   for(let i=0;i<50000;i++){g.fillStyle=r()<.5?`rgba(50,45,40,${r()*.4})`:`rgba(230,225,215,${r()*.35})`;g.fillRect(r()*n,r()*n,1+r()*2,1+r()*2)}
   for(let i=0;i<90;i++){let x=r()*n,y=r()*n,a=r()*6.28;g.strokeStyle=`rgba(40,36,32,${.35+r()*.4})`;g.lineWidth=1+r()*2.5;tWrap(g,n,()=>{g.beginPath();g.moveTo(x,y);let px=x,py=y,aa=a;for(let k=0;k<8;k++){aa+=r()-.5;px+=Math.cos(aa)*18;py+=Math.sin(aa)*18;g.lineTo(px,py)}g.stroke()})}
   for(let y=0;y<n;y+=24+r()*30){g.strokeStyle='rgba(60,54,48,.25)';g.lineWidth=2;tWrap(g,n,()=>{g.beginPath();g.moveTo(0,y);for(let x=0;x<=n;x+=40)g.lineTo(x,y+(r()-.5)*10);g.stroke()})}});
- return GT.isleTex={sand,grass,jungle,path,rock}}
+ ugtUse(sand,'sand');ugtUse(grass,'grass');ugtUse(jungle,'jungle');ugtUse(path,'path');ugtUse(rock,'rock');return GT.isleTex={sand,grass,jungle,path,rock}}
 
 /* ---------- материал рельефа: смешивание по весам вершин, скала по крутизне (трипланар), мокрый песок, каустика под водой, тени облаков ---------- */
 function terrainMat(){const T=isleTextures(),m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9,metalness:0});

@@ -79,6 +79,7 @@ function storyMats(){if(SM)return SM;const E={envMap:ENV};const T1=(n,f)=>tex(n,
  const tank=T1(256,(g,w,h)=>{g.fillStyle='#6b4a32';g.fillRect(0,0,w,h);speck(g,w,h,900,.16);g.fillStyle='#4a301e';g.fillRect(0,0,w,8);g.fillRect(0,0,8,h);g.fillStyle='#8f6a4b';for(let x=16;x<w;x+=24){g.beginPath();g.arc(x,4,2.5,0,7);g.fill()}for(let y=16;y<h;y+=24){g.beginPath();g.arc(4,y,2.5,0,7);g.fill()}streak(g,w,h,6,'210,120,30',.35)});
  const syr=tex(256,256,(g,w,h)=>{g.fillStyle='#5c2c09';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*32,c=Math.random()<.5?'214,140,60':'40,14,2';
    for(const dx of[-w,0,w])for(const dy of[-h,0,h]){const gr=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);gr.addColorStop(0,'rgba('+c+',.2)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.fillRect(x+dx-r,y+dy-r,r*2,r*2)}}},1,1,true);syr.magFilter=THREE.LinearFilter;
+ ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');
  SM={conc:M(0xffffff,{map:conc,roughness:.88}),ribs:M(0xffffff,{map:ribs,roughness:.5,metalness:.35,...E,envMapIntensity:.35}),ceilL:M(0xffffff,{map:ceil,roughness:.9}),
   grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x34363b,{metalness:.6,roughness:.4,...E}),
   hz:M(0xffffff,{map:hz,roughness:.6}),door:M(0xffffff,{map:doorT,metalness:.5,roughness:.35,...E,envMapIntensity:.6}),

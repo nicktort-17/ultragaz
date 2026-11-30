@@ -5,15 +5,14 @@ const L2M=/*L2_MAP*/;
 var L2=null,L2K=null,L2MT=null,L2_U={value:0};
 Object.assign(LEVELS[lvIdx('l2')],L2M.level);
 /* ---------- набор деталей */
-function l2Load(){if(L2K||!THREE.GLTFLoader)return;L2K='load';ugModel('models/l2_kit.json',gl=>{const K={it:{},tx:{}},sn=gl.scene;let pal=null;
-  sn.children.slice().forEach(nd=>{const n=(nd.userData&&nd.userData.name)||nd.name;if(/^T_/.test(n)){nd.traverse(o=>{if(o.isMesh&&o.material.map){const t=o.material.map;t.encoding=THREE.LinearEncoding;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.repeat.set(1,-1);t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=MAXA;t.needsUpdate=true;K.tx[n.slice(2)]=t}});return}
+function l2Load(){if(L2K||!THREE.GLTFLoader)return;L2K='load';ugModel('models/l2_kit.json',gl=>{const K={it:{}},sn=gl.scene;let pal=null;
+  sn.children.slice().forEach(nd=>{const n=(nd.userData&&nd.userData.name)||nd.name;
    const L=[];nd.traverse(o=>{if(!o.isMesh)return;let m=o.material;if(/^glowv/.test(m.name))m=bmGlv();else{if(!pal){pal=m;for(const t of[m.map,m.roughnessMap])if(t){t.encoding=THREE.LinearEncoding;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true}pal.vertexColors=true;pal.side=THREE.FrontSide;pal.envMap=ENV;pal.envMapIntensity=.5}m=pal}L.push({geo:o.geometry,m})});K.it[n]=L});
-  L2K=K;l2Dress();if(L2)l2Props()},undefined,()=>{L2K=null})}
+  L2K=K;if(L2)l2Props()},undefined,()=>{L2K=null})}
 setTimeout(l2Load,2500);
 const l2Kit=n=>L2K&&L2K!=='load'&&L2K.it[n]||null;
-function l2Mats(){if(L2MT)return L2MT;const m=storyMats(),E={envMap:ENV},k=(map,r,me,ei=.35)=>M(0xffffff,{map,roughness:r,metalness:me,...E,envMapIntensity:ei});
- return L2MT={cop:k(m.tank.map,.5,.4),tnk:k(m.tank.map,.42,.5,.5),tile:k(m.tile.map,.42,.05,.3),stl:k(m.plat.map,.5,.35,.35),grt:k(m.grate.map,.5,.5,.45),brk:k(m.pit.map,.85,0,.1),cei:k(m.ceilL.map,.85,.1,.1),pit:k(m.pit.map,.7,.05,.25),crt:k(m.crust.map||m.pit.map,.35,.05,.5),stp:k(m.plat.map,.55,.3,.35)}}
-function l2Dress(){if(!L2MT||!L2K||L2K==='load')return;for(const n in L2MT)if(L2K.tx[n]&&L2MT[n].map!==L2K.tx[n]){L2MT[n].map=L2K.tx[n];L2MT[n].needsUpdate=true}}
+function l2Mats(){if(L2MT)return L2MT;const E={envMap:ENV},k=(n,hex,r,me,ei=.25)=>M(0xffffff,{map:ugtTex(n,hex),roughness:r,metalness:me,...E,envMapIntensity:ei});
+ return L2MT={cop:k('cop','#5a2a20',.6,.25),tnk:k('tnk','#6a3a1c',.58,.3,.3),tile:k('tile','#a89878',.5,0,.2),stl:k('stl','#757069',.6,.2,.25),grt:k('grt','#3a4046',.55,.4,.35),brk:k('brk','#3a1e18',.9,0,.05),cei:k('cei','#241814',.85,.1,.08),pit:k('pitc','#2c1c10',.75,0,.2),crt:k('crt','#8a5a18',.4,0,.4),stp:k('stp','#827a70',.65,.15,.25)}}
 /* ---------- сироп: течение и светлые жилы */
 function l2Syr(){const m=SM.syr.clone();m.map=SM.syr.map;m.emissiveMap=SM.syr.emissiveMap;m.color.setHex(0xc88a50);m.onBeforeCompile=s=>{s.uniforms.uT=L2_U;s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
   s.fragmentShader='uniform float uT;varying vec3 vW;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec2 p=vW.xz;p+=vec2(sin(p.y*.55+uT*.45),cos(p.x*.5-uT*.38))*.9;float n=sin(p.x*.8+sin(p.y*1.1+uT*.5))*sin(p.y*.75+sin(p.x*.9-uT*.35)),v=1.-smoothstep(.0,.07,abs(n)),q=1.-smoothstep(.0,.05,abs(sin(p.x*1.9+n*3.)*sin(p.y*1.7-n*2.)));totalEmissiveRadiance+=vec3(1.,.50,.10)*(v*.42+q*.10)+vec3(.42,.16,.02)*(.5+.5*n)*.55;}')};m.customProgramCacheKey=()=>'l2syr';return m}
@@ -34,10 +33,10 @@ function buildL2(){const m=storyMats(),T=l2Mats();l2Load();scene.background=new 
  for(const [x,z,w,d] of L2M.rafts){const b={min:new V3(x-w/2,.0,z-d/2),max:new V3(x+w/2,.62,z+d/2)};boxes.push(b);const g=new THREE.Group();g.position.set(x,.62,z);mapGroup.add(g);const ph=new THREE.Mesh(new THREE.BoxGeometry(w,.6,d),T.stl);ph.position.y=-.3;ph.userData.dyn=1;g.add(ph);level.push(ph);L2.rafts.push({x,z,w,d,b,g,ph,y:.62,s:Math.random()*6})}
  for(const [x,y,z,o] of L2M.vents){const c=new THREE.Mesh(new THREE.CylinderGeometry(.55,1.25,9,16,1,true).translate(0,4.5,0),new THREE.MeshBasicMaterial({map:cylTex().fade,color:0xe8f4ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));c.position.set(x,y+.1,z);c.userData.dyn=1;mapGroup.add(c);L2.vents.push({x,y,z,o,c,hit:new Set(),st:0})}
  L2M.secrets.forEach(([x,y,z])=>{const g=new THREE.Group();g.position.set(x,y+1.1,z);mapGroup.add(g);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex('rgba(255,220,110,1)','rgba(255,160,20,0)'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));sp.scale.setScalar(2.2);g.add(sp);L2.sec.push({g,sp,x,y,z,got:false})});
- dust([[-18,18,-12,28,1,16],[-17,17,-64,-32,3,28],[-22,22,-148,-100,1,20],[-28,28,-220,-164,1,22]],900,0xffd090);mapAnims.push(l2Frame);if(L2K&&L2K!=='load'){l2Dress();l2Props()}}
+ dust([[-18,18,-12,28,1,16],[-17,17,-64,-32,3,28],[-22,22,-148,-100,1,20],[-28,28,-220,-164,1,22]],900,0xffd090);mapAnims.push(l2Frame);if(L2K&&L2K!=='load')l2Props()}
 function l2Pad(x,y,z,vx,vy,vz){pads.push({x,y,z,vx,vy,vz,r:1.35});let t=Math.random();mapAnims.push(dt=>{t+=dt;if(t>.08){t=0;if(Math.abs(P.pos.z-z)<46)puff(new V3(x+rnd(-.6,.6),y+.3,z+rnd(-.6,.6)),2,Math.random()<.5?0xf6eee2:0x5fe0c8,2.5,.6,-3)}})}
 /* резервуар: видимый цилиндр с проёмами под шлюзы, обручи, откосы */
-function l2Tank(){const t=L2M.tank,R=t.r,mt=l2Mats().tnk.clone();mt.side=THREE.BackSide;L2MT.tnkB=mt;if(L2K&&L2K!=='load')mt.map=L2K.tx.tnk;const DW=6.2,hw=Math.asin(DW/2/R),cop=SM.rust;
+function l2Tank(){const t=L2M.tank,R=t.r,mt=l2Mats().tnk.clone();mt.side=THREE.BackSide;L2MT.tnkB=mt;const DW=6.2,hw=Math.asin(DW/2/R),cop=SM.rust;
  const seg=(a0,a1,y0,y1)=>{if(y1-y0<.05||a1-a0<.01)return;const g=new THREE.CylinderGeometry(R,R,y1-y0,Math.max(3,Math.ceil((a1-a0)*14)),1,true,a0,a1-a0),uv=g.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*(a1-a0)*R/4,y0/4+uv.getY(i)*(y1-y0)/4);const m=new THREE.Mesh(g,mt);m.position.set(t.x,(y0+y1)/2,t.z);mapGroup.add(m);level.push(m)};
  const G=t.gaps.map(([c,y0,y1])=>({c,y0,y1})).sort((a,b)=>a.c-b.c);let a=G[0].c+hw;for(const g of G.slice(1).concat([{c:G[0].c+Math.PI*2}])){seg(a,g.c-hw,0,t.h);a=g.c+hw}
  for(const g of G){seg(g.c-hw,g.c+hw,0,g.y0);seg(g.c-hw,g.c+hw,g.y1,t.h);const sx=Math.round(Math.sin(g.c)),sz=Math.round(Math.cos(g.c)),zi=t.z+sz*(R-.35),zo=t.z+sz*20,zc=(zi+zo)/2,dd=Math.abs(zo-zi)+.02;for(const s of[-1,1])addBoxW(s*3.3,g.y0-.4,zc,.6,g.y1-g.y0+.8,dd,SM.rust,2);addBoxW(0,g.y1,zc,7.2,.5,dd,SM.rust,2);addBoxW(0,g.y0-.42,zc,6.4,.4,dd,SM.steel,2)}
@@ -54,8 +53,7 @@ function l2Props(){if(!L2||L2.dressed||!L2K||L2K==='load')return;L2.dressed=1;co
  const add=(n,par)=>{const L=l2Kit(n);if(!L)return null;const g=new THREE.Group();for(const {geo,m} of L){const q=new THREE.Mesh(geo,m);q.castShadow=m!==bmGlv();q.userData.dyn=1;g.add(q)}par.add(g);return g};
  for(const r of L2.rafts){const g=add('raft',r.g);if(g){r.ph.visible=false;g.scale.set(r.w/4,1,r.d/4)}}
  for(const s of L2.sec){s.m=add('cap',s.g);if(s.m)s.m.position.y=-.1}
- for(const [n,x,y,z,ry] of L2M.props)if(n==='pump'){const w=new THREE.Group();w.position.set(x,y,z);w.rotation.y=ry;mapGroup.add(w);const g=add('pumpw',w);if(g){g.position.set(0,1.75,1.4);L2.wheels.push(g)}}
- if(L2MT&&L2MT.tnkB&&L2K.tx.tnk){L2MT.tnkB.map=L2K.tx.tnk;L2MT.tnkB.needsUpdate=true}}
+ for(const [n,x,y,z,ry] of L2M.props)if(n==='pump'){const w=new THREE.Group();w.position.set(x,y,z);w.rotation.y=ry;mapGroup.add(w);const g=add('pumpw',w);if(g){g.position.set(0,1.75,1.4);L2.wheels.push(g)}}}
 /* ---------- кадр */
 const L2_VP=5.4;
 function l2Frame(dt){if(!L2||curMap!=='l2')return;L2.t+=dt;const pz=camera.position.z;L2.chunks.forEach((g,i)=>{const r=L2_CH[i];g.visible=pz<r[0]+50&&pz>r[1]-50});for(const w of L2.wheels)w.rotation.x+=dt*1.5;

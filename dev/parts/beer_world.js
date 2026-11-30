@@ -77,7 +77,7 @@ void main(){vec3 V=normalize(cameraPosition-vW);float dist=length(vW-cameraPosit
 
 /* ---------- текстуры яхты ---------- */
 let BM=null,_flM=null;
-function beerMats(){if(BM)return BM;const E={envMap:ENV};const C=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;return t};
+function beerMats(){if(BM)return BM;const E={envMap:ENV};const C=(w,h,f)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const g0=c.getContext('2d');g0.save();f(g0,w,h);g0.restore();retroPass(g0,w,h);const t=retroTex(new THREE.CanvasTexture(c));t.wrapS=t.wrapT=THREE.RepeatWrapping;return t};
  const rr=(()=>{let s=11;return()=>(s=(s*16807)%2147483647)/2147483647})();
  const teak=C(512,512,(g,w,h)=>{const n=16,pw=w/n;for(let i=0;i<n;i++){let y=0;while(y<h){const L=120+rr()*260,v=150+rr()*40|0;g.fillStyle='rgb('+v+','+(v*.62|0)+','+(v*.36|0)+')';g.fillRect(i*pw,y,pw,L);
    g.strokeStyle='rgba(60,30,10,.18)';g.lineWidth=1;for(let k=0;k<5;k++){g.beginPath();const x0=i*pw+2+rr()*(pw-4);g.moveTo(x0,y);g.bezierCurveTo(x0+rr()*6-3,y+L*.3,x0+rr()*6-3,y+L*.6,x0+rr()*4-2,y+L);g.stroke()}
@@ -100,6 +100,7 @@ function beerMats(){if(BM)return BM;const E={envMap:ENV};const C=(w,h,f)=>{const
  const keg=C(256,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#8e9399');gr.addColorStop(.5,'#e6e9ec');gr.addColorStop(1,'#8e9399');g.fillStyle=gr;g.fillRect(0,0,w,h);
    g.fillStyle='#d8a020';g.fillRect(0,h*.34,w,h*.32);g.fillStyle='#1b1208';g.font='900 46px "Russo One",Arial';g.textAlign='center';g.fillText('ПИВО',w*.25,h*.56);g.fillText('ПИВО',w*.75,h*.56);
    g.fillStyle='#c8102e';g.beginPath();g.moveTo(w*.5,h*.38);g.lineTo(w*.56,h*.62);g.lineTo(w*.44,h*.62);g.fill();g.fillStyle='#fff';g.font='bold 18px Arial';g.fillText('!',w*.5,h*.6)});
+ ugtUse(teak,'teak');ugtUse(parq,'parq');
  BM={teak:M(0xffffff,{map:teak,roughness:.62}),hull:M(0xffffff,{map:hull,roughness:.22,metalness:.05,...E,envMapIntensity:.6,side:THREE.DoubleSide}),white:M(0xf4f2ec,{roughness:.3,...E,envMapIntensity:.4}),
   chrome:M(0xe6e9ee,{metalness:1,roughness:.12,...E}),panel:M(0xffffff,{map:panel,roughness:.45,...E,envMapIntensity:.3}),cream:M(0xffffff,{map:cream,roughness:.7}),rug:M(0xffffff,{map:rug,roughness:.95}),
   parq:M(0xffffff,{map:parq,roughness:.4,...E,envMapIntensity:.25}),gold:M(0xd8b05a,{metalness:1,roughness:.25,...E}),leather:M(0xf1ece2,{roughness:.42,...E,envMapIntensity:.3}),

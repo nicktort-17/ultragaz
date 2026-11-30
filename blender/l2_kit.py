@@ -1,12 +1,12 @@
 # Набор деталей уровня 2 «Сиропные цистерны» (лист — pipeline/l2/ref/sheet-01.png, B). Каждая деталь — узел glTF со своим началом координат.
-# Перёд детали — −Y (в игре +z), низ в нуле, размеры в метрах игры. Тайловые текстуры (l2_tex.py) едут в том же glTF на плоскостях T_*.
-#   blender -b -P blender/l2_kit.py -- <папка атласов> <папка вывода> <папка l2tex>
+# Перёд детали — −Y (в игре +z), низ в нуле, размеры в метрах игры. Стены и полы берут текстуры из models/textures.js (dev/tools/tex_retro.py).
+#   blender -b -P blender/l2_kit.py -- <папка атласов> <папка вывода>
 import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import exch_lib as X
 import mob_lib as ML
 from mob_lib import *
-TEX, OUT, L2T = sys.argv[sys.argv.index('--') + 1:][:3]; os.makedirs(OUT, exist_ok=True)
-reset('l2kit', TEX); ML.DENS = 110; C, S, PI, TAU = math.cos, math.sin, math.pi, math.tau
+TEX, OUT = sys.argv[sys.argv.index('--') + 1:][:2]; os.makedirs(OUT, exist_ok=True)
+reset('l2kit', TEX); ML.DENS = 64; C, S, PI, TAU = math.cos, math.sin, math.pi, math.tau
 glv(am1='#ffb02a', am2='#ff7a10', am3='#ffd870', pk='#e86a9a', rd='#c8283c', cy='#30e8ff', cyd='#1898b8', yl='#ffe9a0', fire='#ff8a1c', fir2='#ffd25a', gld='#ffd23a')
 O = V(); IDX = 0; NAMES = []
 def item(n):
@@ -173,13 +173,7 @@ for s in (-1, 1): [HB('drk', s * 1.7 - .12, s * 1.7 + .12, y - .12, y + .12, 0, 
 HB('cop', -1.9, 1.9, -1.7, 1.7, 4.1, 4.4, .04); HB('drk', -1.7, 1.7, 1.42, 1.55, 0, 4.1, .02); HB('cyd', -.7, .7, 1.36, 1.42, 1.5, 2.5, 0); HB('hzp', -1.85, 1.85, -1.75, -1.55, -.02, .05, .01); CY('drk', (0, 0, 4.4), (0, 0, 6), .08, n=6); BA('cy', (1.2, -1.66, 4.25), .12, 1); BA('cy', (-1.2, -1.66, 4.25), .12, 1)
 item('cap')      # золотая крышка-тайник r .5
 n = 20; R_ = lambda k, z, t=0: [W((S(i / n * TAU) * .5 * (k + (t if i % 2 else 0)), -C(i / n * TAU) * .5 * (k + (t if i % 2 else 0)), z)) for i in range(n)]; skin([R_(1.0, 0, .10), R_(.98, .10, .10), R_(.95, .20, .05), R_(.84, .28), R_(.66, .30)], lambda i, j: 'gld' if i > 1 else 'brs', 'brs', 'gld'); [H('brs', [(S(a) * .12 * 1.0 + x, -C(a) * .12 + y, .31) for x, y in ((0, .03), (0, -.03), (.02, 0))] + [(S(a) * .24, -C(a) * .24, .31), (S(a) * .18, -C(a) * .18, .34)], 0) for a in [k / 5 * TAU for k in range(5)]]
-# ---- тайловые текстуры на плоскостях
 finish(os.path.join(OUT, 'l2kit_tmp.glb'), None, aoD=1.6)
-for o in list(bpy.data.objects):
-    if o.name in NAMES: pass
-for i, n in enumerate(('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp')):
-    im = bpy.data.images.load(os.path.join(L2T, n + '.png')); im.name = 'T_' + n; im.pack(); m = bpy.data.materials.new('T_' + n); m.use_nodes = True; b = next(x for x in m.node_tree.nodes if x.type == 'BSDF_PRINCIPLED'); t = m.node_tree.nodes.new('ShaderNodeTexImage'); t.image = im; m.node_tree.links.new(t.outputs[0], b.inputs['Base Color'])
-    bpy.ops.mesh.primitive_plane_add(size=1, location=(i * 2, -60, 0)); o = bpy.context.object; o.name = 'T_' + n; o.data.materials.append(m)
 bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=os.path.join(OUT, 'l2kit.glb'), export_format='GLB', use_selection=True, export_image_format='AUTO', export_vertex_color='MATERIAL', export_all_vertex_colors=False); bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT, 'l2kit.blend')); print('RESULT l2kit', os.path.getsize(os.path.join(OUT, 'l2kit.glb')) // 1024, 'КБ', len(NAMES), 'деталей')
 # ---- контактный лист
 sc = bpy.context.scene; ML.preview(); sc.render.engine = 'BLENDER_EEVEE'; sc.view_settings.view_transform = 'Standard'; sc.render.resolution_x = sc.render.resolution_y = 300
