@@ -1,62 +1,35 @@
-# Уровень 3 (яхта) для просмотра в Blender: основные формы buildL3/dressL3 из beer_world.js. VIBE_ID=l3 VIBE_SCENE=%TEMP%/ug_mob/l3_scene.json
+# Уровень 3 (яхта) для просмотра в Blender: карта dev/parts/l3_map.json + корпус, палуба и фальшборт (как в beer_world.js).
+#   python blender/l3_scene.py → %TEMP%/ug_mob/l3_scene.json;  вид: VIBE_ID=l3 VIBE_SCENE=<json> blender -b <ug_mob>/l3kit.blend -P blender/sea_view.py -- <ug_mob> [виды]
 import json, math, os
-B, D, C, Q = [], [], [], []
-def b(x, y, z, w, h, d, t, s=4): B.append([x, y, z, w, h, d, t, '', s])
-def k(x, y, z, w, h, d, t, s=4): D.append([x, y, z, w, h, d, t, '', s])
-def cyl(x, y, z, r0, r1, h, ax, t, ru, rv, tint=None): C.append([x, y, z, r0, r1, h, ax, t, ru, rv, tint, 0])
+S = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dev', 'parts', 'l3_map.json'), encoding='utf8')); TX = dict(teakB='teak', parqB='parq', stw='teak', sup='sup1', door='doorp'); Q = []
 def q(x, y, z, w, h, ry, t, full=0, flat=0, ru=1, rv=1, md='', u0=0, v0=0): Q.append([x, y, z, w, h, ry, t, full, flat, ru, rv, md, u0, v0])
+cv = lambda b: [*b[:6], TX.get(b[6], b[6]), '', b[7]]
+B, D, C = [cv(b) for b in S['boxes']], [cv(b) for b in S['deco']], []
 hw = lambda z: -1 if z > 57.6 or z < -96 else 13 if z <= 30 else max(.04, 13 - (z - 30) * .42 - ((z - 30) / 28) ** 3 * 1.4)
 def deck(x0, x1, z0, z1): q((x0 + x1) / 2, .005, (z0 + z1) / 2, x1 - x0, z1 - z0, 0, 'teak', 0, 1, (x1 - x0) / 6, (z1 - z0) / 6, '', x0 / 6, -z1 / 6)
-deck(-13, 13, -96, -80); deck(-13, 13, -70, 30); deck(-13, -3.6, -80, -70); deck(3.6, 13, -80, -70)
+deck(-13, 13, -96, -80); deck(-13, 13, -70, -40); deck(-13, 13, -40, -5); deck(-13, 13, -5, 30); deck(-13, -3.6, -80, -70); deck(3.6, 13, -80, -70)
 z = 30
 while z < 57: w = hw(z + .5); deck(-w, w, z, z + 1); z += 1
 PT = [(13, z) for z in range(-96, 31, 6)] + [(hw(z), z) for z in range(32, 58, 2)]
 for (x0, z0), (x1, z1) in zip(PT, PT[1:]):
     L = math.hypot(x1 - x0, z1 - z0); a = math.atan2(x1 - x0, z1 - z0)
-    for s in (-1, 1): ry = s * (math.pi / 2) + (a if s > 0 else -a); cx, cz = s * (x0 + x1) / 2, (z0 + z1) / 2; q(cx, -3, cz, L, 6, ry, 'hull1', 0, 0, L / 16, 1, '', -z0 / 16 if s > 0 else z0 / 16); q(cx - s * .12, .51, cz, L, 1.02, ry + math.pi, 'bulw', 0, 0, L / 6, 1); q(cx - s * .1, .51, cz, L, 1.02, ry, 'bulw', 0, 0, L / 6, 1); k(cx - s * .12, 1.0, cz, .28 + abs(x1 - x0), .06, abs(z1 - z0), 'teak'); k(cx - s * .12, 1.62, cz, .07 + abs(x1 - x0), .07, abs(z1 - z0), 'sup1')
+    for s in (-1, 1):
+        ry = s * (math.pi / 2) + (a if s > 0 else -a); cx, cz = s * (x0 + x1) / 2, (z0 + z1) / 2; q(cx, -3, cz, L, 6, ry, 'hull1', 0, 0, L / 16, 1, '', -z0 / 16 if s > 0 else z0 / 16); q(cx - s * .12, .51, cz, L, 1.02, ry + math.pi, 'bulw', 0, 0, L / 6, 1); q(cx - s * .1, .51, cz, L, 1.02, ry, 'bulw', 0, 0, L / 6, 1)
+        n = max(1, round(L / 1.0))
+        for i in range(n): k = (i + .5) / n; D.append([s * (x0 + (x1 - x0) * k) - s * .12, 1.0, z0 + (z1 - z0) * k, .3 + abs(x1 - x0) / n, .06, (z1 - z0) / n, 'teak', '', 6])
 for x in range(-12, 13, 6): q(x, .51, -95.9, 6, 1.02, 0, 'bulw'); q(x, -3, -96, 6, 6, math.pi, 'hull1', 0, 0, 6 / 16, 1)
-H = 5.4
-def yw(x, y, z, w, h, d, ins): b(x, y, z, w, h, d, 'sup1', 2.4); e = .012; (q(x - .5 - e if ins == 'nx' else x + .5 + e, y + h / 2, z, d, h, -math.pi / 2 if ins == 'nx' else math.pi / 2, 'mahog', 0, 0, d / 2.4, h / 2.4) if ins in ('nx', 'px') else q(x, y + h / 2, z - .5 - e if ins == 'nz' else z + .5 + e, w, h, math.pi if ins == 'nz' else 0, 'mahog', 0, 0, w / 2.4, h / 2.4))
-b(0, H, 15, 23, .5, 28, 'salceil', 2.4)
-for z, f in ((28.5, 'nz'), (1.5, 'pz')): yw(-6.8, 0, z, 9.4, H, 1, f); yw(6.8, 0, z, 9.4, H, 1, f); yw(0, 3.4, z, 4.2, H - 3.4, 1, f)
-for s in (-1, 1):
-    x, f, cz = s * 11, 'nx' if s > 0 else 'px', 1
-    for z0, z1 in ((3, 9), (10, 16), (17, 23), (24, 27)):
-        yw(x, 0, (cz + z0) / 2, 1, H, z0 - cz, f); yw(x, 0, (z0 + z1) / 2, 1, 1, z1 - z0, f); yw(x, 3.7, (z0 + z1) / 2, 1, H - 3.7, z1 - z0, f); cz = z1; n = round((z1 - z0) / 3)
-        for y in (.92, 3.62): k(s * 10.46, y, (z0 + z1) / 2, .1, .12, z1 - z0 + .2, 'gold')
-        for i in range(n + 1): k(s * 10.46, 1, z0 + i * (z1 - z0) / n, .1, 2.7, .1, 'gold')
-    yw(x, 0, (cz + 29) / 2, 1, H, 29 - cz, f); [(k(s * 10.4, 2.1, z, .14, .5, .2, 'gold'), k(s * 10.28, 2.3, z, .16, .34, .24, 'bulb')) for z in (9.5, 16.5, 23.5)]
-    q(s * 6.5, 2.4, 29.03, 6.6, 2.5, 0, 'wint'); q(s * 9.02, H + 2.9, 16, 16, 1.3, s * math.pi / 2, 'wint', 0, 0, 2, 1)
-k(0, 4.05, 29.08, 23, .14, .12, 'gold'); k(0, H + .5, 15, 23.6, .12, 29, 'teak', 6); b(0, H + .62, 16, 18, 4.1, 18, 'sup1'); q(0, H + 2.9, 25.02, 16, 1.4, 0, 'wint', 0, 0, 2, 1); k(0, H + 4.7, 13, 14, .3, 14, 'navy1')
-for s in (-1, 1): cyl(s * 4.6, 11.8, 9.5, .95, 1.15, 3.4, 'y', 'sup1', 2, 1); cyl(s * 4.6, 13.2, 9.5, .99, .99, .5, 'y', 'navy1', 4, .25); cyl(s * 4.6, 12.8, 9.5, 1, 1, .22, 'y', 'FLAT:#c89c40', 1, 1)
-k(0, .012, 15, 21, .02, 25.5, 'parq', 2.4); q(1.5, .05, 14, 9, 12, 0, 'rug1', 0, 1)
-b(-8.2, 0, 14, 1.6, 1.12, 12, 'mahog', 2); k(-8.2, 1.12, 14, 1.9, .08, 12.4, 'gold'); b(-10.1, 0, 14, 1.2, 1.12, 12, 'mahog', 2); k(-10.1, 1.12, 14, 1.3, .06, 12.2, 'gold')
-for i in range(12): cyl(-10.3, 1.6, 8.8 + i * .95, .06, .16, .8, 'y', 'FLAT:#7c2c10', 1, 1)
-for i in range(5): cyl(-6.9, .42, 9.5 + i * 2.2, .24, .05, .84, 'y', 'leath', 1, .4)
-for x, z, w, d in ((7.6, 10, 1.2, 6), (7.6, 17.5, 1.2, 6), (4.2, 7.4, 5.6, 1.2)): b(x, 0, z, w, .48, d, 'leath', 2); k(x + (.45 if w < 2 else 0), .48, z + (0 if w < 2 else -.45), .3 if w < 2 else w, .5, d if w < 2 else .3, 'leath', 2)
-b(4.2, 0, 13.5, 2.6, .42, 3.4, 'wint', 0); b(0, 0, 21.8, 4.6, .6, 1.6, 'navy1'); k(0, .6, 21.8, 4.3, 1.7, 1.3, 'FLAT:#d88a20')
-for x, z in ((-4.5, 6), (4.5, 6), (-4.5, 24), (4.5, 24)): b(x, 0, z, .7, H, .7, 'mahog', 1.4); k(x, 0, z, .82, .3, .82, 'gold'); k(x, H - .3, z, .82, .3, .82, 'gold')
-for r, y in ((1.1, -1.3), (.8, -1.55), (.45, -1.8)): cyl(0, H + y, 14, r, r * .8, .2, 'y', 'FLAT:#ffe8a8', 1, 1)
-cyl(0, .31, -22, 3.1, 3.2, .62, 'y', 'sup1', 5, .16); q(0, .56, -22, 5.8, 5.8, 0, 'beert', 1, 1, 1, 1, 'disc'); cyl(0, .64, -22, 3.15, 3.15, .1, 'y', 'teak', 3, .1)
-for s in (-1, 1):
-    for z in [-6 - i * 3.2 for i in range(4)] + [-67 - i * 3 for i in range(3)]: x = s * (9.6 if z > -50 else 9.8); k(x, .38, z + .25, .84, .12, 1.4, 'strip1', 0); k(x, .55, z - .72, .84, .5, .12, 'strip1', 0); k(x, .2, z, .9, .12, 2, 'sup1', 0)
-for x, z in ((-9, -30), (-9, -32.2), (9.6, -40), (-3, -41)): b(x, 0, z, 2, 1.1, 1.6, 'crate1', 0)
-for x, z in ((11.6, -66), (-11.6, -82), (11.6, -84)): b(x, 0, z, 1.4, 1, 1.8, 'crate1', 0)
-for x, z in ((-5, -10), (6, -27), (-6, -36), (10.5, -20), (-7.4, -57.6), (5.5, -60), (11.2, -91.2), (-6.4, 3.4), (8.6, 3.6), (-8.8, 25.6)): cyl(x, .53, z, .42, .42, 1.05, 'y', 'keg1', 1, 1)
-for z in (-2, -42): cyl(0, 3.5, z, .08, .1, 7, 'y', 'FLAT:#d8dce0', 1, 1)
-for i in range(41):
-    t = i / 40; y = 6.6 - math.sin(t * math.pi) * 1.3
-    for s in (-1, 1): k(s * (4 + math.sin(t * math.pi) * 4), y, -2 - t * 40, .16, .16, .16, 'bulb')
-for s in (-1, 1): b(s * 7.7, 0, -44.5, 11.2, 3.6, 1, 'sup1'); b(s * 8.4, 0, -50, 9.8, 3.6, 11, 'sup1'); b(s * 8.4, 3.6, -50, 9.8, 3.9, 11, 'sup1'); b(s * 2.9, 0, -50, .8, 3.6, 11, 'mahog', 2.4); q(s * 13.32, 5.2, -50, 10, 1.3, s * math.pi / 2, 'wint')
-b(0, 3.9, -50.25, 26.6, .3, 12.5, 'teak', 6); b(0, 4.2, -50, 7, 3.3, 11, 'sup1'); b(0, 3.6, -50, 4.6, .3, 11, 'salceil', 2.4); k(0, .012, -50, 5, .02, 11, 'parq', 2.4); q(0, 5.4, -44.24, 22, 1.2, 0, 'wint', 0, 0, 2, 1); q(0, 5.4, -55.76, 22, 1.2, math.pi, 'wint', 0, 0, 2, 1)
-for x in (-11, -8.8, -6.6, -4.4, 4.4, 6.6, 8.8, 11): q(x, 1.9, -43.96, .9, .9, 0, 'd_port', 1, 0, 1, 1, 'alpha'); q(x, 1.9, -55.56, .9, .9, math.pi, 'd_port', 1, 0, 1, 1, 'alpha')
-for x, z, w, d in ((0, -80.25, 7.9, .5), (0, -69.75, 7.9, .5), (-3.85, -75, .5, 10), (3.85, -75, .5, 10)): k(x, 0, z, w, .05, d, 'hz')
-for s in (-1, 1): k(s * 1.8, -.12, -75, 3.56, .12, 10, 'frm', 2)
-q(0, .03, -88, 13, 13, 0, 'd_heli', 0, 1, 1, 1, 'alpha'); q(0, .03, 40, 7, 7, 0, 'd_rose', 0, 1, 1, 1, 'alpha')
-b(-10.8, 0, -58.7, 4, 1.15, 2.4, 'mahog', 2); k(-10.8, 1.15, -58.7, 4.3, .08, 2.7, 'gold'); cyl(-10.8, 3.8, -58.7, .03, 2.6, .8, 'y', 'umb3', 2, 1)
-for i, (x, z) in enumerate(((-9.5, -8), (9.5, -30), (-5.2, 40), (5.2, 40))): cyl(x, 2.75, z, .03, 2.1, .7, 'y', 'umb%d' % i, 2, 1); cyl(x, 1.3, z, .05, .05, 2.6, 'y', 'FLAT:#d8dce0', 1, 1)
-for x, z in ((11.6, -58), (-11.8, -76), (11.6, -93.5), (11.6, -74)): b(x, 0, z, 1.3, .9, 1.3, 'mahog', 1.3); cyl(x, 2.4, z, .1, .16, 3, 'y', 'FLAT:#6c4828', 1, 1); cyl(x, 4.2, z, .1, 1.5, .9, 'y', 'jungle', 2, .5)
-q(0, -4, -20, 600, 600, 0, 'FLAT:#b86814', 1, 1)
-L = [[0, 4.2, z, 0xffd7a0, .55, 14] for z in (8, 14, 20)] + [[-8, 2.6, 14, 0xff9a50, .4, 8], [0, 5, -12, 0xffc070, .45, 22], [0, 5, -32, 0xffc070, .45, 22], [0, 3, -50, 0xffd7a0, .5, 10], [0, 6, -62, 0xffc070, .45, 24], [0, 6, -86, 0xffc070, .45, 24]] + [[x, 3.2, 30.5, 0xffd7a0, .5, 9] for x in (-2.6, 2.6)] + [[s * 9.8, 2.5, z, 0xffc878, .3, 7] for s in (-1, 1) for z in (9.5, 16.5, 23.5)] + [[x, 2.2, -43, 0xffb860, .3, 8] for x in (-9, 9)]
-E = dict(boxes=B, deco=D, cyl=C, quad=Q, props=[], signs=[], lights=L, hang=[], pads=[], vents=[], valves=[], rafts=[], pools=[], secrets=[], falls=[], ports=[], tank=dict(x=0, z=-900, r=2, h=2, gaps=[]), mapB=[-17, 17, -100, 60], sun=[.32, .33, -.94], sky=[[-.1, '#ff8c6c'], [.02, '#ff8c5c'], [.2, '#c8508c'], [.7, '#341468']], views=dict(a1=((0, 2, 52), (0, 3, 20)), a2=((8.5, 1.8, 25), (-5, 1.6, 8)), a3=((-3, 1.7, 4), (4, 1.5, 22)), a4=((6, 1.8, -3), (-3, 1.2, -44)), a5=((-9.5, 2.2, -38), (2, 1, -18)), a6=((9, 2.4, -58), (-4, .5, -88)), a7=((-24, 1.5, -10), (0, .5, 20)), a8=((0, 1.7, -66), (0, 3, -50))))
+for x, z, w, d, vx, vz, bt in S['belts']: B.append([x, 0, z, w, .5, d, 'frm', '', 2]); q(x, .505, z, w, d, 0, 'beltx' if vx else 'beltz', 0, 1, w / 2, d / 2); D += [[x + s * (w / 2 + .07), .44, z, .14, .16, d, 'machy', '', 2] for s in (-1, 1)]
+for n, x, z, w, *h in S['marks']: q(x, .045 if n == 'RUG' else .03, z, w, h[0] if h else w, 0, 'rug1' if n == 'RUG' else n, 0, 1, 1, 1, '' if n == 'RUG' else 'alpha')
+for t, x, y, z, w, h, ry, u, v in S['planes']:
+    if t == 'GLASS': continue
+    q(x, y, z, w, h, ry, t, 1 if t == 'winf' else 0, 0, u, v)
+for x, y, z, ry in S['ports']: q(x, y, z, .9, .9, ry, 'd_port', 1, 0, 1, 1, 'alpha')
+for s, x, y, z, w, h, o, k in []: pass
+P = S['props'] + [['keg', x, 0, z, (x * 7 + z) % 6, 1] for x, z in S['kegs']] + [['lounger', x, 0, z, .08 * s, 1] for x, z, s in S['chairs']] + [['cap', x, y + .9, z, 1, 1] for x, y, z in S['secrets']] + [['ringbox', s * 12.7, 1.15, z, -s * math.pi / 2, .9] for z, s in S['rings']]
+if S.get('beerpool'): x0, x1, z0, z1, y = S['beerpool']; q((x0 + x1) / 2, y, (z0 + z1) / 2, x1 - x0, z1 - z0, 0, 'beert', 1, 1, 2, 2)
+for x, z, w, d in ((0, -80.25, 7.9, .5), (0, -69.75, 7.9, .5), (-3.85, -75, .5, 10), (3.85, -75, .5, 10)): D.append([x, 0.005, z, w, .05, d, 'hz', '', 4])
+for s in (-1, 1): D.append([s * 1.8, -.12, -75, 3.56, .13, 10, 'frm', '', 2])
+for p in S['pads']: C.append([p[0], p[1] + .08, p[2], 1.25, 1.35, .16, 'y', 'FLAT:#e8b040', 1, 1, None, 0]); q(p[0], p[1] + .17, p[2], 2.2, 2.2, 0, 'FLAT:#5fe0c8', 1, 1, 1, 1, 'disc')
+V = dict(a1=((0, 2, 54), (0, 5, 20)), a2=((0, 1.7, 26), (0, 3.4, 6)), a3=((9, 6.1, 4.4), (-3, 2, 22)), a4=((0, 1.7, -.4), (0, 3, -26)), a5=((10.6, 5.3, -4), (-5, 1.5, -22)), a6=((0, 1.7, -28.6), (0, 3.4, -50)), a7=((-10.8, 6.1, -47.5), (3, 2, -34)), a8=((0, 1.7, -57.6), (0, 1.4, -90)), a9=((-11.6, 5.1, -92), (2, 1, -66)), b1=((-34, 4.5, 34), (0, 2, -4)), b2=((30, 2, -84), (0, 3, -40)), b3=((12.4, 3, 44), (30, -5, 20)), b4=((0, 3.4, -94.6), (0, -6, -125)), b5=((-24, -1.6, -20), (-50, -4, -70)), b6=((0, 6, 66), (0, 1, 44)))
+E = dict(boxes=B, deco=D, cyl=C, quad=Q, props=P, signs=[], lights=S['lights'] + [[x, 3, z, 0xffc070, .25, 8] for x in (-12, 12) for z in (6, 12, 18, 24)], hang=[], pads=[], vents=[], valves=[], rafts=[], pools=[], secrets=[], falls=[], ports=[], tank=dict(x=0, z=-900, r=2, h=2, gaps=[]), mapB=[-17, 17, -100, 60], sun=[.32, .33, -.94], sky=[[-.1, '#ff8c6c'], [.02, '#ff8c5c'], [.2, '#c8508c'], [.7, '#341468']], views=V)
 json.dump(E, open(os.path.join(os.environ['TEMP'], 'ug_mob', 'l3_scene.json'), 'w'))

@@ -791,7 +791,8 @@ function updQuest(dt){const q=L3.q;if(!q)return;if(!q.G.model&&q.st===0&&!q.held
   G.g.position.set(x,y,r.pos.z);G.g.rotation.y=s2>0?-Math.PI/2:Math.PI/2;girlPose(G,'climb',dt);if(q.ring){ringDrop(q.ring);q.ring=null;r.has=true;r.rg.visible=true}
   if(k>=1){q.st=3;q.t=0;q.deckP=G.g.position.clone();say(G,'СПАСИБО, ГЕРОЙ!',3);setFace(G,'happy');questReward()}}
  else if(q.st===3||q.st===4){if(q.st===3&&q.t>3.2){q.st=4;q.t=0;q.placed=false}
-  const boss=S&&S.room>=2;if(q.st===4&&boss&&!q.placed){q.placed=true;G.g.position.copy(Q_HELP);G.g.rotation.y=Math.PI;say(G,'Я С ТОБОЙ! ЛОВИ ЕЁ!',3);setFace(G,'wink')}
+  const boss=S&&S.room>=2;if(q.st===4&&boss&&!q.placed){q.placed=true;G.g.position.copy(Q_HELP);G.g.rotation.y=Math.PI}
+  if(boss&&q.placed&&S.room>=3&&!q.said){q.said=1;say(G,'Я С ТОБОЙ! ЛОВИ ЕЁ!',3);setFace(G,'wink')}
   if(!boss&&q.deckP){G.g.position.copy(q.deckP);const a=Math.atan2(P.pos.x-q.deckP.x,P.pos.z-q.deckP.z);G.g.rotation.y+=angD(a,G.g.rotation.y)*Math.min(1,dt*3)}
   if(boss&&q.placed){const b=enemies.find(e=>e.type==='alt'&&!e.dead);if(b){const a=Math.atan2(b.pos.x-Q_HELP.x,b.pos.z-Q_HELP.z);G.g.rotation.y+=angD(a,G.g.rotation.y)*Math.min(1,dt*3)}
    q.thrT-=dt;if(q.thw>0){q.thw-=dt;girlPose(G,'throw',dt)}else girlPose(G,(t%4)<2?'cheer':'stand',dt);
@@ -822,8 +823,8 @@ function updObbs(dt){updSeaCol();if(!L3.obbs||!L3.obbs.length)return;
 function resetL3(){if(!L3)return;altCleanup();L3.carFree=false;L3.chainBroken=false;if(L3.car){L3.car.visible=true;L3.car.rotation.set(0,0,0);L3.car.userData.door.rotation.y=0}for(const l of L3.links||[])if(l.m.parent)l.m.parent.remove(l.m);L3.links=[];for(const k of kmarks){scene.remove(k.m);scene.remove(k.f)}kmarks=[];for(const k of L3.kegs){if(!k.alive){k.alive=true;k.g.visible=true;if(!boxes.includes(k.box))boxes.push(k.box);k.g.traverse(o=>{if(o.isMesh&&!level.includes(o))level.push(o)})}}
  for(const c of L3.chairs)if(!c.alive){c.alive=true;c.g.visible=true;if(!boxes.includes(c.box))boxes.push(c.box)}
  for(const r of L3.rings){r.has=true;r.rg.visible=true}
- const q=L3.q;if(q){if(q.ring)ringDrop(q.ring);q.ring=null;for(const R of L3.ghostR||[])ringDrop(R);L3.ghostR=[];q.held=null;heldVM(false);q.st=0;q.t=0;q.placed=false;q.ann=0;q.annT=0;q.G.g.visible=true;setFace(q.G,'scared');questPlace(0)}
- for(const h of L3.hb||[])scene.remove(h.m);L3.hb=[];if(L3.hatch){L3.hatch.want=0;L3.hatch.k=0}if(L3.wave)L3.wave.visible=false;L3.waveHit.clear();L3.lastWarn=-1;L3.inSeaT=0}
+ const q=L3.q;if(q){if(q.ring)ringDrop(q.ring);q.ring=null;for(const R of L3.ghostR||[])ringDrop(R);L3.ghostR=[];q.held=null;heldVM(false);q.st=0;q.t=0;q.placed=false;q.said=0;q.ann=0;q.annT=0;q.G.g.visible=true;setFace(q.G,'scared');questPlace(0)}
+ for(const h of L3.hb||[])scene.remove(h.m);L3.hb=[];if(L3.hatch){L3.hatch.want=0;L3.hatch.k=0}if(L3.wave)L3.wave.visible=false;L3.waveHit.clear();L3.lastWarn=-1;L3.inSeaT=0;l3Reset()}
 function clearL3(){if(typeof bloomPass!=='undefined'&&bloomPass){bloomPass.threshold=.93;bloomPass.strength=.42}altCleanup();const q=L3.q;if(q){if(q.ring)ringDrop(q.ring);for(const R of L3.ghostR||[])ringDrop(R);if(q.vm)gunScene.remove(q.vm)}for(const h of L3.hb||[])scene.remove(h.m);const hn=document.getElementById('l3hint');if(hn)hn.hidden=true}
 /* подсказки */
 function l3Hint(){let el=document.getElementById('l3hint');if(!el){el=document.createElement('div');el.id='l3hint';el.hidden=true;(document.querySelector('.hud')||document.body).appendChild(el)}
@@ -919,14 +920,9 @@ function updKmarks(dt){for(const k of kmarks){k.t-=dt;const a=1-Math.max(0,k.t);
 
 /* ================= уровень 3 в списке ================= */
 LEVELS.push({id:'l3',n:3,name:'ПИВНОЕ МОРЕ',sub:'Яхта «Пенная Леди» качается на пивных волнах. Пенный вал смывает всех за борт, кеги взрываются от выстрела.',
- desc:'Пенные валы смывают врагов за борт. Кеги взрываются. За бортом тонет грязнулька — кинь ей круг.',boss:'Альтушка 10/10',diff:6,par:480,build:buildL3,start:[0,0,46],open:[0],
- rooms:[{name:'КАЮТ-КОМПАНИЯ',trig:[-10.4,10.4,2.5,26.6],bounds:[-10.4,10.4,2.1,27.9],cp:[0,0,26.3],entry:0,exit:1,
-   sp:[[-3,0,8],[2,0,10.5],[0,0,4],[6,0,20],[-4,0,19.5],[-6,0,5],[6.5,0,23.5],[2,0,24.6],[-2,3.2,14],[3,3.2,10]],waves:[{vend:4,can:3},{vend:3,can:3,drone:3}]},
-  {name:'ПРОМЕНАД',trig:[-12.8,12.8,-43,-.6],bounds:[-13.4,13.4,-44,1],cp:[0,0,-1.6],entry:1,exit:2,
-   sp:[[-8,0,-6],[8,0,-6],[-5,0,-16],[5,0,-28.5],[-8,0,-38],[8,0,-37.5],[0,0,-34],[0,0,-10],[-4,4.5,-20],[4,4.5,-30]],waves:[{vend:4,can:4,drone:2},{bambun:1,vend:3,jelly:2},{bambun:2,can:4,vend:2,drone:2}]},
-  {name:'КОРМОВАЯ ПАЛУБА',trig:[-12.8,12.8,-92,-57],bounds:[-13.4,13.4,-96,-44.6],cp:[0,0,-50],entry:2,exit:null,bossAt:[0,0,-88],
-   sp:[[-6,0,-60],[10,0,-60],[-11,0,-77],[11,0,-77],[-9,0,-92],[8.5,0,-92.5],[0,0,-60],[-4,5,-70],[4,5,-84]],waves:[{alt:1}],
-   rein:[{at:.8,w:{can:4,vend:2}},{at:.5,w:{bambun:1,drone:2,jelly:2}},{at:.25,w:{can:4,vend:2,drone:2}}]}]});
+ desc:'Пенные валы смывают врагов за борт. Кеги взрываются. За бортом тонет грязнулька — кинь ей круг.',boss:'Альтушка 10/10',diff:6,build:buildL3,
+ /* старт, двери, залы и волны — L3M.level из l3_map.json (подставляет l3.js) */
+ start:[0,0,46],open:[0],par:600,rooms:[]});
 /* ---------- парашют Альтушки: купол из клиньев, кромка-фестоны, вытяжное отверстие, стропы до плеч, ткань «дышит» ---------- */
 function chuteTex(){if(GT.chute)return GT.chute;const t=cTex(1024,256,(g,w,h)=>{const n=16;for(let i=0;i<n;i++){const x=i*w/n;g.fillStyle=i%2?'#ff4fa8':'#fff3f8';g.fillRect(x,0,w/n+1,h);
   if(i%4===1){g.fillStyle='rgba(255,79,168,.9)';g.save();g.translate(x+w/n/2,h*.55);g.beginPath();g.moveTo(0,10);g.bezierCurveTo(-26,-12,-12,-32,0,-16);g.bezierCurveTo(12,-32,26,-12,0,10);g.fill();g.restore()}}
