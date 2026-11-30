@@ -7,6 +7,8 @@ function ugtLoad(){if(UGT.st)return;UGT.st=1;const s=document.createElement('scr
 function ugtUse(t,n){if(!t)return t;ugtLoad();if(UGT.img[n])ugtSet(t,UGT.img[n]);else UGT.q.push([t,n]);return t}
 /* новая бесшовная текстура из пакета; до загрузки — ровный цвет */
 function ugtTex(n,hex){const c=document.createElement('canvas');c.width=c.height=4;const g=c.getContext('2d');g.fillStyle=hex||'#6a625a';g.fillRect(0,0,4,4);const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;return ugtUse(t,n)}
+/* копия текстуры со своим повтором; картинка придёт и ей, когда пакет загрузится */
+function ugtClone(t,rx,ry){const c=t.clone();c.needsUpdate=true;c.wrapS=c.wrapT=THREE.RepeatWrapping;c.repeat.set(rx,ry);c.magFilter=THREE.NearestFilter;if(!t.userData)t.userData={};(t.userData.ugtC=t.userData.ugtC||[]).push(c);return c}
 /* рисованная текстура → чёткий пиксель: блоки, насыщенность, меньше цветов с решётчатым дизерингом; прозрачность не трогаем */
 const RETRO_B=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
 function retroPass(g,w,h){try{const b=Math.max(1,Math.min(2,Math.round(Math.max(w,h)/256))),D=g.getImageData(0,0,w,h),p=D.data,q=17;for(let y=0;y<h;y+=b)for(let x=0;x<w;x+=b){let r=0,gr=0,bl=0,n=0;const x1=Math.min(w,x+b),y1=Math.min(h,y+b);for(let j=y;j<y1;j++)for(let i=x;i<x1;i++){const k=(j*w+i)*4;if(!p[k+3])continue;r+=p[k];gr+=p[k+1];bl+=p[k+2];n++}

@@ -3,7 +3,7 @@
 import bpy, json, math, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); src = open(os.path.join(HERE, 'l2_view.py'), encoding='utf8').read(); __file__ = os.path.join(HERE, 'l2_view.py')
-VS, VID = os.environ.get('VIBE_SCENE'), os.environ.get('VIBE_ID', 'l2'); src = src.replace("('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp')", "('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp', 'conc', 'ribs', 'ceil', 'plank', 'exmar', 'exflo', 'exceil', 'extop', 'plat', 'dado')")
+VS, VID = os.environ.get('VIBE_SCENE'), os.environ.get('VIBE_ID', 'l2'); src = src.replace("('cop', 'tnk', 'tile', 'stl', 'grt', 'brk', 'cei', 'pit', 'crt', 'stp')", repr(['pit'] + sorted(f[:-4] for f in os.listdir(os.path.join(sys.argv[sys.argv.index('--') + 1], 'retro')) if f.endswith('.png') and f[:2] != 'r_' and f != 'sheet.png')))
 if VS: src = src.replace("os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'dev', 'parts', 'l2_map.json')", repr(VS))      # другая сцена: json с теми же полями
 exec(src.split("for x, y, z, c, i, d in S['lights']")[0]); C = json.load(open(os.path.join(HERE, '..', 'dev', 'parts', 'vibe.json'), encoding='utf8'))[VID]
 rgb = lambda h: np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
@@ -86,14 +86,14 @@ for im in IMG.values(): im.colorspace_settings.name = 'Non-Color'
 Q = collections.defaultdict(lambda: [[], [], []])
 
 
-def face(k, o, u, v, n):
+def face(k, o, u, v, n, lo=None, hi=None, s=4):
     nu, nv = max(1, round(np.linalg.norm(u))), max(1, round(np.linalg.norm(v))); a, b = np.meshgrid(np.arange(nu), np.arange(nv), indexing='ij'); a, b = a.ravel(), b.ravel(); q = np.stack([o + u * ((a + x) / nu)[:, None] + v * ((b + y) / nv)[:, None] for x, y in ((0, 0), (1, 0), (1, 1), (0, 1))], 1); Q[k][0].append(q.reshape(-1, 3)); Q[k][1].append(np.tile(n, (len(a) * 4, 1)))
-    p = q.reshape(-1, 3); Q[k][2].append(np.stack([p[:, 2] if abs(n[0]) > .5 else p[:, 0], p[:, 2] if abs(n[1]) > .5 else p[:, 1]], 1) / 4)
+    p = q.reshape(-1, 3); a_, b_ = (2, 1) if abs(n[0]) > .5 else (0, 2) if abs(n[1]) > .5 else (0, 1); fu = n[0] > 0 or n[2] < 0; fv = n[1] > 0; U_ = (hi[a_] - p[:, a_]) if fu else (p[:, a_] - lo[a_]); V__ = (hi[b_] - p[:, b_]) if fv else (p[:, b_] - lo[b_]); su, sv = (s, s) if s else (hi[a_] - lo[a_], hi[b_] - lo[b_]); Q[k][2].append(np.stack([U_ / su, V__ / sv], 1))      # развёртка как у wbox
 for b in S['boxes'] + S['deco']:
     if not b[6]: continue
     ce = np.array([b[0], b[1] + b[4] / 2, b[2]]); h = np.array([b[3], b[4], b[5]]) / 2
     for ax in range(3):
-        for s in (-1, 1): n = np.zeros(3); n[ax] = s; u, v = np.zeros(3), np.zeros(3); u[(ax + 1) % 3] = 2 * h[(ax + 1) % 3]; v[(ax + 2) % 3] = 2 * h[(ax + 2) % 3]; face(b[6], ce + n * h - u / 2 - v / 2, u, v, n)
+        for s in (-1, 1): n = np.zeros(3); n[ax] = s; u, v = np.zeros(3), np.zeros(3); u[(ax + 1) % 3] = 2 * h[(ax + 1) % 3]; v[(ax + 2) % 3] = 2 * h[(ax + 2) % 3]; face(b[6], ce + n * h - u / 2 - v / 2, u, v, n, ce - h, ce + h, b[8] if len(b) > 8 else 4)
 for i in range(72):
     a0, a1 = i / 72 * math.tau, (i + 1) / 72 * math.tau; am = (a0 + a1) / 2; segs = [(0, t['h'])]
     for cc, y0, y1 in t['gaps']:
@@ -104,6 +104,29 @@ for i in range(72):
 for k, (a, b, u) in Q.items():
     p, n, u = np.concatenate(a), np.concatenate(b), np.concatenate(u); me = bpy.data.meshes.new('Q_' + k); nq = len(p) // 4; me.vertices.add(len(p)); me.vertices.foreach_set('co', (p * [1, -1, 1] if False else np.stack([p[:, 0], -p[:, 2], p[:, 1]], 1)).astype(np.float32).ravel()); me.loops.add(len(p)); me.loops.foreach_set('vertex_index', np.arange(len(p), dtype=np.int32)); me.polygons.add(nq); me.polygons.foreach_set('loop_start', np.arange(0, len(p), 4, dtype=np.int32)); me.update(calc_edges=True)
     me.uv_layers.new(name='UVMap').data.foreach_set('uv', u.astype(np.float32).ravel()); L_ = lit(p, n); FL = dict(hz=(.95, .62, .06), redp=(.83, .08, .16), neon=(1, .16, .23)); L_ = np.ones_like(L_) if k == 'neon' else L_; L_ = L_ * np.array(FL[k]) if k in FL else L_; setlit(me, L_); me.materials.append(em('E_' + k, IMG.get(k) or (None if k in FL else IMG['stl']))); col.objects.link(bpy.data.objects.new('Q_' + k, me))
+def addmesh(nm, p, n, u, f, mt, tint=None, full=0):
+    me = bpy.data.meshes.new(nm); me.from_pydata([(a, -c_, b_) for a, b_, c_ in p], [], f); vi = np.array([i for q in f for i in q]); me.uv_layers.new(name='UVMap').data.foreach_set('uv', np.array(u, np.float32)[vi].ravel()); L_ = np.ones((len(p), 3)) if full else lit(np.array(p, float), np.array(n, float)); L_ = L_ * (rgb(tint) if tint else 1); setlit(me, L_[vi]); me.materials.append(mt); col.objects.link(bpy.data.objects.new(nm, me))
+EM = {}
+def emt(t, alpha=0):
+    if (t, alpha) not in EM:
+        m = EM[t, alpha] = em('C_' + t, IMG[t])
+        if alpha: T_ = m.node_tree; o_ = next(x for x in T_.nodes if x.type == 'OUTPUT_MATERIAL'); e_ = next(x for x in T_.nodes if x.type == 'EMISSION'); ti = next(x for x in T_.nodes if x.type == 'TEX_IMAGE'); mx = T_.nodes.new('ShaderNodeMixShader'); tr = T_.nodes.new('ShaderNodeBsdfTransparent'); T_.links.new(ti.outputs[1], mx.inputs[0]); T_.links.new(tr.outputs[0], mx.inputs[1]); T_.links.new(e_.outputs[0], mx.inputs[2]); T_.links.new(mx.outputs[0], o_.inputs[0])
+    return EM[t, alpha]
+COLA_ = None
+for x, y, z, r0, r1, h, ax, t_, ru, rv, tint, cap in S.get('cyl', []):      # r0 — верх, r1 — низ, как у CylinderGeometry
+    n_ = 24 if max(r0, r1) < 2 else 40; m_ = max(1, round(h / 1.2)); P_, N_, U_, F_ = [], [], [], []
+    for j in range(m_ + 1):
+        for i in range(n_ + 1): a = i / n_ * math.tau; rr = r0 + (r1 - r0) * j / m_; v = (math.sin(a) * rr, h / 2 - h * j / m_, math.cos(a) * rr); k = (math.sin(a), 0, math.cos(a)); ro = (lambda q: q) if ax == 'y' else (lambda q: (q[0], -q[2], q[1])) if ax == 'z' else (lambda q: (-q[1], q[0], q[2])); v, k = ro(v), ro(k); P_.append((v[0] + x, v[1] + y, v[2] + z)); N_.append(k); U_.append((i / n_ * ru, (1 - j / m_) * rv))
+    F_ = [(j * (n_ + 1) + i, (j + 1) * (n_ + 1) + i, (j + 1) * (n_ + 1) + i + 1, j * (n_ + 1) + i + 1) for j in range(m_) for i in range(n_)]
+    if t_ == 'COLA': COLA_ = COLA_ or em('COLA_'); addmesh('cy', P_, N_, U_, F_, COLA_, '#8c2c0c')
+    else: addmesh('cy', P_, N_, U_, F_, emt(t_), tint)
+for q in S.get('quad', []):
+    x, y, z, w_, h_, ry, t_, full, flat = q[:9]; ru, rv = (q[9], q[10]) if len(q) > 10 else (1, 1); md = q[11] if len(q) > 11 else ''; nu, nv = max(1, round(w_)), max(1, round(h_)); s_, c_ = math.sin(ry), math.cos(ry); P_, N_, U_ = [], [], []
+    for j in range(nv + 1):
+        for i in range(nu + 1): a, b_ = (i / nu - .5) * w_, (j / nv - .5) * h_; P_.append((x + c_ * a, y + b_, z - s_ * a) if not flat else (x + a, y, z - b_) if flat > 0 else (x + a, y, z + b_)); N_.append((s_, 0, c_) if not flat else (0, flat, 0)); U_.append((i / nu * ru, j / nv * rv))
+    F_ = [(j * (nu + 1) + i, j * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i + 1, (j + 1) * (nu + 1) + i) for j in range(nv) for i in range(nu)]
+    if md == 'disc': F_ = [f for f in F_ if math.hypot(sum(P_[k][0] for k in f) / 4 - x, sum(P_[k][2] for k in f) / 4 - z) < w_ / 2]
+    addmesh('qd', P_, N_, U_, F_, emt(t_, md == 'alpha'), None, full)
 KM = {}
 for o in [o for o in col.objects if o.name.startswith('p')]:
     me = o.data

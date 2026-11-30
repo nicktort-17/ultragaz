@@ -79,9 +79,9 @@ function storyMats(){if(SM)return SM;const E={envMap:ENV};const T1=(n,f)=>tex(n,
  const tank=T1(256,(g,w,h)=>{g.fillStyle='#6b4a32';g.fillRect(0,0,w,h);speck(g,w,h,900,.16);g.fillStyle='#4a301e';g.fillRect(0,0,w,8);g.fillRect(0,0,8,h);g.fillStyle='#8f6a4b';for(let x=16;x<w;x+=24){g.beginPath();g.arc(x,4,2.5,0,7);g.fill()}for(let y=16;y<h;y+=24){g.beginPath();g.arc(4,y,2.5,0,7);g.fill()}streak(g,w,h,6,'210,120,30',.35)});
  const syr=tex(256,256,(g,w,h)=>{g.fillStyle='#d06808';g.fillRect(0,0,w,h);for(let i=0;i<150;i++){const x=Math.random()*w,y=Math.random()*h,r=6+Math.random()*32,c=Math.random()<.5?'255,200,70':'120,26,8';
    for(const dx of[-w,0,w])for(const dy of[-h,0,h]){const gr=g.createRadialGradient(x+dx,y+dy,0,x+dx,y+dy,r);gr.addColorStop(0,'rgba('+c+',.2)');gr.addColorStop(1,'rgba('+c+',0)');g.fillStyle=gr;g.fillRect(x+dx-r,y+dy-r,r*2,r*2)}}},1,1,true);syr.magFilter=THREE.LinearFilter;
- ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');const dado=ugtTex('dado','#9c0c28');
+ ugtUse(conc,'conc');ugtUse(ribs,'ribs');ugtUse(ceil,'ceil');ugtUse(grate,'grt');ugtUse(tile,'tile');ugtUse(pit,'pitc');ugtUse(plat,'plat');ugtUse(tank,'tnk');const dado=ugtTex('dado','#9c0c28');ugtUse(beltX,'beltx');ugtUse(beltZ,'beltz');ugtUse(doorT,'doorp');
  SM={dado:M(0xffffff,{map:dado,roughness:.5}),conc:M(0xffffff,{map:conc,roughness:.88}),ribs:M(0xffffff,{map:ribs,roughness:.5,metalness:.35,...E,envMapIntensity:.35}),ceilL:M(0xffffff,{map:ceil,roughness:.9}),
-  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0x343a46,{metalness:.6,roughness:.4,...E}),
+  grate:M(0xffffff,{map:grate,roughness:.5,metalness:.55,...E,envMapIntensity:.5}),beltX,beltZ,frame:M(0xffffff,{map:ugtTex('frm','#343a46'),metalness:.35,roughness:.5,...E,envMapIntensity:.4}),
   hz:M(0xffffff,{map:hz,roughness:.6}),door:M(0xffffff,{map:doorT,metalness:.5,roughness:.35,...E,envMapIntensity:.6}),
   steel:M(0xa8b4be,{metalness:.6,roughness:.32,...E}),dark:M(0x2a2e38,{metalness:.5,roughness:.45}),red:M(0xd4142a,{roughness:.4,metalness:.1}),yel:M(0xffb020,{metalness:.2,roughness:.4}),
   cab:M(0x2c7c5c,{roughness:.5,metalness:.3}),glass:M(0xcfeaff,{roughness:.04,metalness:.1,transparent:true,opacity:.2,...E,depthWrite:false}),cola:M(0x5a1a06,{roughness:.1,transparent:true,opacity:.9,emissive:0x3a0c00,...E}),
@@ -90,6 +90,10 @@ function storyMats(){if(SM)return SM;const E={envMap:ENV};const T1=(n,f)=>tex(n,
   crust:M(0xf08c1c,{roughness:.3,metalness:.05,...E,envMapIntensity:.5}),bottle:M(0x4a1f12,{roughness:.1,metalness:.1,transparent:true,opacity:.88,...E}),syrT:syr};
  SM.syr=new THREE.MeshStandardMaterial({color:0xc09070,map:syr,roughness:.04,metalness:.25,envMap:ENV,envMapIntensity:1.3,transparent:true,opacity:.93,emissive:0xffffff,emissiveMap:syr,emissiveIntensity:.38,depthWrite:false});
  return SM}
+/* оборудование завода: листовой металл, кожухи, ящики, баки; cyl — развёртка цилиндра (повторы по кругу и высоте) */
+let L1T=null;function l1Mats(){if(L1T)return L1T;const E={envMap:ENV},k=(n,hex,o)=>M(0xffffff,Object.assign({map:ugtTex(n,hex),roughness:.5,metalness:.15,...E,envMapIntensity:.35},o)),C={};
+ L1T={mach:k('mach','#a01428'),machy:k('machy','#d89c20'),cas:k('case','#b01828',{roughness:.45}),cab:k('cab1','#1f6b4c'),tank:k('tank1','#a4b0b8',{metalness:.45,roughness:.32,envMapIntensity:.7}),lat:k('lat','#242a38'),frm:SM.frame,disc:ugtTex('disc1','#4a4d53'),pipe:ugtTex('pipe1','#b0b0b8'),win:new THREE.MeshBasicMaterial({map:ugtTex('winf','#3c4c90')}),
+  cyl(m,rx,ry){const key=m.uuid+rx+'|'+ry;if(!C[key]){C[key]=m.clone();C[key].map=ugtClone(m.map,rx,ry)}return C[key]},pipeM(hex,L){const key=hex+'|'+L;if(!C[key])C[key]=M(hex,{map:ugtClone(L1T.pipe,1,Math.max(1,Math.round(L/4))),roughness:.42,metalness:.25,...E,envMapIntensity:.5});return C[key]}};return L1T}
 
 /* ---------- стены с проёмами, комнаты, коридоры ---------- */
 function wallX(z,x0,x1,H,mat,ops=[]){let c=x0;for(const o of ops.slice().sort((a,b)=>a.c-b.c)){const a=o.c-o.w/2,b=o.c+o.w/2,y0=o.y0||0;
@@ -125,14 +129,14 @@ function dressMats(){if(DM)return DM;const E={envMap:ENV};const g=document.creat
   pipeR:M(0xa3281e,{metalness:.35,roughness:.4,...E,envMapIntensity:.4}),pipeS:M(0x8d949c,{metalness:.8,roughness:.3,...E}),cable:M(0x141518,{roughness:.8})};return DM}
 /* фермы поперёк зала + прогоны вдоль + трубы по стенам */
 function trusses(x0,x1,z0,z1,H,step=6){const d=dressMats(),cx=(x0+x1)/2,W=x1-x0,L=z1-z0;
- for(let z=z0+step/2;z<z1-1;z+=step){decoW(cx,H-1.15,z,W,.08,.55,d.beam);decoW(cx,H-1.1,z,W,.75,.12,d.beam);decoW(cx,H-.4,z,W,.08,.55,d.beam)}
+ for(let z=z0+step/2;z<z1-1;z+=step){decoW(cx,H-1.15,z,W,.08,.55,d.beam);decoW(cx,H-1.1,z,W,.75,.12,l1Mats().lat);decoW(cx,H-.4,z,W,.08,.55,d.beam)}
  for(const f of[.25,.75])decoW(x0+W*f,H-.38,(z0+z1)/2,.35,.3,L,d.beam);
- for(const [x,s] of[[x0+.55,1],[x1-.55,-1]]){deco(new THREE.CylinderGeometry(.2,.2,L,12),d.pipeR,x,H-2.4,(z0+z1)/2).rotation.x=Math.PI/2;deco(new THREE.CylinderGeometry(.13,.13,L,10),d.pipeS,x+s*.05,H-3,(z0+z1)/2).rotation.x=Math.PI/2;
+ for(const [x,s] of[[x0+.55,1],[x1-.55,-1]]){deco(new THREE.CylinderGeometry(.2,.2,L,12),l1Mats().pipeM(0xd0202c,L),x,H-2.4,(z0+z1)/2).rotation.x=Math.PI/2;deco(new THREE.CylinderGeometry(.13,.13,L,10),l1Mats().pipeM(0xb8c4cc,L),x+s*.05,H-3,(z0+z1)/2).rotation.x=Math.PI/2;
   for(let z=z0+2;z<z1-1;z+=4)decoW(x-s*.15,H-3.25,z,.4,1.1,.12,d.beam)}}
 /* световые фонари в крыше (для цехов) */
 let SKY_T=null;function skylights(x0,x1,z0,z1,H){if(!SKY_T){SKY_T=tex(128,256,(g,w,h)=>{const gr=g.createLinearGradient(0,0,w,0);gr.addColorStop(0,'#cfe6ff');gr.addColorStop(.5,'#fff6e6');gr.addColorStop(1,'#cfe6ff');g.fillStyle=gr;g.fillRect(0,0,w,h);
-  g.fillStyle='#2a2c30';for(let y=0;y<h;y+=32)g.fillRect(0,y,w,5);g.fillRect(0,0,6,h);g.fillRect(w-6,0,6,h);g.fillRect(w/2-3,0,6,h)},1,1,true);SKY_T.wrapT=THREE.RepeatWrapping}
- const W=x1-x0,L=z1-z0-4,t=SKY_T.clone();t.needsUpdate=true;t.repeat.set(1,L/8);const mt=new THREE.MeshBasicMaterial({map:t,color:0xfff2dc});
+  g.fillStyle='#2a2c30';for(let y=0;y<h;y+=32)g.fillRect(0,y,w,5);g.fillRect(0,0,6,h);g.fillRect(w-6,0,6,h);g.fillRect(w/2-3,0,6,h)},1,1,true);SKY_T.wrapT=THREE.RepeatWrapping;ugtUse(SKY_T,'sky1')}
+ const W=x1-x0,L=z1-z0-4,t=ugtClone(SKY_T,1,Math.round(L/5));const mt=new THREE.MeshBasicMaterial({map:t});
  for(const f of[.3,.7]){const p=deco(new THREE.PlaneGeometry(W*.12,L),mt,x0+W*f,H-.02,(z0+z1)/2);p.rotation.x=Math.PI/2;p.castShadow=false}}
 /* подвесная лампа со световым конусом до пола */
 let _coneG={};
@@ -200,25 +204,25 @@ function teleAnim(t,dt){const u=t.m.userData;if(!u.shell){t.m.scale.x=t.m.scale.
 
 /* ---------- конвейеры ---------- */
 function addBelt(x,z,w,d,vx,vz,bottles){const top=.5,ax=Math.abs(vx)>0,t=(ax?SM.beltX:SM.beltZ).clone();t.needsUpdate=true;
- const bm=new THREE.MeshStandardMaterial({map:t,roughness:.75,metalness:.1});const m=new THREE.Mesh(wbox(w,top,d,2),[SM.frame,SM.frame,bm,SM.frame,SM.frame,SM.frame]);
+ {const o=ax?SM.beltX:SM.beltZ;if(!o.userData)o.userData={};(o.userData.ugtC=o.userData.ugtC||[]).push(t)}t.repeat.set(ax&&vx>0?-1:1,!ax&&vz>0?-1:1);const bm=new THREE.MeshStandardMaterial({map:t,roughness:.75,metalness:.1});const m=new THREE.Mesh(wbox(w,top,d,2),[SM.frame,SM.frame,bm,SM.frame,SM.frame,SM.frame]);
  m.position.set(x,top/2,z);mapGroup.add(m);level.push(m);solid(x,0,z,w,top,d);
  if(ax)for(const s of[-1,1])decoW(x,top-.06,z+s*(d/2+.07),w,.16,.14,SM.yel);else for(const s of[-1,1])decoW(x+s*(w/2+.07),top-.06,z,.14,.16,d,SM.yel);
  const rg=new THREE.CylinderGeometry(.3,.3,(ax?d:w)+.3,14);for(const s of[-1,1]){const r=deco(rg,SM.steel,ax?x+s*w/2:x,.28,ax?z:z+s*d/2);if(ax)r.rotation.x=Math.PI/2;else r.rotation.z=Math.PI/2}
  const sp=Math.hypot(vx,vz),dir=ax?Math.sign(vx):Math.sign(vz),L=ax?w:d;belts.push({min:new V3(x-w/2,0,z-d/2),max:new V3(x+w/2,top,z+d/2),vx,vz,t});
- let off=0;mapAnims.push(dt=>{off=(off+dt*sp/2)%1000;if(ax)t.offset.x=-off*dir;else t.offset.y=off*dir});
+ let off=0;mapAnims.push(dt=>{off=(off+dt*sp/2)%1000;if(ax)t.offset.x=off;else t.offset.y=-off});
  if(bottles){const n=Math.floor(L/1.4),im=new THREE.InstancedMesh(bottleGeo,SM.bottle,n),o=new THREE.Object3D();im.castShadow=true;mapGroup.add(im);let ph=0;const lane=[];for(let i=0;i<n;i++)lane.push(((i*7)%3-1)*.75);
   mapAnims.push(dt=>{ph+=dt*sp;for(let i=0;i<n;i++){const u=((i*L/n+ph*dir)%L+L)%L-L/2;o.position.set(ax?x+u:x+lane[i],top,ax?z+lane[i]:z+u);o.scale.setScalar(1.8);o.rotation.set(0,i*1.3,0);o.updateMatrix();im.setMatrixAt(i,o.matrix)}im.instanceMatrix.needsUpdate=true})}}
 
 /* ---------- гидропрессы ---------- */
 const PPER=4.4;
 function addPress(x,z,w,d,top,bot,off){const g=new THREE.Group();g.position.set(x,top,z);mapGroup.add(g);
- const head=new THREE.Mesh(wbox(w,1.6,d,2),SM.steel);head.position.y=.8;g.add(head);level.push(head);
+ const Q=l1Mats(),head=new THREE.Mesh(wbox(w,1.6,d,2),Q.mach);head.position.y=.8;g.add(head);level.push(head);
  const sk=new THREE.Mesh(wbox(w+.12,.4,d+.12,1),SM.hz);sk.position.y=.2;g.add(sk);
  for(let i=0;i<4;i++){const rib=new THREE.Mesh(new THREE.BoxGeometry(w*.92,.18,.22),SM.dark);rib.position.set(0,1.62,-d/2+.6+i*(d-1.2)/3);g.add(rib)}
- const ram=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1,16),SM.steel);g.add(ram);
- deco(new THREE.CylinderGeometry(1.05,1.05,3,20),SM.dark,x,12.2,z);
- for(const s of[-1,1]){addBoxW(x+s*(w/2+1),0,z,1,13,1.4,SM.yel,2);decoW(x+s*(w/2+.42),.5,z,.16,.08,d,SM.hz,1)}
- decoW(x,12.6,z,w+3.2,1,1.6,SM.dark);
+ const ram=new THREE.Mesh(new THREE.CylinderGeometry(.5,.5,1,16),Q.cyl(Q.tank,1,1));g.add(ram);
+ deco(new THREE.CylinderGeometry(1.05,1.05,3,20),Q.cyl(Q.tank,2,.75),x,12.2,z);
+ for(const s of[-1,1]){addBoxW(x+s*(w/2+1),0,z,1,13,1.4,Q.machy,2);decoW(x+s*(w/2+.42),.5,z,.16,.08,d,SM.hz,1)}
+ decoW(x,12.6,z,w+3.2,1,1.6,Q.machy,2);
  const lm=new THREE.MeshBasicMaterial({color:0x550a0a});for(const s of[-1,1])deco(new THREE.SphereGeometry(.3,12,8),lm,x+s*(w/2+1),13.4,z);
  const fl=new THREE.Mesh(new THREE.PlaneGeometry(w,d).rotateX(-Math.PI/2),new THREE.MeshBasicMaterial({color:0xff2a3a,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));fl.position.set(x,bot+.03,z);mapGroup.add(fl);
  presses.push({x,z,w,d,top,bot,off,g,ram,lm,fl,st:0,hit:new Set()})}
@@ -236,18 +240,14 @@ function crushCheck(pr,hb){const inF=p=>Math.abs(p.x-pr.x)<pr.w/2+.15&&Math.abs(
   if(inF(e.pos)&&e.pos.y<hb+.05&&hb<e.pos.y+(e.type==='golem'?4:2.2)){pr.hit.add(e.id);if(ENEMY[e.type].boss){damage(e,18,99,'press');e.vel.x+=(Math.sign(e.pos.x-pr.x)||1)*22}else damage(e,9999,99,'press')}}}
 
 /* ---------- карусель розлива ---------- */
-function buildCarousel(cx,cz,R){const m=SM;discSolid(cx,cz,R,0,.5,1.1);
+function buildCarousel(cx,cz,R){const m=SM,Q=l1Mats();discSolid(cx,cz,R,0,.5,1.1);
  const rot=new THREE.Group();rot.position.set(cx,0,cz);mapGroup.add(rot);
- const tc=document.createElement('canvas');tc.width=tc.height=512;{const g=tc.getContext('2d');g.fillStyle='#4a4d53';g.fillRect(0,0,512,512);g.translate(256,256);
-  for(let i=0;i<16;i++){g.rotate(Math.PI/8);g.fillStyle=i%2?'#5b5f66':'#43464c';g.beginPath();g.moveTo(0,0);g.arc(0,0,256,0,Math.PI/8);g.fill()}
-  g.strokeStyle='#f2b84b';g.lineWidth=14;g.beginPath();g.arc(0,0,240,0,7);g.stroke();g.strokeStyle='#1d1b1a';g.setLineDash([22,22]);g.lineWidth=14;g.beginPath();g.arc(0,0,240,0,7);g.stroke();
-  g.setLineDash([]);g.strokeStyle='rgba(255,255,255,.15)';g.lineWidth=3;for(const r of[120,180])g.beginPath(),g.arc(0,0,r,0,7),g.stroke()}
- const dt2=new THREE.CanvasTexture(tc);dt2.anisotropy=8;
+ const dt2=Q.disc;
  const disc=new THREE.Mesh(new THREE.CylinderGeometry(R,R,.5,64),[m.frame,new THREE.MeshStandardMaterial({map:dt2,roughness:.5,metalness:.4,envMap:ENV,envMapIntensity:.4}),m.frame]);disc.position.y=.25;rot.add(disc);level.push(disc);
  const edge=new THREE.Mesh(new THREE.TorusGeometry(R,.06,6,96),new THREE.MeshBasicMaterial({color:0x62e3ff}));edge.rotation.x=Math.PI/2;edge.position.y=.52;rot.add(edge);
  const cols=[],N=8,rc=R-2.6;
  for(let k=0;k<N;k++){const a=k/N*Math.PI*2,lx=Math.sin(a)*rc,lz=Math.cos(a)*rc,cg=new THREE.Group();cg.position.set(lx,.5,lz);rot.add(cg);
-  const body=new THREE.Mesh(new THREE.CylinderGeometry(.6,.7,4,16),m.steel);body.position.y=2;cg.add(body);level.push(body);
+  const body=new THREE.Mesh(new THREE.CylinderGeometry(.6,.7,4,16),Q.cyl(Q.tank,1,1));body.position.y=2;cg.add(body);level.push(body);
   const band=new THREE.Mesh(new THREE.CylinderGeometry(.64,.64,.5,16),m.red);band.position.y=3.1;cg.add(band);
   const cap=new THREE.Mesh(new THREE.CylinderGeometry(.35,.6,.6,16),m.dark);cap.position.y=4.3;cg.add(cap);
   const b=new THREE.Mesh(bottleGeo,m.bottle);b.scale.setScalar(2.4);b.position.set(0,0,.95);cg.add(b);
@@ -256,12 +256,12 @@ function buildCarousel(cx,cz,R){const m=SM;discSolid(cx,cz,R,0,.5,1.1);
  const hub=new THREE.Group();hub.position.set(cx,0,cz);mapGroup.add(hub);solid(cx,0,cz,5.6,16,5.6);
  const gl=new THREE.Mesh(new THREE.CylinderGeometry(2.8,2.8,8,40,1,true),m.glass);gl.position.y=5;hub.add(gl);level.push(gl);
  const liq=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,6.4,40),m.cola);liq.position.y=4.2;hub.add(liq);
- for(const y of[.5,9.3]){const r=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.1,1,40),m.steel);r.position.y=y;hub.add(r)}
- const top=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.2,6,24),m.dark);top.position.y=12.8;hub.add(top);
+ for(const y of[.5,9.3]){const r=new THREE.Mesh(new THREE.CylinderGeometry(3.1,3.1,1,40),Q.cyl(Q.frm,10,.5));r.position.y=y;hub.add(r)}
+ const top=new THREE.Mesh(new THREE.CylinderGeometry(1.4,2.2,6,24),Q.cyl(Q.frm,6,3));top.position.y=12.8;hub.add(top);
  // вращающееся кольцо дозаторов над полом
  const ring=new THREE.Group();ring.position.set(cx,10,cz);mapGroup.add(ring);const RR=R+3;
  const tor=new THREE.Mesh(new THREE.TorusGeometry(RR,.35,10,96),m.steel);tor.rotation.x=Math.PI/2;ring.add(tor);
- for(let k=0;k<4;k++){const arm=new THREE.Mesh(new THREE.BoxGeometry(RR*2,.4,.5),m.dark);arm.rotation.y=k*Math.PI/4;ring.add(arm)}
+ for(let k=0;k<4;k++){const arm=new THREE.Mesh(new THREE.BoxGeometry(RR*2,.4,.5),Q.cyl(Q.machy,14,.2));arm.rotation.y=k*Math.PI/4;ring.add(arm)}
  const noz=[];for(let k=0;k<6;k++){const a=k/6*Math.PI*2+.26,lx=Math.sin(a)*RR,lz=Math.cos(a)*RR;
   const n=new THREE.Mesh(new THREE.CylinderGeometry(.22,.5,1.4,12),m.red);n.position.set(lx,-.8,lz);ring.add(n);
   const st=new THREE.Mesh(new THREE.CylinderGeometry(.14,.3,9.6,10,1,true),new THREE.MeshBasicMaterial({color:0x5a1a06,transparent:true,opacity:.8}));st.position.set(lx,-6.3,lz);st.visible=false;ring.add(st);
@@ -513,11 +513,14 @@ const lvUnlocked=i=>i===0||dbgWho(nick)||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-
 /* стены цеха: красная эмаль с белой полосой до 2 м, неоновая трубка над ней, стальные колонны через 8 м и трубопроводы под потолком */
 function l1Walls(x0,x1,z0,z1,H){const m=SM,PZ=[-12,10,12,-8,-44,-62,-40,-104,-120,-124],cz=(z0+z1)/2,L=z1-z0;
  for(const s of[-1,1]){const x=s<0?x0:x1,i=-s;decoW(x+i*.05,0,cz,.1,2,L,m.dado);decoW(x+i*.12,2.08,cz,.07,.07,L-1,mats.neon);decoW(x+i*.07,2.02,cz,.06,.2,L,m.dark);
-  for(let z=z0+4;z<z1-1;z+=8)if(!PZ.some(p=>Math.abs(p-z)<1.9)){decoW(x+i*.16,0,z,.3,H,.5,m.frame);decoW(x+i*.2,0,z,.42,.5,.62,m.hz,1);decoW(x+i*.2,H-.5,z,.5,.5,.9,m.frame)}
-  for(const [y,r,mt] of[[H-1.9,.22,m.red],[H-2.5,.14,m.pipe],[H-2.9,.14,m.yel]]){const p=deco(new THREE.CylinderGeometry(r,r,L,8),mt,x+i*.55,y,cz);p.rotation.x=Math.PI/2}
-  for(let z=z0+4;z<z1-1;z+=8)decoW(x+i*.4,H-3.2,z,.6,1.7,.12,m.dark)}
- for(const [z,i] of[[z0,1],[z1,-1]])for(const s of[-1,1]){const w=(x1-x0)/2-3;decoW(s*(3+w/2),0,z+i*.05,w,2,.1,m.dado);decoW(s*(3.2+w/2),2.08,z+i*.12,w-.6,.07,.07,mats.neon)}}
-function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714);scene.fog=new THREE.Fog(0x2c231c,30,120);
+  for(let z=z0+4;z<z1-1;z+=8)if(!PZ.some(p=>Math.abs(p-z)<1.9)){decoW(x+i*.16,0,z,.3,H,.5,m.frame,2);decoW(x+i*.2,0,z,.42,.5,.62,m.hz,1);decoW(x+i*.2,H-.5,z,.5,.5,.9,m.frame,2)}
+  for(let z=z0+8;z<z1-3;z+=8)l1Win(x+i*.04,H>15?9.3:7.4,z,i*Math.PI/2)}
+ for(const [z,i] of[[z0,1],[z1,-1]])for(const s of[-1,1]){const w=(x1-x0)/2-3;l1Win(s*((x1-x0)/4+3.2),H>15?9.3:7.4,z+i*.04,i>0?0:Math.PI);decoW(s*(3+w/2),0,z+i*.05,w,2,.1,m.dado);decoW(s*(3.2+w/2),2.08,z+i*.12,w-.6,.07,.07,mats.neon)}}
+/* заводское окно 5×3,6 м: закат за стеклом, стальная рама, подоконник */
+function l1Win(x,y,z,ry){const Q=l1Mats(),p=deco(new THREE.PlaneGeometry(5,3.6),Q.win,x,y,z,ry),s=Math.sin(ry),c=Math.cos(ry),b=(u,v,w,h,t)=>{const m=deco(wbox(w,h,t,2),SM.frame,x+c*u+s*t*.45,y+v,z-s*u+c*t*.45,ry);m.castShadow=false};p.castShadow=false;b(0,1.88,5.3,.2,.16);b(-2.58,0,.2,3.6,.16);b(2.58,0,.2,3.6,.16);b(0,-1.92,5.5,.24,.4)}
+/* наклейка на пол: номер цеха, стрелка, слив */
+const L1D={};function l1Mark(n,x,z,w,ry=0){const m=L1D[n]||(L1D[n]=M(0xffffff,{map:ugtTex(n,'#000'),roughness:.8,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})),p=deco(new THREE.PlaneGeometry(w,w),m,x,.014,z);p.rotation.set(-Math.PI/2,0,ry);p.castShadow=false}
+function buildL1(){const m=storyMats(),Q=l1Mats();for(const [n,x,z,w,r] of[['d_1',0,2,5.5],['d_arr',0,14.6,2.4],['d_arr',0,-11.6,2.4],['d_arr',0,27,2.4],['d_drain',-11.5,6,1.5],['d_drain',11.5,-2,1.5],['d_haz',-10.5,16.5,3.4],['d_haz',10.5,16.5,3.4],['d_haz',-10.5,-12.5,3.4],['d_haz',10.5,-12.5,3.4],['d_arr',0,-24,2.4],['d_2',-8.5,-46,3.6],['d_2',8.5,-64,3.6],['d_haz',-8.5,-34.5,3.4],['d_haz',8.5,-34.5,3.4],['d_arr',6,-40,1.9],['d_arr',-6,-58,1.9],['d_arr',6,-70,1.9],['d_drain',6.2,-52,1.3],['d_drain',-6.2,-66,1.3],['d_arr',0,-82,2.4],['d_3',0,-93.5,5.5],['d_drain',-16.5,-121,1.8],['d_drain',16.5,-103,1.8],['d_haz',-15,-112,3.4],['d_haz',15,-112,3.4],['d_arr',0,-131,2.4],['d_arr',0,-142,2.4]])l1Mark(n,x,z,w,r||0);scene.background=new THREE.Color(0x1d1714);scene.fog=new THREE.Fog(0x2c231c,30,120);
  const hemi=new THREE.HemisphereLight(0xffe6cc,0x3a2c22,.66),sun=shadowLight(new THREE.DirectionalLight(0xffe2c4,.5),38,90);addLights([hemi,sun]);followSun(sun,9,40,7);
  mapB={x0:-24,x1:24,z0:-148,z1:34};const R={floor:m.conc,wall:m.ribs,ceil:m.ceilL},D={c:0,w:6,h:5};
  corridorZ(0,23,34,8,0,7,R,'s');wsign('ЛИНИЯ РОЗЛИВА',0,6.05,23.04,0,5.6,1.05,'#f6eee2','#8a0f1f');
@@ -531,11 +534,11 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  // --- ПРИЁМКА ---
  wsign('ПРИЁМКА',0,8.6,-17.95,0,7,1.3);wsign('ЦЕХ №2 · ПРЕССЫ →',0,6,-17.94,0,5,.6,'#2b0a0e','#f2b84b');
  addBelt(0,9,30,3.4,4,0,true);addBelt(0,-5,30,3.4,-4,0,true);
- for(const s of[-1,1]){addBoxW(s*16.5,4.1,2,5,.4,32,m.grate,2);for(const z of[-12,-4,4,12])addBoxW(s*14.4,0,z,.5,4.1,.5,m.dark);rails(s*14.15,4.5,2,32,false);
+ for(const s of[-1,1]){addBoxW(s*16.5,4.1,2,5,.4,32,m.grate,2);for(const z of[-12,-4,4,12])addBoxW(s*14.4,0,z,.5,4.1,.5,m.frame,2);rails(s*14.15,4.5,2,32,false);
   addPad(s*10.5,0,16.5,s*4.4,17.5,0);addPad(s*10.5,0,-12.5,s*4.4,17.5,0)}
  for(const [x,y,z] of[[-7,0,17.5],[-4.8,0,17.8],[-6,2,17.6],[8,0,-14],[10.2,0,-14.3],[9,2,-14.1],[-9,0,1.6],[9,0,1.6],[9,2,1.6],[-8.5,0,-15.6]])addBox(x,y,z,2,2,2,mats.crate);
- for(const [x,z] of[[3.5,16.5],[-12,-14]]){addBoxW(x,0,z,2.4,1,1.6,m.red,2);const bl=[];for(let i=0;i<12;i++)bl.push([x-.9+(i%4)*.6,1,z-.5+Math.floor(i/4)*.5,0,0,0,1.6]);inst(bottleGeo,m.bottle,bl)}
- decoW(0,11,2,40,.7,.9,m.yel);decoW(-4,10.3,2,2.2,.7,1.6,m.dark);deco(new THREE.CylinderGeometry(.04,.04,5,4),m.steel,-4,7.8,2);
+ for(const [x,z] of[[3.5,16.5],[-12,-14]]){addBoxW(x,0,z,2.4,1,1.6,Q.cas,2);const bl=[];for(let i=0;i<12;i++)bl.push([x-.9+(i%4)*.6,1,z-.5+Math.floor(i/4)*.5,0,0,0,1.6]);inst(bottleGeo,m.bottle,bl)}
+ decoW(0,11,2,40,.7,.9,Q.machy,2);decoW(-4,10.3,2,2.2,.7,1.6,m.dark);deco(new THREE.CylinderGeometry(.04,.04,5,4),m.steel,-4,7.8,2);
  {const hk=deco(new THREE.TorusGeometry(.4,.1,8,16,Math.PI*1.4),m.steel,-4,5.1,2);hk.rotation.z=2}
  plight(-16,8,2,0xffb070,.35,22);plight(16,8,2,0xffb070,.35,22);trusses(-20,20,-18,22,13);skylights(-20,20,-18,22,13);for(const [x,z] of[[-8,14],[8,14],[-8,-10],[8,-10],[0,2]])hangLamp(x,z,13,0);
  poster(0,-19.94,3.25,-12,Math.PI/2);poster(1,19.94,3.25,10,-Math.PI/2);poster(2,-19.94,3.25,12,Math.PI/2);poster(3,19.94,3.25,-8,-Math.PI/2);
@@ -543,14 +546,14 @@ function buildL1(){const m=storyMats();scene.background=new THREE.Color(0x1d1714
  wsign('ПРЕСС-ЦЕХ',0,8.8,-75.95,0,7,1.3);wsign('ПРЕСС-ЦЕХ',0,8.8,-30.05,Math.PI,7,1.3);
  addBelt(0,-53,7.2,42,0,-3.2,false);
  addPress(0,-42,6.8,5.2,8.6,.5,0);addPress(0,-54,6.8,5.2,8.6,.5,1.45);addPress(0,-66,6.8,5.2,8.6,.5,2.9);
- for(const [x,z] of[[-8,-40],[8,-46],[-8,-52],[8,-58],[-8,-64],[8,-70]]){addBoxW(x,0,z,1.6,2.4,1.2,m.cab,2);deco(new THREE.BoxGeometry(1,.5,.05),new THREE.MeshBasicMaterial({color:0x7ee08a}),x,1.7,z+(z%12?.62:-.62))}
- for(const s of[-1,1]){addBoxW(s*12,4.1,-53,4,.4,40,m.grate,2);for(const z of[-38,-48,-58,-68])addBoxW(s*10.2,0,z,.5,4.1,.5,m.dark);rails(s*9.95,4.5,-53,40,false);addPad(s*8.5,0,-34.5,s*4.4,17.5,0)}
- for(const x of[-10,10])decoW(x,12.4,-53,.5,.5,44,m.pipe);
+ for(const [x,z] of[[-8,-40],[8,-46],[-8,-52],[8,-58],[-8,-64],[8,-70]]){addBoxW(x,0,z,1.6,2.4,1.2,Q.cab,2.4);deco(new THREE.BoxGeometry(1,.5,.05),new THREE.MeshBasicMaterial({color:0x7ee08a}),x,1.7,z+(z%12?.62:-.62))}
+ for(const s of[-1,1]){addBoxW(s*12,4.1,-53,4,.4,40,m.grate,2);for(const z of[-38,-48,-58,-68])addBoxW(s*10.2,0,z,.5,4.1,.5,m.frame,2);rails(s*9.95,4.5,-53,40,false);addPad(s*8.5,0,-34.5,s*4.4,17.5,0)}
+ for(const x of[-10,10])decoW(x,12.4,-53,.5,.5,44,Q.frm,2);
  trusses(-14,14,-76,-30,14);skylights(-14,14,-76,-30,14);for(const z of[-36,-48,-60,-72])hangLamp(z%24?-6:6,z,14,0);poster(0,-13.94,3.25,-44,Math.PI/2);poster(0,13.94,3.25,-62,-Math.PI/2);poster(2,13.94,3.25,-40,-Math.PI/2);
  // --- КАРУСЕЛЬ ---
  wsign('КАРУСЕЛЬ РОЗЛИВА',0,9.5,-135.95,0,10,1.4);
  buildCarousel(0,-112,11);
- for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=sx*20.5,z=-112+sz*20.5;solid(x,0,z,6,10,6);const t=deco(new THREE.CylinderGeometry(3,3,10,32),m.steel,x,5,z);level.push(t);
+ for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=sx*20.5,z=-112+sz*20.5;solid(x,0,z,6,10,6);const t=deco(new THREE.CylinderGeometry(3,3,10,32),Q.cyl(Q.tank,5,2.5),x,5,z);level.push(t);
   for(const y of[2,8])deco(new THREE.CylinderGeometry(3.08,3.08,.4,32),m.red,x,y,z);deco(new THREE.SphereGeometry(3,24,12,0,Math.PI*2,0,Math.PI/2),m.steel,x,10,z)}
  for(const s of[-1,1]){addBoxW(s*21.5,5.6,-112,5,.4,30,m.grate,2);rails(s*19.15,6,-112,30,false);addPad(s*15,0,-112,s*4.6,20,0)}
  plight(-14,9,-124,0xff9a60,.35,26);plight(14,9,-100,0xff9a60,.35,26);trusses(-24,24,-136,-88,16,8);skylights(-24,24,-136,-88,16);for(const [x,z] of[[-13,-98],[13,-98],[-13,-126],[13,-126],[0,-112]])hangLamp(x,z,16,x?0:.5);

@@ -14,4 +14,5 @@ else:
     k="const M=(c,o={})=>new THREE.MeshStandardMaterial(";assert s.count(k)==1;s=s.replace(k,mod+'\n'+k,1)
 rep("draw(g,w,h);if(!noGrain){grain(g,w,h);retroPass(g,w,h)}\n","draw(g,w,h);if(!noGrain)retroPass(g,w,h);\n")
 rep(" const floor=M(0xffffff,{map:floorTex,roughness:.85})"," ugtUse(floorTex,'stl');ugtUse(ceilTex,'ceil');\n const floor=M(0xffffff,{map:floorTex,roughness:.85})")
+rep("const mats={crate:M(0xffffff,{map:crateTex","ugtUse(crateTex,'crate1');\nconst mats={crate:M(0xffffff,{map:crateTex")
 open(INDEX,'w').write(s);print('retro ok')

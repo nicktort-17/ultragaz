@@ -46,14 +46,16 @@ class T:
         for _ in range(n):
             x, y = s.R.integers(0, s.n, 2); ww, hh = s.R.integers(*w), s.R.integers(*h); q = s.m(x, y, ww, hh) & k; s.v[q] += a * (1 if s.R.random() < .5 else -1)
         return s
-    def save(s, dith=.28, sat=1.06):
+    def save(s, dith=.28, sat=1.06, al=None):
         n = s.n; b = np.tile(BAYER, (n // 4, n // 4)); c = np.zeros((n, n, 3))
         for i, p in enumerate(s.p): k = np.clip(np.round(s.v * (len(p) - 1) + b * dith), 0, len(p) - 1).astype(int); q = s.r == i; c[q] = p[k[q]]
-        g = c.mean(2, keepdims=True); c = np.clip(g + (c - g) * sat, 0, 255).astype(np.uint8); im = Image.fromarray(c); f = io.BytesIO(); im.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(f, 'PNG', optimize=True); OUT[s.name] = (f.getvalue(), im); return s
+        g = c.mean(2, keepdims=True); c = np.clip(g + (c - g) * sat, 0, 255).astype(np.uint8); im = Image.fromarray(c); f = io.BytesIO()
+        if al is not None: im = Image.fromarray(np.dstack([c, (al * 255).astype(np.uint8)])); im.save(f, 'PNG', optimize=True); OUT[s.name] = (f.getvalue(), im); return s
+        im.quantize(64, method=Image.Quantize.MEDIANCUT, dither=Image.Dither.NONE).save(f, 'PNG', optimize=True); OUT[s.name] = (f.getvalue(), im); return s
 
 
 # ---------- палитры: тень → основа → блик; тень всегда со сдвигом к соседнему оттенку
-CONC, SHEET = ramp('#2c2a40', '#5c5c6c', '#94908c', '#dcd0b4'), ramp('#503c50', '#a4805c', '#dcb880', '#fff0c8')
+CONC, SHEET = ramp('#22263c', '#4a5266', '#848a92', '#ccc8bc'), ramp('#503c50', '#a4805c', '#dcb880', '#fff0c8')
 RED, GOLD, CREAM = ramp('#3c0424', '#9c0c28', '#dc2430', '#ff9478'), ramp('#402010', '#9c6414', '#e4a828', '#fff0a0'), ramp('#5c4450', '#b89470', '#f0d8a4', '#fff8e0')
 STEEL, IRON, GRAPH = ramp('#1c2034', '#48546c', '#8494a4', '#dce4e4'), ramp('#0c1018', '#1c2a30', '#36504c', '#7c9888'), ramp('#080810', '#1a1c28', '#343848', '#6c7484')
 COP, COPD, BRICK = ramp('#300a1c', '#8c341c', '#d8743c', '#ffd088'), ramp('#1c0a18', '#582418', '#a0542c', '#eca85c'), ramp('#1c0c18', '#4c201c', '#904828', '#d89058')
@@ -132,6 +134,131 @@ for k in range(0, 128, 8): t.rect(k, 0, 3, 128, .52).rect(k, 0, 1, 128, .88).rec
 for k in (0, 64): t.rect(0, k, 128, 6, .55).rect(0, k, 128, 1, .95).rect(0, k + 5, 128, 1, .1)
 t.save()
 
+
+# ---------- оборудование завода (уровень 1): 128 px на 2 м, кроме отмеченного
+def glyph(txt, size, w, h):
+    """маска надписи без сглаживания"""
+    from PIL import ImageDraw, ImageFont
+    im = Image.new('1', (w, h), 0); d = ImageDraw.Draw(im); d.fontmode = '1'; f = ImageFont.truetype('arialbd.ttf', size); b = d.textbbox((0, 0), txt, font=f); d.text(((w - b[2] - b[0]) / 2, (h - b[3] - b[1]) / 2), txt, 1, font=f); return np.asarray(im)
+
+
+def stamp(t, txt, size, x, y, w, h, v, r=None): k = np.zeros((t.n, t.n), bool); k[y:y + h, x:x + w] = glyph(txt, size, w, h); return t.put(k, v, r)
+
+
+# станина: воронёная сталь, крышки на болтах, жалюзи
+t = T('frm', ramp('#12141f', '#2c3444', '#515d70', '#9cabb8'))
+for x in (0, 64):
+    for y in (0, 64):
+        t.rect(x, y, 64, 64, .46).grad(x, y, 64, 64, .1).bev(x, y, 64, 64, .28, -.3).rect(x + 6, y + 6, 52, 52, a=-.06).sink(x + 6, y + 6, 52, 52, .12, -.16)
+        if (x + y) % 128:
+            for k in range(5): t.rect(x + 16, y + 16 + k * 7, 32, 3, .08).rect(x + 16, y + 19 + k * 7, 32, 1, .8)
+        [t.bolt(x + a, y + b) for a, b in ((9, 9), (52, 9), (9, 52), (52, 52))]
+t.save()
+# красный кожух пресса: литые рёбра, заклёпки, табличка
+t = T('mach', RED); q, k_ = t.pal(CREAM), t.pal(GRAPH)
+for x in (0, 64):
+    t.rect(x, 0, 64, 128, .5).grad(x, 0, 64, 128, .16).rect(x, 0, 8, 128, .68).rect(x, 0, 1, 128, .95).rect(x + 7, 0, 1, 128, .2).rect(x + 56, 0, 8, 128, .4).rect(x + 63, 0, 1, 128, .06)
+    for y in range(4, 128, 12): t.bolt(x + 2, y, .98, .12)
+for y in (0, 108): t.rect(0, y, 128, 14, .6).rect(0, y, 128, 1, .95).rect(0, y + 13, 128, 1, .08).rect(0, y + 14, 128, 2, a=-.2)
+t.rect(16, 40, 34, 22, .8, q).bev(16, 40, 34, 22, .15, -.4).rect(20, 45, 26, 4, .2, k_).rect(20, 52, 18, 3, .3, k_)
+t.strokes(t.r == 0, 10, (4, 16), (2, 4), .06).save()
+# жёлтая стойка: швеллер, болты, накладки
+t = T('machy', ramp('#4c2410', '#94600c', '#c8901c', '#f0cc70')); k_ = t.pal(GRAPH)
+for x in (0, 64): t.rect(x, 0, 64, 128, .52).rect(x, 0, 12, 128, .72).rect(x, 0, 1, 128, .98).rect(x + 11, 0, 1, 128, .25).rect(x + 12, 0, 40, 128, .42).rect(x + 12, 0, 3, 128, .26).rect(x + 52, 0, 12, 128, .6).rect(x + 52, 0, 1, 128, .9).rect(x + 63, 0, 1, 128, .06)
+for y in (0, 64): t.rect(0, y, 128, 14, .6).bev(0, y, 128, 14, .3, -.3); [t.bolt(x, y + 5, 1, .1) for x in range(5, 128, 16)]
+t.strokes(t.v > .2, 12, (3, 9), (4, 12), .07).save()
+# пластиковый ящик под бутылки, модуль 1×0,5 м
+t = T('case', ramp('#34041c', '#8c0c24', '#d42030', '#ff8068')); q, k_ = t.pal(CREAM), t.pal(GRAPH)
+for x in (0, 64):
+    for y in range(0, 128, 32):
+        t.rect(x, y, 64, 32, .52).bev(x, y, 64, 32, .32, -.36).rect(x + 4, y + 4, 56, 2, a=.14); [t.rect(x + 6 + i * 14, y + 10, 10, 17, .08, k_).rect(x + 6 + i * 14, y + 10, 10, 1, .02, k_).rect(x + 8 + i * 14, y + 12, 3, 15, .45, k_) for i in range(4)]
+        t.rect(x + 22, y + 14, 20, 9, .8, q).rect(x + 22, y + 22, 20, 1, .3, q).rect(x + 26, y + 17, 12, 3, .5, 0)
+t.save()
+# деревянный ящик 2×2 м (UV 0..1): рама, раскос, уголки, клеймо-крышка
+t = T('crate1', ramp('#34161c', '#8a5428', '#cc9448', '#ffe0a0')); q, g = t.pal(STEEL), t.pal(RED)
+for y in range(0, 128, 18): t.rect(0, y, 128, 18, .44 + t.R.random() * .12).rect(0, y, 128, 1, .7).rect(0, y + 16, 128, 2, .06); [t.rect(int(t.R.integers(16, 110)), y + int(t.R.integers(3, 14)), int(t.R.integers(12, 36)), 1, a=-.16) for _ in range(3)]
+dg = np.abs((t.X - t.Y)) < 9; t.v[dg] = .56; t.v[(t.X - t.Y == 8)] = .1; t.v[(t.X - t.Y == -8)] = .8
+for a in ((0, 0, 128, 16), (0, 112, 128, 16), (0, 0, 16, 128), (112, 0, 16, 128)): t.rect(*a, .58).bev(*a, .24, -.3)
+t.disc(64, 64, 27, .5, g).disc(64, 64, 27, .9, g, t=2).disc(64, 64, 19, .72, 0); an = np.arctan2(t.Y - 64, t.X - 64); rr = np.hypot(t.X - 64, t.Y - 64); k = (rr > 26) & (rr < 31) & (np.sin(an * 21) > 0); t.put(k, .5, g); stamp(t, 'ГАЗ', 17, 44, 52, 40, 24, .5, g)
+for x in (0, 104):
+    for y in (0, 104): t.rect(x, y, 24, 24, .5, q).bev(x, y, 24, 24, .3, -.3); [t.bolt(x + a, y + b, .98, .1) for a in (4, 16) for b in (4, 16)]
+t.save()
+# электрошкаф 2,4 м: манометры, лампы, рубильник, жалюзи
+t = T('cab1', ramp('#06201c', '#12503c', '#2c8c64', '#98dcb0')); q, k_, g, y_ = t.pal(CREAM), t.pal(GRAPH), t.pal(RED), t.pal(AMB)
+for x in (0, 64):
+    t.rect(x, 0, 64, 128, .5).grad(x, 0, 64, 128, .12).bev(x, 0, 64, 128, .3, -.34).rect(x + 4, 4, 56, 120, a=-.04).sink(x + 4, 4, 56, 120, .14, -.18)
+    for c in (x + 20, x + 44): t.disc(c, 24, 10, .12, k_).disc(c, 24, 8, .78, q).disc(c, 24, 1, .1, k_); [t.rect(c - 6 + i * 4, 18, 1, 2, .1, k_) for i in range(4)]; [t.rect(c + i, 24 - i, 1, 1, .5, g) for i in range(6)]
+    for i, p_ in enumerate((g, y_, 0)): t.disc(x + 18 + i * 14, 46, 4, .1, k_).disc(x + 18 + i * 14, 46, 3, .85, p_)
+    t.rect(x + 12, 58, 40, 20, .2, k_).bev(x + 12, 58, 40, 20, .25, -.1); [t.rect(x + 17 + i * 9, 62, 4, 12, .75, q).rect(x + 17 + i * 9, 62, 4, 5, .55, g) for i in range(4)]
+    for i in range(6): t.rect(x + 14, 90 + i * 5, 36, 2, .1).rect(x + 14, 92 + i * 5, 36, 1, .75)
+    t.rect(x + 56, 56, 3, 18, .85, q); [t.bolt(x + a, b) for a in (7, 54) for b in (7, 118)]
+t.save()
+# нержавеющий бак, 4 м: обечайки, швы, красный пояс
+t = T('tank1', ramp('#2c3448', '#6c7c90', '#b4c0c8', '#f4faf8')); g, q = t.pal(RED), t.pal(CREAM)
+for x in range(0, 128, 32): t.rect(x, 0, 32, 128, .5).gradx(x, 0, 32, 128, lambda u: .2 * (1 - (2 * u - .8) ** 2) - .06).rect(x, 0, 1, 128, .2).rect(x + 1, 0, 1, 128, .85)
+for y in (0, 64): t.rect(0, y, 128, 3, .3).rect(0, y, 128, 1, .9).rect(0, y + 3, 128, 2, a=-.14); [t.bolt(x, y + 6, .98, .25) for x in range(4, 128, 16)]
+t.rect(0, 84, 128, 22, .5, g).rect(0, 84, 128, 1, .95, g).rect(0, 105, 128, 1, .1, g).rect(0, 88, 128, 2, .85, q).rect(0, 100, 128, 2, .85, q).rect(0, 106, 128, 2, a=-.2); t.save()
+# ферма (нижние 24 ряда = 0,75 м): раскосы между поясами
+t = T('lat', ramp('#0c0e16', '#242a38', '#465266', '#94a4b4'), v=.04); yy = 127 - t.Y; xx = t.X % 32; k = (yy > 3) & (yy < 22); t.put(k & (np.abs(xx - (yy - 3) * 16 / 19) < 2.2), .5).put(k & (np.abs(32 - xx - (yy - 3) * 16 / 19) < 2.2), .62).put(k & (np.abs(xx - (yy - 3) * 16 / 19 + 2) < .6), .85)
+t.put((yy <= 4) | ((yy >= 20) & (yy <= 24)), .5).put(yy == 4, .9).put(yy == 24, .9).put(yy == 0, .15).put(yy == 20, .15).put(yy > 24, .42); [t.bolt(x, y, .95, .15) for x in range(0, 128, 16) for y in (105, 124)]; t.save()
+# труба (серая, красится цветом материала): фланцы через 2 м, блик вдоль
+t = T('pipe1', ramp('#4c4c60', '#8c8c98', '#c8c8cc', '#ffffff')); t.gradx(0, 0, 128, 128, lambda u: .42 * np.cos(u * 2 * np.pi) + 0); t.v = np.clip(t.v, .08, .95); t.rect(26, 0, 6, 128, a=.16)
+for y in (0, 64): t.rect(0, y, 128, 9, a=.16).rect(0, y, 128, 1, a=.3).rect(0, y + 8, 128, 1, .02).rect(0, y + 9, 128, 2, a=-.22).rect(0, y + 4, 128, 1, a=-.2); [t.bolt(x, y + 2, 1, .1) for x in range(4, 128, 16)]
+t.save()
+# заводское окно 4×3 м: переплёт, закат, трубы завода
+n_ = 128; t = T('winf', ramp('#1c2448', '#3c4c90', '#e0704c', '#ffd078', n=9)); t.v = np.clip(.08 + (t.Y / 127) ** 1.5 * .9, 0, 1); k_ = t.pal(GRAPH)
+for x, w, h in ((8, 12, 62), (26, 9, 78), (44, 30, 34), (80, 12, 70), (100, 24, 42)): t.rect(x, 128 - h, w, h, .16, k_).rect(x, 128 - h, w, 1, .5, k_)
+for x, y in ((12, 78), (50, 104), (58, 104), (66, 104), (84, 80), (106, 98), (114, 98), (106, 108)): t.rect(x, y, 3, 3, .95, 0)
+for x in range(0, 129, 32): t.rect(x - 2, 0, 4, 128, .34, k_).rect(x - 2, 0, 1, 128, .7, k_)
+for y in range(0, 129, 32): t.rect(0, y - 2, 128, 4, .34, k_).rect(0, y - 2, 128, 1, .7, k_)
+for i in range(4):
+    for j in range(4): t.put(t.m(i * 32 + 2, j * 32 + 2, 28, 28) & (np.abs((t.X - i * 32) + (t.Y - j * 32) - 22) < 3) & (t.r == 0), a=.12)
+t.save()
+t = T('sky1', ramp('#2c3c74', '#5068ac', '#8c9cd4', '#dce4fa')); t.v[:] = .5; k_ = t.pal(GRAPH)
+for x in (0, 64):
+    for y in range(0, 128, 32): t.rect(x, y, 64, 32, .5 + (t.R.random() - .5) * .3).put(t.m(x, y, 64, 32) & (np.abs((t.X - x) - (t.Y - y) - 14) < 5), a=.25).rect(x, y, 64, 3, .3, k_).rect(x, y, 64, 1, .65, k_)
+    t.rect(x - 2, 0, 5, 128, .3, k_).rect(x - 2, 0, 1, 128, .65, k_)
+t.save()
+# лента конвейера: резина, планки, стрелки хода, жёлтая кромка
+def belt(name, vert):
+    t = T(name, ramp('#0a0a12', '#20222c', '#3c404c', '#747c88')); g = t.pal(GOLD); t.v[:] = .36
+    for x in range(0, 128, 16): t.rect(x, 0, 5, 128, .56).rect(x, 0, 1, 128, .85).rect(x + 4, 0, 1, 128, .12).rect(x + 5, 0, 2, 128, .2)
+    for c in (32, 96): k = (np.abs(t.Y - 64) < 22) & (((t.X - c) % 128 - np.abs(t.Y - 64)) % 128 < 9); t.put(k & (t.v > .3), .5, g)
+    t.rect(0, 2, 128, 5, .5, g).rect(0, 121, 128, 5, .5, g).rect(0, 2, 128, 1, .9, g).rect(0, 121, 128, 1, .9, g)
+    if vert: t.v, t.r = t.v.T.copy(), t.r.T.copy()
+    return t.save()
+
+
+belt('beltx', 0); belt('beltz', 1)
+# шлюз 6×5 м (UV 0..1): две створки, полосы, надпись
+t = T('doorp', ramp('#1c2030', '#48546c', '#8090a4', '#dce8ec'), 256); g, k_, q = t.pal(GOLD), t.pal(GRAPH), t.pal(RED)
+for x in (0, 128):
+    t.rect(x, 0, 128, 256, .5).grad(x, 0, 128, 256, .1).bev(x, 0, 128, 256, .25, -.3, 2)
+    for y in (46, 122): t.rect(x + 16, y, 96, 62, a=-.08).sink(x + 16, y, 96, 62, .2, -.28, 2); [t.bolt(x + a, y + b) for a, b in ((20, 4), (104, 4), (20, 54), (104, 54))]
+t.rect(126, 0, 4, 256, .05);
+for y in (8, 214):
+    k = t.m(0, y, 256, 34); t.put(k, .55, g); t.put(k & (((t.X + t.Y) % 48) < 24), .2, k_); t.rect(0, y, 256, 2, .9, g).rect(0, y + 32, 256, 2, .1, k_)
+t.rect(62, 84, 132, 52, .5, q).bev(62, 84, 132, 52, .35, -.35, 2); stamp(t, 'ШЛЮЗ', 40, 62, 84, 132, 52, .98, t.pal(CREAM)); t.save()
+# диск карусели (UV круга): секторы, рифление, жёлтая кромка
+t = T('disc1', ramp('#14182a', '#343e50', '#606e80', '#b4c0c8'), 256); g, k_, q = t.pal(GOLD), t.pal(GRAPH), t.pal(RED); rr = np.hypot(t.X - 127.5, t.Y - 127.5); an = np.arctan2(t.Y - 127.5, t.X - 127.5); t.v = np.where(np.floor(an / np.pi * 8).astype(int) % 2, .52, .4); t.put((np.abs(np.sin(an * 8)) * rr < 1.6), .1)
+for a, b, v in ((40, 43, .85), (43, 45, .1), (78, 80, .85), (80, 82, .1), (112, 114, .85)): t.put((rr >= a) & (rr < b), v)
+for x in range(4, 256, 12):
+    for y in range(4, 256, 12):
+        d = np.hypot(x - 127, y - 127)
+        if 48 < d < 108: (t.rect(x, y, 6, 2, a=.2) if (x // 12 + y // 12) % 2 else t.rect(x + 2, y - 2, 2, 6, a=.18))
+k = (rr >= 115) & (rr < 124); t.put(k, .55, g); t.put(k & (np.sin(an * 24) > 0), .15, k_); t.put(rr >= 124, .2, k_); k = (rr > 84) & (rr < 108); t.save()
+# наклейки на пол (с прозрачностью): номера цехов, рамка опасной зоны, слив, стрелка
+def decal(name, pal, f, n=128): t = T(name, pal, n, .3); al = f(t).astype(float); return t.save(al=al * (np.random.default_rng(3).random((n, n)) > .05))
+
+
+YP = ramp('#4c3014', '#8c6420', '#b08830', '#d0b060')
+for i in '123': decal('d_' + i, YP, lambda t: (lambda rr: ((rr > 54) & (rr < 61)) | glyph('№' + i, 64, 128, 128))(np.hypot(t.X - 64, t.Y - 64)))
+decal('d_haz', YP, lambda t: (np.maximum(np.abs(t.X - 63.5), np.abs(t.Y - 63.5)) > 53) & (((t.X + t.Y) % 16) < 9))
+decal('d_arr', YP, lambda t: ((np.abs(t.X - 64) < 12) & (t.Y > 52) & (t.Y < 120)) | ((t.Y >= 8) & (t.Y <= 56) & (np.abs(t.X - 64) < (t.Y - 8) * .9)))
+def drain(t): rr = np.hypot(t.X - 63.5, t.Y - 63.5); t.v = np.where(rr > 52, .6, np.where((t.X % 16) < 7, .55, .04)); t.put((rr > 58), .3).put((rr > 50) & (rr < 52), .9); return rr < 62
+
+
+decal('d_drain', STEEL, drain)
 
 # ---------- цистерны (уровень 2)
 def plates(n, pal):
