@@ -29,4 +29,4 @@ Layout like a game studio model sheet on a dark background with thin panel borde
 - Пальцы из двух звеньев (lF0 → lF0b …). Лица — узлы face_scared|happy|wink|blink, в игре виден один; без затенения (`NOAO`).
 - Рубашка и рукава — замкнутые тела с толщиной, изнанка сплошная (проверено: открытых краёв нет).
 - Руки и ноги в покое разведены, как на листе. При подъёме руки сборщик должен вычитать отвод (.34 плечо, .37 локоть), см. `blender/beach_view.py`.
-- Виды: `view.jpg`, сверка с листом `compare.jpg`, лица `faces.jpg`. В игру не подключена.
+- Виды: `view.jpg`, сверка с листом `compare.jpg`, лица `faces.jpg`. Одобрена 01.12.2026, подключена: `models/mob_beach.json`, `buildGirlB` в `dev/parts/beer_chars.js`.

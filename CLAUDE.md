@@ -23,6 +23,7 @@
   - `cast.js` + `patch_cast.py` — Банкобот, рука от первого лица и Царица из Blender (`blender/mob_hero|fist|queen.py`). Запускать после guns.
   - `l2_gen.py` → `l2_map.json`, `l2.js` + `syr.js` (сироп) + `patch_l2.py` — уровень 2; генератор сам проверяет карту (дыры, проходимость, появления, мерцание). Детали — `blender/l2_kit.py`, вид без игры — `l2_view.py`, сироп — `syr_view.py`. Запускать после cast.
   - `l3_gen.py` → `l3_map.json`, `l3.js` + `sea.js` (море пива, вал, бассейн) + `patch_l3.py` — уровень 3, яхта; генератор проверяет карту через `lvl_check.py`. Детали — `blender/l3_kit.py`, вид без игры — `l3_scene.py` + `sea_view.py`, вал и бассейн — `sea_parts.py`. Запускать после l2, перед retro.
+  - Грязнулька: `blender/mob_beach.py` → `models/mob_beach.json`, сборка в игре — `buildGirlB` в `beer_chars.js`; виды и позы без игры — `blender/beach_view.py`.
   - `retro.js` + `patch_retro.py` — текстуры окружения (честные материалы, чистый рисунок); пакет `models/textures.js` собирает `python dev/tools/tex_juicy.py [папка]`. Запускать перед glow.
   - `glow.js` + `vibe.json` + `patch_glow.py` — свет и цвет карт: палитра каждой карты в `vibe.json`, запечённая сетка света, цветокоррекция. Вид без игры — `blender/vibe_view.py`. Запускать последним.
   - `patch_style.py` (метр стиля «бутылка»), `patch_capdial.py` (циферблат крышечек на Шипучке), `patch_blue.py` (синие враги острова) — правят `index.html` напрямую.

@@ -155,7 +155,7 @@ let GIRL_T={};
 const NEW_TANK=true;  // танк дизайна 2 в релизе; false — вернуть старый камуфляжный
 let TANK_T=null;function loadTankModel(){if(!NEW_TANK||TANK_T||!THREE.GLTFLoader)return;TANK_T='load';ugModel('models/money_tank.json',gl=>{gl.scene.updateMatrixWorld(true);TANK_T=gl.scene},undefined,()=>{TANK_T=null})}
 function loadGirls(){if(!THREE.GLTFLoader)return;loadTankModel();for(const k of['alt','beach']){if(GIRL_T[k])continue;GIRL_T[k]='load';
- ugModel(k==='alt'?'models/altushka.json':'models/girl_'+k+'.json',gl=>{gl.scene.updateMatrixWorld(true);GIRL_T[k]=gl.scene},undefined,()=>{GIRL_T[k]=null})}
+ ugModel(k==='alt'?'models/altushka.json':'models/mob_beach.json',gl=>{gl.scene.updateMatrixWorld(true);GIRL_T[k]=gl.scene},undefined,()=>{GIRL_T[k]=null})}
  if(!GIRL_T.uzi){GIRL_T.uzi='load';ugModel('models/alt_uzi.json',gl=>{GIRL_T.uzi=gl.scene},undefined,()=>{GIRL_T.uzi=null})}}
 function strandTex(){if(GT.strand)return GT.strand;const t=cTex(256,256,(g,w,h)=>{g.fillStyle='#fff';g.fillRect(0,0,w,h);let sd=5;const rn=()=>(sd=(sd*16807)%2147483647)/2147483647;
   for(let i=0;i<340;i++){const x=rn()*w;g.strokeStyle=rn()<.55?`rgba(0,0,0,${.08+rn()*.18})`:`rgba(255,255,255,${.1+rn()*.2})`;g.lineWidth=.8+rn()*2.2;g.beginPath();g.moveTo(x,0);g.bezierCurveTo(x+rn()*4-2,h*.4,x+rn()*4-2,h*.7,x+rn()*5-2.5,h);g.stroke()}
@@ -174,7 +174,7 @@ function girlUV(geo,how){if(geo.userData.uv===how)return;const p=geo.attributes.
   else if(how==='denim'){u=(.5+Math.atan2(x,z)/TAU)*2.2;v=y*3}
   uv[i*2]=u;uv[i*2+1]=v}
  geo.setAttribute('uv',new THREE.BufferAttribute(uv,2));geo.userData.uv=how}
-function buildGirl(o){const T_=GIRL_T[o.kind];return T_&&T_!=='load'?(T_.getObjectByName('mixamorigHips')?buildGirlX(o,T_):buildGirlM(o,T_)):buildGirlP(o)}
+function buildGirl(o){const T_=GIRL_T[o.kind];return T_&&T_!=='load'?(o.kind==='beach'?buildGirlB(o,T_):T_.getObjectByName('mixamorigHips')?buildGirlX(o,T_):buildGirlM(o,T_)):buildGirlP(o)}
 function buildGirlM(o,TP){const S=o.scale||1,root=new THREE.Group(),J={},mats=[],alt=o.kind==='alt';const ENVO={envMap:ENV,envMapIntensity:.35};
  // суставы — по костям шаблона, без поворотов: позы из GPOSE ложатся как раньше
  const bones={};TP.traverse(b=>{if(b.isBone)bones[b.name]=b});const wp=n=>bones[n].getWorldPosition(new V3());
@@ -258,9 +258,26 @@ function buildGirlX(o,TP){const S=o.scale||1,root=new THREE.Group(),J={},alt=o.k
  const U=GIRL_T.uzi;if(alt&&U&&U!=='load'){const u=U.clone(true);u.traverse(x=>{if(x.isMesh){x.castShadow=true;const mt=x.material;if(mt.map)mt.map.encoding=THREE.LinearEncoding;mt.envMap=ENV;mt.metalness=Math.min(mt.metalness,.5);mt.needsUpdate=true}});
   u.rotation.x=Math.PI/2;u.position.set(.022,-.075,.012);J.rWr.add(u);J.uzi=u}
  const G={g:root,J,mats,kind:o.kind,pose:'stand',ex:null,blinkT:1e9,bubble:null,bubT:0,t:Math.random()*9,model:2,fseg};return G}
-function girlFingers(G){if(!G.fseg)return;for(const [lv,ch] of G.fseg){const a=lv.rotation.x;ch.forEach((j,i)=>j.rotation.x=a*GX_FK[i])}}
+/* Грязнулька по листу (models/mob_beach.json, blender/mob_beach.py): жёсткие узлы на шарнирах, как у мобов; имена узлов = суставы GPOSE.
+   В покое руки отведены, как на листе; узлы lShFix/lElFix убирают этот отвод, когда рука поднята или согнута (girlFix).
+   Лица — узлы face_*, виден один. Пальцы из двух звеньев: рычаги J.lF[i] те же, что у прежних моделей (girlFingers). */
+let BG_M=null;const BG_K=.445,BG_FACE={scared:'scared',happy:'happy',laugh:'happy',wink:'wink',smirk:'wink',blink:'blink'};
+function buildGirlB(o,TP){const S=o.scale||1,root=new THREE.Group(),body=new THREE.Group(),J={},F={};body.scale.setScalar(BG_K);root.add(body);
+ const mk=(nd,par)=>{const n=(nd.userData&&nd.userData.name)||nd.name,g=new THREE.Group();g.name='g_'+n;g.position.copy(nd.position);par.add(g);let h=g;if(/^[lr](Sh|El)$/.test(n)){h=new THREE.Group();g.add(h);J[n+'Fix']=h}
+  if(/^face_/.test(n))F[n.slice(5)]=g;else J[n]=g;
+  if(nd.isMesh){if(!BG_M){const m=BG_M=nd.material.clone();for(const t of[m.map,m.roughnessMap])if(t){t.encoding=THREE.LinearEncoding;t.magFilter=THREE.NearestFilter;t.minFilter=THREE.LinearMipmapLinearFilter;t.anisotropy=4;t.needsUpdate=true}m.vertexColors=true;m.side=THREE.FrontSide;m.envMap=ENV;m.envMapIntensity=.35;m.emissive.setHex(0xffffff);m.emissiveMap=m.map;m.emissiveIntensity=.10;m.needsUpdate=true}
+   const c=new THREE.Mesh(nd.geometry,BG_M);c.castShadow=!/^face_/.test(n);c.receiveShadow=true;h.add(c)}
+  for(const c of nd.children)mk(c,h)};
+ for(const c of TP.children)mk(c,body);J.root=root;J.locks=[J.lockL,J.lockR];J.faceM={map:null,emissiveMap:null,needsUpdate:false};
+ for(const n of['l','r']){const s=n==='l'?1:-1,seg=[];J[n+'Fs']=seg;for(let i=0;i<5;i++)seg.push([J[n+'F'+i],J[n+'F'+i+'b']]);J[n+'F']=seg.map(()=>new THREE.Object3D());seg.s=s}
+ root.scale.setScalar(S);const G={g:root,J,mats:[BG_M],kind:o.kind,pose:'stand',ex:null,blinkT:2+Math.random()*3,bubble:null,bubT:0,t:Math.random()*9,model:3,faces:F};setFace(G,'scared');return G}
+function girlFix(G){const J=G.J;for(const n of['l','r']){const s=n==='l'?1:-1,up=Math.max(0,Math.min(1,(Math.abs(J[n+'Sh'].rotation.z)-.5)/1.2)),be=Math.max(up,Math.min(1,Math.abs(J[n+'El'].rotation.x)/1.2));J[n+'ShFix'].rotation.z=-s*.34*up;J[n+'ElFix'].rotation.z=-s*.37*be;
+  J[n+'Fs'].forEach(([a,b],i)=>{const v=J[n+'F'][i].rotation.x;if(i===4){const k=v-.18;a.rotation.set(-k*1.1,0,-s*k*.9);return}const k=v>.6?(v-.6)*1.43:(v-.6)*.4;a.rotation.z=-s*k*.62;if(b)b.rotation.z=-s*k*.85})}}
+/* на сколько модель погружена в пиво: вода под грудью */
+const girlSink=G=>G.model===3?1.21:1.12;
+function girlFingers(G){if(G.model===3)return girlFix(G);if(!G.fseg)return;for(const [lv,ch] of G.fseg){const a=lv.rotation.x;ch.forEach((j,i)=>j.rotation.x=a*GX_FK[i])}}
 const BEACH_O={kind:'beach',skin:'#f2c8a6',hair:'#e9c158',streak:null,soft:'#fff2c0',scale:1.08};
-function setFace(G,ex){if(G.ex===ex)return;G.ex=ex;const t=faceTex(G.kind,ex);G.J.faceM.map=t;G.J.faceM.emissiveMap=t;G.J.faceM.needsUpdate=true}
+function setFace(G,ex){if(G.ex===ex)return;G.ex=ex;if(G.faces){const k=BG_FACE[ex]||'scared';for(const n in G.faces)G.faces[n].visible=n===k;return}const t=faceTex(G.kind,ex);G.J.faceM.map=t;G.J.faceM.emissiveMap=t;G.J.faceM.needsUpdate=true}
 /* плавное приведение к позе; extra — добавки поверх (качание, взмахи) */
 /* анимация: пружины к позе + дыхание/перенос веса + взгляд на камеру + волосы с инерцией */
 const LOOKW={stand:1,taunt:.8,point:.6,laugh:.5,cheer:.5,hold:.8,tread:.6,sulk:.35,throw:.3,aim:.2,ride:.6,rideTaunt:.7,rideAim:.2,climb:.4,jump:.2,chute:.45,dazed:0};
@@ -742,7 +759,7 @@ function flamingo(){const g=new THREE.Group(),pk=new THREE.MeshStandardMaterial(
  g.add(new THREE.Mesh(new THREE.TorusGeometry(.9,.32,12,28),pk)).rotation.x=Math.PI/2;const nk=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(0,.2,-.85),new V3(0,1.1,-1.05),new V3(0,1.7,-.7),new V3(0,1.75,-.35)]),16,.13,8,false),pk);g.add(nk);
  const hd=new THREE.Mesh(new THREE.SphereGeometry(.22,12,10),pk);hd.position.set(0,1.78,-.3);g.add(hd);const bk=new THREE.Mesh(new THREE.ConeGeometry(.09,.32,8),yl);bk.position.set(0,1.7,-.06);bk.rotation.x=Math.PI/2+.6;g.add(bk);for(const s of[-1,1]){const e=new THREE.Mesh(new THREE.SphereGeometry(.04,6,5),dk);e.position.set(s*.15,1.85,-.24);g.add(e)}g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 function questPlace(dt){const q=L3.q,G=q.G,t=lvT,S=BEACH_O.scale;
- if(q.st===0){q.pos.set(Q_HOME.x+Math.sin(t*.31)*1.3,0,Q_HOME.z+Math.cos(t*.23)*1.8);q.pos.y=seaH(q.pos.x,q.pos.z,t)-1.12*S;G.g.position.copy(q.pos);G.g.rotation.y=-Math.PI/2+Math.sin(t*.7)*.5}
+ if(q.st===0){q.pos.set(Q_HOME.x+Math.sin(t*.31)*1.3,0,Q_HOME.z+Math.cos(t*.23)*1.8);q.pos.y=seaH(q.pos.x,q.pos.z,t)-girlSink(G)*S;G.g.position.copy(q.pos);G.g.rotation.y=-Math.PI/2+Math.sin(t*.7)*.5}
  if(q.fl){const fx=Q_HOME.x+4+Math.sin(t*.17)*2.5,fz=Q_HOME.z-5+Math.cos(t*.13)*3;q.fl.position.set(fx,seaH(fx,fz,t)+.05,fz);q.fl.rotation.set(Math.sin(t*1.3)*.12,t*.2,Math.cos(t*1.1)*.1)}}
 function ringMesh(){const b=beerMats(),g=new THREE.Group();g.add(new THREE.Mesh(new THREE.TorusGeometry(.4,.1,10,28),b.ring));g.add(new THREE.Mesh(new THREE.TorusGeometry(.3,.025,6,20),b.foam));g.traverse(o=>{if(o.isMesh)o.castShadow=true});return g}
 let _ropeG=null;function ropeTo(rp,a,b){if(!rp){if(!_ropeG)_ropeG=new THREE.CylinderGeometry(.025,.025,1,5).translate(0,.5,0);rp=new THREE.Mesh(_ropeG,new THREE.MeshStandardMaterial({color:0xf2ead8,roughness:.9}));scene.add(rp)}
@@ -766,7 +783,7 @@ function updRing(R,dt){const q=L3.q,st=L3.rings[R.sta],pos=R.m.position;R.t+=dt;
   if(R.t>4){R.st='back';R.t=0}}
  else if(R.st==='float'){pos.y=seaH(pos.x,pos.z,lvT)+.05;R.m.rotation.set(Math.PI/2+Math.sin(lvT*2)*.2,0,Math.cos(lvT*1.6)*.2);if(R.t>1.8){R.st='back';R.t=0;R.from=pos.clone()}}
  else if(R.st==='back'){if(!R.from)R.from=pos.clone();const k=Math.min(1,R.t/.9);pos.lerpVectors(R.from,st.pos,k);pos.y+=Math.sin(k*Math.PI)*1.5;if(k>=1){st.has=true;st.rg.visible=true;return false}}
- else if(R.st==='held'){q.G.J.spine.getWorldPosition(pos);pos.y+=.2;R.m.rotation.set(Math.PI/2,0,0)}
+ else if(R.st==='held'){q.G.J.spine.getWorldPosition(pos);pos.y+=q.G.model===3?.03:.2;R.m.rotation.set(Math.PI/2,0,0)}
  R.rope=ropeTo(R.rope,st.pos,pos);return true}
 function questGrab(sta){const q=L3.q;if(q.st!==0)return;q.st=1;q.sta=sta;q.t=0;if(q.ring&&q.ring.sta===sta)q.ring.st='held';else{if(q.ring)ringDrop(q.ring);q.ring=ringFly(q.pos.clone(),new V3(),sta,false);q.ring.st='held'}
  setFace(q.G,'happy');say(q.G,'ДЕРЖУСЬ!',2);sfx('ding')}
@@ -785,7 +802,7 @@ function updQuest(dt){const q=L3.q;if(!q)return;if(!q.G.model&&q.st===0&&!q.held
   if(Math.random()<dt*6){G.J.lWr.getWorldPosition(_aw);puff(_aw,2,0xfff6e2,3,.5,8)}
   q.bubT-=dt;if(q.bubT<=0){q.bubT=rnd(3.5,5);const d=Math.hypot(P.pos.x-q.pos.x,P.pos.z-q.pos.z);if(d<60)say(G,['ПОМОГИТЕ!','СПАСИТЕ!','ТОНУ В ПИВЕ!','КРУГ! КИНЬТЕ КРУГ!'][Math.floor(Math.random()*4)],2.6)}}
  else if(q.st===1){const r=L3.rings[q.sta],tx=r.pos.x+r.s*1.5,tz=r.pos.z,dx=tx-q.pos.x,dz=tz-q.pos.z,dd=Math.hypot(dx,dz),v=Math.min(dd,2.6*dt);if(dd>.01){q.pos.x+=dx/dd*v;q.pos.z+=dz/dd*v}
-  q.pos.y=seaH(q.pos.x,q.pos.z,t)-1.15*BEACH_O.scale;G.g.position.copy(q.pos);G.g.rotation.y=Math.atan2(dx,dz)||G.g.rotation.y;girlPose(G,'hold',dt);if(Math.random()<dt*10)puff(new V3(q.pos.x,SEA_Y+.2,q.pos.z),2,0xfff6e2,3,.5,8);
+  q.pos.y=seaH(q.pos.x,q.pos.z,t)-(girlSink(G)+.03)*BEACH_O.scale;G.g.position.copy(q.pos);G.g.rotation.y=Math.atan2(dx,dz)||G.g.rotation.y;girlPose(G,'hold',dt);if(Math.random()<dt*10)puff(new V3(q.pos.x,SEA_Y+.2,q.pos.z),2,0xfff6e2,3,.5,8);
   if(dd<.5){q.st=2;q.t=0;q.c0=q.pos.clone();sfx('gloop',.6)}}
  else if(q.st===2){const r=L3.rings[q.sta],k=Math.min(1,q.t/1.5),s2=r.s;let x,y;if(k<.7){const a=k/.7;x=q.c0.x+(r.pos.x+s2*.3-q.c0.x)*a;y=q.c0.y+(1.25-q.c0.y)*a*a}else{const a=(k-.7)/.3;x=r.pos.x+s2*.3-s2*1.9*a;y=1.25*(1-a)}
   G.g.position.set(x,y,r.pos.z);G.g.rotation.y=s2>0?-Math.PI/2:Math.PI/2;girlPose(G,'climb',dt);if(q.ring){ringDrop(q.ring);q.ring=null;r.has=true;r.rg.visible=true}
@@ -798,7 +815,7 @@ function updQuest(dt){const q=L3.q;if(!q)return;if(!q.G.model&&q.st===0&&!q.held
    q.thrT-=dt;if(q.thw>0){q.thw-=dt;girlPose(G,'throw',dt)}else girlPose(G,(t%4)<2?'cheer':'stand',dt);
    if((mode==='solo'||isHost)&&b&&!b.inv&&q.thrT<=0){q.thrT=rnd(4.2,6);const to=center(b,new V3());to.addScaledVector(b.vel||A0,.6);helperThrow(to,true)}}
   else if(q.st===3)girlPose(G,'cheer',dt);else girlPose(G,'stand',dt)}
- else if(q.st===5){if(q.t<4){q.pos.x+=dt*3.5;q.pos.y=seaH(q.pos.x,q.pos.z,t)-1.12*BEACH_O.scale-q.t*.5;G.g.position.copy(q.pos);girlPose(G,'tread',dt)}else G.g.visible=false}}
+ else if(q.st===5){if(q.t<4){q.pos.x+=dt*3.5;q.pos.y=seaH(q.pos.x,q.pos.z,t)-girlSink(G)*BEACH_O.scale-q.t*.5;G.g.position.copy(q.pos);girlPose(G,'tread',dt)}else G.g.visible=false}}
 const A0=new V3();
 function helperThrow(to,host){const q=L3.q,G=q.G;q.thw=.5;G.J.rWr.getWorldPosition(_aw);const from=_aw.clone();const m=bottleMesh();m.position.copy(from);scene.add(m);L3.hb=L3.hb||[];L3.hb.push({m,from,to:to.clone(),t:0,host});sfx('throw',.6);
  if(host&&mp())pushFx(['L',0,6,r1(to.x),r1(to.y),r1(to.z)])}
