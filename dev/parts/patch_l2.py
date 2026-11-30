@@ -1,8 +1,8 @@
 import os,sys;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__file__)),'..'));from ugenv import *  # пути окружения
-"""Уровень 2 «Сиропные цистерны»: parts/l2.js + l2_map.json (собирает l2_gen.py) → регион /*L2-BEGIN*/../*L2-END*/ после CAST и хуки в ядре.
+"""Уровень 2 «Сиропные цистерны»: parts/l2.js + syr.js (сироп) + l2_map.json (собирает l2_gen.py) → регион /*L2-BEGIN*/../*L2-END*/ после CAST и хуки в ядре.
    Хуки внутри STORY (боссовый зал, прилив, итоги) живут в story.js. Запускать после cast."""
 s=open(INDEX).read()
-mod='/*L2-BEGIN*/\n'+open(os.path.join(PARTS,'l2.js')).read().strip().replace('/*L2_MAP*/',open(os.path.join(PARTS,'l2_map.json')).read().strip())+'\n/*L2-END*/'
+mod='/*L2-BEGIN*/\n'+open(os.path.join(PARTS,'l2.js')).read().strip().replace('/*L2_MAP*/',open(os.path.join(PARTS,'l2_map.json')).read().strip())+'\n'+open(os.path.join(PARTS,'syr.js')).read().strip()+'\n/*L2-END*/'
 def rep(a,b):
     global s
     if b in s: return

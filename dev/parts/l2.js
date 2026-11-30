@@ -13,23 +13,18 @@ setTimeout(l2Load,2500);
 const l2Kit=n=>L2K&&L2K!=='load'&&L2K.it[n]||null;
 function l2Mats(){if(L2MT)return L2MT;const E={envMap:ENV},k=(n,hex,r,me,ei=.25)=>M(0xffffff,{map:ugtTex(n,hex),roughness:r,metalness:me,...E,envMapIntensity:ei});
  return L2MT={cop:k('cop','#5a2a20',.6,.25),tnk:k('tnk','#6a3a1c',.58,.3,.3),tile:k('tile','#a89878',.5,0,.2),stl:k('stl','#757069',.6,.2,.25),grt:k('grt','#3a4046',.55,.4,.35),brk:k('brk','#3a1e18',.9,0,.05),cei:k('cei','#241814',.85,.1,.08),pit:k('pitc','#2c1c10',.75,0,.2),crt:k('crt','#8a5a18',.4,0,.4),stp:k('stp','#827a70',.65,.15,.25)}}
-/* ---------- сироп: течение и светлые жилы */
-function l2Syr(){const m=SM.syr.clone();m.map=SM.syr.map;m.emissiveMap=SM.syr.emissiveMap;m.color.setHex(0xc88a50);m.onBeforeCompile=s=>{s.uniforms.uT=L2_U;s.vertexShader='varying vec3 vW;\n'+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nvW=(modelMatrix*vec4(position,1.)).xyz;');
-  s.fragmentShader='uniform float uT;varying vec3 vW;\n'+s.fragmentShader.replace('#include <emissivemap_fragment>','#include <emissivemap_fragment>\n{vec2 p=vW.xz;p+=vec2(sin(p.y*.55+uT*.45),cos(p.x*.5-uT*.38))*.9;float n=sin(p.x*.8+sin(p.y*1.1+uT*.5))*sin(p.y*.75+sin(p.x*.9-uT*.35)),v=1.-smoothstep(.0,.07,abs(n)),q=1.-smoothstep(.0,.05,abs(sin(p.x*1.9+n*3.)*sin(p.y*1.7-n*2.)));totalEmissiveRadiance+=vec3(1.,.50,.10)*(v*.42+q*.10)+vec3(.42,.16,.02)*(.5+.5*n)*.55;}')};m.customProgramCacheKey=()=>'l2syr';return m}
-const L2_FL_V='varying vec2 vU;varying float vF;void main(){vU=uv;vec4 w=modelMatrix*vec4(position,1.);vec3 n=normalize(mat3(modelMatrix)*normal);vF=abs(dot(n,normalize(cameraPosition-w.xyz)));gl_Position=projectionMatrix*viewMatrix*w;}';
-const L2_FL_F='uniform float uT,uH;varying vec2 vU;varying float vF;void main(){float x=vU.x*18.,y=vU.y*uH;float a=sin(x*1.3+sin(y*1.1+uT*5.)*.8)+sin(x*2.7-uT*1.2+y*.4),s=.5+.5*sin(y*2.2+uT*11.+a*1.6);vec3 c=mix(vec3(.42,.15,.02),vec3(1.,.55,.10),.5+.28*a);c+=vec3(.5,.34,.12)*pow(s,6.)*(.4+.6*vF);gl_FragColor=vec4(c*(.55+.45*vF),.93);}';
 /* ---------- сборка */
 function buildL2(){const m=storyMats(),T=l2Mats();l2Load();scene.background=new THREE.Color(0x120806);scene.fog=new THREE.Fog(0x2c1408,30,118);
  const hemi=new THREE.HemisphereLight(0xffdcb4,0x3a1a08,.62),sun=shadowLight(new THREE.DirectionalLight(0xffd6a8,.42),38,90);addLights([hemi,sun]);followSun(sun,8,40,6);
- mapB={x0:L2M.mapB[0],x1:L2M.mapB[1],z0:L2M.mapB[2],z1:L2M.mapB[3]};mapAnims.push(dt=>{m.syrT.offset.x+=dt*.012;m.syrT.offset.y+=dt*.008;L2_U.value+=dt});
+ mapB={x0:L2M.mapB[0],x1:L2M.mapB[1],z0:L2M.mapB[2],z1:L2M.mapB[3]};mapAnims.push(dt=>{L2_U.value+=dt});
  L2={rafts:[],vents:[],sec:[],wheels:[],chunks:[],got:0,t:0};
  for(const [x,y,z,w,h,d,k,f] of L2M.boxes){if(!k){solid(x,y,z,w,h,d);continue}const b=addBoxW(x,y,z,w,h,d,T[k]||m.plat);if(f==='c')b.userData.noCast=true}
  for(const [x,y,z,w,h,d,k] of L2M.deco)decoW(x,y,z,w,h,d,k==='hz'?m.hz:T[k]||m.plat,k==='hz'?1:4);
  l2Tank();L2M.doors.forEach(([x,y,z,w,h,o])=>{const d=addDoor(x,y,z,w,h,!!o);d.g.children.forEach(c=>{if(c.material===d.lm){c.position.z=Math.sign(c.position.z)*.8;c.position.y=h+.22}})});for(const i of[0,1,3,5,7])addBeacon(i);
- const sy=l2Syr();for(const p of L2M.pools){addPool(p.r[0],p.r[1],p.r[2],p.r[3],p.lo,p.hi);const q=pools[pools.length-1];q.m.material=sy;q.m.userData.dyn=1;if(p.rt)q.rt=p.rt;if(p.dry!=null)q.dry=p.dry;if(p.deep)q.deep=1;if(p.q)q.q=1}
+ for(const p of L2M.pools){addPool(p.r[0],p.r[1],p.r[2],p.r[3],p.lo,p.hi);const q=pools[pools.length-1];syrPool(p,q.m);q.m.userData.dyn=1;if(p.rt)q.rt=p.rt;if(p.dry!=null)q.dry=p.dry;if(p.deep)q.deep=1;if(p.q)q.q=1}
  for(const v of L2M.valves)addValve(...v);for(const p of L2M.pads)l2Pad(...p);for(const [t,x,y,z,ry,w,h,fg,bg] of L2M.signs)wsign(t,x,y,z,ry,w,h,fg,bg);for(const l of L2M.lights)plight(...l);
  const D_=dressMats();for(const [x,H,z,L,c] of L2M.hang){plight(x,H-3.6,z,c,.45,L*2+8);const k=deco(new THREE.CylinderGeometry(.4,L*.26,L,18,1,true),D_.cone,x,H-3.4-L/2,z);k.renderOrder=4;k.castShadow=false}
- for(const [x,y,z,w,h] of L2M.falls){const f=deco(new THREE.CylinderGeometry(w*.42,w*.5,h,14,6,true),new THREE.ShaderMaterial({uniforms:{uT:L2_U,uH:{value:h}},vertexShader:L2_FL_V,fragmentShader:L2_FL_F,transparent:true,side:THREE.DoubleSide}),x,y-h/2,z);f.scale.z=.42;f.userData.dyn=1;f.castShadow=false;f.lookAt(0,y-h/2,z);L2.falls=(L2.falls||[]).concat([{x,y:y-h,z}])}
+ L2.falls=L2M.falls.map(f=>syrFall(...f));syrPorts();
  for(const [x,z,w,d] of L2M.rafts){const b={min:new V3(x-w/2,.0,z-d/2),max:new V3(x+w/2,.62,z+d/2)};boxes.push(b);const g=new THREE.Group();g.position.set(x,.62,z);mapGroup.add(g);const ph=new THREE.Mesh(new THREE.BoxGeometry(w,.6,d),T.stl);ph.position.y=-.3;ph.userData.dyn=1;g.add(ph);level.push(ph);L2.rafts.push({x,z,w,d,b,g,ph,y:.62,s:Math.random()*6})}
  for(const [x,y,z,o] of L2M.vents){const c=new THREE.Mesh(new THREE.CylinderGeometry(.55,1.25,9,16,1,true).translate(0,4.5,0),new THREE.MeshBasicMaterial({map:cylTex().fade,color:0xe8f4ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));c.position.set(x,y+.1,z);c.userData.dyn=1;mapGroup.add(c);L2.vents.push({x,y,z,o,c,hit:new Set(),st:0})}
  L2M.secrets.forEach(([x,y,z])=>{const g=new THREE.Group();g.position.set(x,y+1.1,z);mapGroup.add(g);const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex('rgba(255,220,110,1)','rgba(255,160,20,0)'),blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.55}));sp.scale.setScalar(2.2);g.add(sp);L2.sec.push({g,sp,x,y,z,got:false})});
@@ -56,7 +51,7 @@ function l2Props(){if(!L2||L2.dressed||!L2K||L2K==='load')return;L2.dressed=1;co
  for(const [n,x,y,z,ry] of L2M.props)if(n==='pump'){const w=new THREE.Group();w.position.set(x,y,z);w.rotation.y=ry;mapGroup.add(w);const g=add('pumpw',w);if(g){g.position.set(0,1.75,1.4);L2.wheels.push(g)}}}
 /* ---------- кадр */
 const L2_VP=5.4;
-function l2Frame(dt){if(!L2||curMap!=='l2')return;L2.t+=dt;const pz=camera.position.z;L2.chunks.forEach((g,i)=>{const r=L2_CH[i];g.visible=pz<r[0]+50&&pz>r[1]-50});for(const w of L2.wheels)w.rotation.x+=dt*1.5;
+function l2Frame(dt){if(!L2||curMap!=='l2')return;L2.t+=dt;syrFrame(dt);const pz=camera.position.z;L2.chunks.forEach((g,i)=>{const r=L2_CH[i];g.visible=pz<r[0]+50&&pz>r[1]-50});for(const w of L2.wheels)w.rotation.x+=dt*1.5;
  // плоты: всплывают вместе с сиропом и везут тех, кто на них стоит
  for(const r of L2.rafts){const p=poolAt({x:r.x,z:r.z}),y0=r.y,tg=Math.max(.62,(p?p.y:0)+.34+Math.sin(L2.t*1.3+r.s)*.05*(p&&p.y>.5?1:0));let dy=Math.max(-4.5*dt,Math.min(4.5*dt,tg-y0));
   const on=q=>Math.abs(q.x-r.x)<r.w/2+.35&&Math.abs(q.z-r.z)<r.d/2+.35;if(dy<0&&P.alive&&on(P.pos)&&P.pos.y<y0-.6&&P.pos.y+1.8>y0-.62+dy)dy=0;r.y=y0+dy;
@@ -69,7 +64,7 @@ function l2Frame(dt){if(!L2||curMap!=='l2')return;L2.t+=dt;const pz=camera.posit
   if(mode==='solo'||isHost)for(const e of enemies)if(!e.dead&&!e.remote&&!v.hit.has(e.id)&&!ENEMY[e.type].boss&&inV(e.pos,1.6+e.r*.4)){v.hit.add(e.id);e.vel.y=ENEMY[e.type].fly?9:14;damage(e,1.4,99,'steam');puff(center(e),10,0xffffff,6,.5)}}
  // тайники
  for(const s of L2.sec){if(s.got){s.g.visible=false;continue}s.g.visible=true;s.g.rotation.y+=dt*1.6;if(s.m)s.m.rotation.x=.9;s.g.position.y=s.y+1.1+Math.sin(L2.t*2+s.x)*.12;s.sp.material.opacity=.42+.16*Math.sin(L2.t*3);if(P.alive&&state==='play'&&Math.hypot(P.pos.x-s.x,P.pos.z-s.z)<1.7&&Math.abs(P.pos.y-s.y)<2.4){s.got=true;L2.got++;addStyle('ТАЙНИК '+L2.got+' / '+L2.sec.length,200);gzAlert('ЗОЛОТАЯ КРЫШКА','ТАЙНИК '+L2.got+' / '+L2.sec.length,'лечение и счёт','gold');heal(50);score+=500;bankAdd(500);sfx('ding');puff(s.g.position,50,0xffd23a,8,.9,4)}}
- if(L2.falls&&Math.random()<dt*9){const f=L2.falls[Math.floor(Math.random()*L2.falls.length)];if(Math.abs(f.z-pz)<44){const y=Math.max(f.y,syrupLvl(f.x,f.z));puff(new V3(f.x+rnd(-.9,.9),Math.max(0,y)+.15,f.z+rnd(-.5,.5)),2,0xffb050,2.4,.6,5)}}}
+ if(L2.falls&&Math.random()<dt*2.5){const f=L2.falls[Math.floor(Math.random()*L2.falls.length)];if(Math.abs(f.z-pz)<44){const y=Math.max(f.y,syrupLvl(f.x,f.z));puff(new V3(f.x+rnd(-.9,.9),Math.max(0,y)+.15,f.z+rnd(-.5,.5)),1,0xc87414,1.3,.7,9)}}}
 function l2Reset(){if(!L2)return;L2.got=0;for(const s of L2.sec)s.got=false}
 /* стена резервуара круглая: игрока держит цилиндр, а не ступеньки из коробок */
 function l2Clamp(){const t=L2M.tank;if(curMap!=='l2')return;const dx=P.pos.x-t.x,dz=P.pos.z-t.z;if(Math.abs(dz)>t.r+.6||Math.abs(dx)>t.r+.6||P.pos.y>t.h)return;const d=Math.hypot(dx,dz),lim=t.r-.42;if(d<=lim)return;

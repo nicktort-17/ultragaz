@@ -306,6 +306,7 @@ for a in range(len(E)):
                     cc = cell((pt[0], pt[1], pt[2]))
                     if all(0 <= v < m for v, m in zip(cc, (NX, NY, NZ))) and seen[cc] and A[6] != C[6]: zf += 1; zl.append((A, C, 'xyz'[ax] + '-+'[sd], round(ov, 2)))
 for z in zl[:12]: err.append('совпадающие грани %s %.2f м²: %s | %s' % (z[2], z[3], [round(v, 2) if not isinstance(v, str) else v for v in z[0]], [round(v, 2) if not isinstance(v, str) else v for v in z[1]]))
+S['ports'] = [[s * 11.98, .9, z, -s * PI / 2] for s in (-1, 1) for z in (-4, 14, 22.5)] + [[s * 6, .9, 29.98, PI] for s in (-1, 1)] + [[round(math.sin(a) * 19.5, 3), 1.1, round(-48 + math.cos(a) * 19.5, 3), round(a + PI, 4)] for a in [PI / 8 + k * PI / 4 for k in range(8)]] + [[s * 23.98, 1.3, z, -s * PI / 2] for s in (-1, 1) for z in (-173, -192, -211)] + [[0, 1.3, -215.98, 0], [0, 1.3, -168.02, PI]]      # подсветка в стенках бассейнов
 print('коробок', len(S['boxes']), 'деко', len(S['deco']), 'предметов', len(S['props']), 'ламп', len(S['lights']), '| достижимо клеток', len(vis), '/ с отскоками', len(visw), '| мерцаний', zf)
 for e_ in err: print('!!', e_)
 json.dump(S, open(os.path.join(HERE, 'l2_map.json'), 'w', encoding='utf8', newline='\n'), ensure_ascii=False, separators=(',', ':'))

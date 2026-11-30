@@ -10,13 +10,15 @@ var UGV={on:0,pool:1,cfg:null,g:null,ms:0};
 /* общие юниформы попадают во все PBR-материалы, в том числе в те, у которых есть свой onBeforeCompile */
 Object.defineProperty(THREE.Material.prototype,'onBeforeCompile',{configurable:true,get(){const m=this;if(!Object.prototype.hasOwnProperty.call(m,'_ugw'))Object.defineProperty(m,'_ugw',{value:function(s,r){if(m._obc)m._obc.call(m,s,r);if(m.isMeshStandardMaterial&&s.uniforms)for(const k in UGU)s.uniforms[k]=UGU[k]}});return m._ugw},set(f){Object.defineProperty(this,'_obc',{value:f,writable:true,configurable:true})}});
 THREE.Material.prototype.customProgramCacheKey=function(){return this._obc?this._obc.toString():''};
-THREE.ShaderChunk.lights_physical_pars_fragment=`
+const UG_GLSL=`
 uniform sampler2D ugA,ugB;uniform vec4 ugO,ugN,ugK;uniform vec3 ugSh,ugEnv;
 vec2 ugUv(vec3 g,float j){float c=mod(j,ugN.w),r=floor(j/ugN.w+.001);return vec2((c*ugN.x+g.x+.5)/(ugN.x*ugN.w),(r*ugN.z+g.z+.5)/(ugN.z*ceil(ugN.y/ugN.w)));}
 void ugGet(vec3 w,vec3 n,out vec3 e,out float ao){vec3 g=clamp((w+n*ugO.w*.6-ugO.xyz)/ugO.w,vec3(0.),ugN.xyz-1.);float j=min(floor(g.y),max(ugN.y-2.,0.)),f=g.y-j;vec2 u=ugUv(g,j),v=ugUv(g,j+1.);
  vec4 a=mix(texture2D(ugA,u),texture2D(ugA,v),f),b=mix(texture2D(ugB,u),texture2D(ugB,v),f);vec3 d=b.xyz*2.-1.;float l=min(1.,length(d)),k=dot(n,d/max(length(d),.01));
  e=a.rgb*a.rgb*${UG_MAX.toFixed(1)}*mix(.8,.16+1.1*max(0.,k*.62+.38),l);e/=1.+.34*max(e.r,max(e.g,e.b));ao=a.a;}
-`+THREE.ShaderChunk.lights_physical_pars_fragment;
+void ugDir(vec3 w,out vec3 d){vec3 g=clamp((w+vec3(0.,ugO.w*.6,0.)-ugO.xyz)/ugO.w,vec3(0.),ugN.xyz-1.);float j=min(floor(g.y),max(ugN.y-2.,0.));d=mix(texture2D(ugB,ugUv(g,j)).xyz,texture2D(ugB,ugUv(g,j+1.)).xyz,g.y-j)*2.-1.;}
+`;
+THREE.ShaderChunk.lights_physical_pars_fragment=UG_GLSL+THREE.ShaderChunk.lights_physical_pars_fragment;
 THREE.ShaderChunk.lights_fragment_maps+=`
 #if defined(RE_IndirectDiffuse)&&defined(STANDARD)
  iblIrradiance*=ugEnv*ugK.z;radiance*=ugEnv*ugK.w;

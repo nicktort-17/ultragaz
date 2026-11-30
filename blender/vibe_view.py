@@ -46,6 +46,7 @@ for x, y, z, cc, i, d in S['lights'] + [[x, H - 3.6, z, cl, .45, L * 2 + 8] for 
             break
     LS.append([x, y, z, h if not isinstance(h, str) else rgb(h), i, d, 0, 0, 0])
 LS += [[*l[:3], rgb(l[3]), *l[4:]] for l in C['L']]
+LS += [[x + math.sin(q) * .8, y + .1, z + math.cos(q) * .8, rgb('#ffa83c'), .34, 8, 0, 0, 0] for x, y, z, q in S.get('ports', [])]
 for p in S['props']:
     if p[0] in C.get('props', {}): q = C['props'][p[0]]; LS.append([p[1] + math.sin(p[4]) * q[3], p[2] + q[4], p[3] + math.cos(p[4]) * q[3], rgb(q[0]), q[1], q[2], q[5] if len(q) > 5 else 0, 0, q[6] if len(q) > 6 else 0])
 for p in S['pools'] if C.get('pools') else []: r = p['r']; LS.append([(r[0] + r[1]) / 2, p['lo'] + .5, (r[2] + r[3]) / 2, rgb(C['pools'][0]), C['pools'][1], C['pools'][2], max(0, (r[1] - r[0]) / 2 - 1.5), 0, max(0, (r[3] - r[2]) / 2 - 1.5)])

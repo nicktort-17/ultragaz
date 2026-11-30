@@ -292,7 +292,7 @@ function updTide(dt){if(!pools.length)return;const fight=story&&story.phase==='f
   if(here)act=p;const wet=p.lo+(p.hi-p.lo)*(p.tk+(here?surgeK:0));p.y=p.dry+(wet-p.dry)*p.wk+(p.fl||0);p.m.position.y=p.y;p.m.visible=p.y>-.55}
  if(act){tideK=act.tk;wetK=act.wk}
  if(!L3&&fight&&drainT<=0&&t0<.12&&tideK>=.12){sfx('siren',.8);banner('СИРОП ПОДНИМАЕТСЯ — КРУТИ ВЕНТИЛЬ!')}
- if(Math.random()<dt*7){const p=pools[Math.floor(Math.random()*pools.length)],x=rnd(p.x0,p.x1),z=rnd(p.z0,p.z1);if(p.y>groundAt(x,z,p.y)+.05)puff(new V3(x,p.y+.05,z),3,0xffb050,1.3,.6,-1)}}
+ if(Math.random()<dt*2){const p=pools[Math.floor(Math.random()*pools.length)],x=rnd(p.x0,p.x1),z=rnd(p.z0,p.z1);if(p.y>groundAt(x,z,p.y)+.05)puff(new V3(x,p.y+.05,z),2,0xb8660c,.9,.6,7)}}
 function addValve(x,y,z,ry){const g=new THREE.Group();g.position.set(x,y,z);g.rotation.y=ry;mapGroup.add(g);
  const pipe=new THREE.Mesh(new THREE.CylinderGeometry(.26,.26,1.1,14),SM.pipe);pipe.rotation.x=Math.PI/2;pipe.position.z=.15;g.add(pipe);
  const fla=new THREE.Mesh(new THREE.CylinderGeometry(.55,.55,.14,18),SM.dark);fla.rotation.x=Math.PI/2;fla.position.z=-.36;g.add(fla);
@@ -309,7 +309,7 @@ function openValve(i,mine){if(drainT>0||!valves[i])return;drainT=10;valves[i].sp
 
 /* ---------- лужи сиропа, снаряды по дуге, шипы, волна ---------- */
 const GOO_G=new THREE.CircleGeometry(1,24).rotateX(-Math.PI/2),MARK_G=new THREE.RingGeometry(.82,1,40).rotateX(-Math.PI/2);let gooMat=null;
-function addGoo(x,y,z,r,life){if(!gooMat)gooMat=new THREE.MeshStandardMaterial({color:0xc8661a,roughness:.06,metalness:.1,transparent:true,opacity:.85,envMap:ENV,emissive:0x3a1400,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
+function addGoo(x,y,z,r,life){if(!gooMat)gooMat=new THREE.MeshStandardMaterial({color:0xa85208,roughness:.03,metalness:0,transparent:true,opacity:.88,envMap:ENV,envMapIntensity:1.5,emissive:0x1e0a00,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2});
  const m=new THREE.Mesh(GOO_G,gooMat.clone());m.position.set(x,y+.035,z);m.scale.setScalar(.2);scene.add(m);goo.push({x,y,z,r,t:life,life,m});if(goo.length>18){scene.remove(goo[0].m);goo.shift()}}
 function updGoo(dt){for(const g of goo){g.t-=dt;const k=Math.min(1,(g.life-g.t)*5);g.m.scale.setScalar(g.r*(.3+.7*k));g.m.material.opacity=.85*Math.min(1,g.t)}goo=goo.filter(g=>{if(g.t<=0)scene.remove(g.m);return g.t>0})}
 function gooAt(p){for(const g of goo)if(g.t>.3&&Math.abs(p.y-g.y)<.6&&Math.hypot(p.x-g.x,p.z-g.z)<g.r)return g;return null}
@@ -689,7 +689,7 @@ function queenSyrupFx(e,dt){const p=qPool(),a=e.ac||0;if(!p)return;
 const SPOUT_G=new THREE.CylinderGeometry(1,1.35,1,24,1,true).translate(0,.5,0);
 function spout(x,z,dmg){const y=Math.max(syrupLvl(x,z),groundAt(x,z,9),0);const r=new THREE.Mesh(MARK_G,new THREE.MeshBasicMaterial({color:0xffa030,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending}));r.position.set(x,y+.08,z);r.scale.setScalar(2.4);scene.add(r);QS.spouts.push({x,z,y,t:-1.1,dmg,r,c:null,hit:new Set()})}
 function updSpouts(dt){for(const s of QS.spouts){const pt=s.t;s.t+=dt;if(s.r)s.r.material.opacity=s.t<0?.4+.5*Math.abs(Math.sin(s.t*16)):Math.max(0,1-s.t*3);
-  if(pt<0&&s.t>=0){s.c=new THREE.Mesh(SPOUT_G,new THREE.MeshStandardMaterial({color:0xd8801f,roughness:.1,transparent:true,opacity:.88,envMap:ENV,emissive:0x5a2000,side:THREE.DoubleSide,depthWrite:false}));s.c.position.set(s.x,s.y,s.z);scene.add(s.c);
+  if(pt<0&&s.t>=0){s.c=new THREE.Mesh(SPOUT_G,new THREE.MeshStandardMaterial({color:0xb8600c,roughness:.03,transparent:true,opacity:.9,envMap:ENV,envMapIntensity:1.5,emissive:0x2a0e00,side:THREE.DoubleSide,depthWrite:false}));s.c.position.set(s.x,s.y,s.z);scene.add(s.c);
    puff(new V3(s.x,s.y+.5,s.z),40,0xffb050,9,.9,10);puff(new V3(s.x,s.y+.5,s.z),15,0xfff0c8,7,.7,10);const v=sndV(s.x,s.y,s.z);if(v>.1)sfx('gloop',v);
    if(s.dmg)for(const c of targets()){const key=c.local?'me':c.peer;if(s.hit.has(key))continue;if(Math.hypot(c.pos.x-s.x,c.pos.z-s.z)<2.3&&c.pos.y<s.y+6&&c.pos.y>s.y-1.5){s.hit.add(key);hitTarget(c,18,new V3(0,16,0))}}}
   if(s.c){const k=s.t<.2?s.t/.2:s.t>.75?Math.max(.01,1-(s.t-.75)/.4):1;s.c.scale.set(1.6*(.7+.3*k),7*k,1.6*(.7+.3*k));s.c.material.opacity=.88*k;if(Math.random()<dt*30)puff(new V3(s.x+rnd(-1,1),s.y+7*k,s.z+rnd(-1,1)),2,0xffc060,3,.5,10)}}
