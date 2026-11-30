@@ -268,7 +268,7 @@ def finish(out, rdir=None, views=(('34', 35, 12), ('front', 0, 4), ('side', 90, 
     W = {}
     for k, P in X.PARTS.items():
         W[k] = (W[P['parent']] if P['parent'] else Matrix()) @ Matrix.Translation(P['pivot']) @ Euler([math.radians(a) for a in (P['rot'] or (0, 0, 0))]).to_matrix().to_4x4() @ Matrix.Translation(-P['pivot'])
-        L = P['bm'].faces.layers.int['c']; o = len(allv); P['bm'].verts.index_update(); allv += [W[k] @ v.co for v in P['bm'].verts]; allf += [[v.index + o for v in f.verts] for f in P['bm'].faces if f[L] >= 0 and not (f[L] < np and X._ids()[f[L]] in SYR)]
+        L = P['bm'].faces.layers.int['c']; o = len(allv); P['bm'].verts.index_update(); allv += [W[k] @ v.co for v in P['bm'].verts]; allf += [[v.index + o for v in f.verts] for f in P['bm'].faces if f[L] >= 0 and not (SYR_A < 1 and f[L] < np and X._ids()[f[L]] in SYR)]
     bvh = BVHTree.FromPolygons(allv, allf); dirs = []
     while len(dirs) < 22:
         d = V((rnd.uniform(-1, 1), rnd.uniform(-1, 1), rnd.uniform(-1, 1)))
