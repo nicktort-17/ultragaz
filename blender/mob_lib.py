@@ -14,6 +14,7 @@ SYR = set()      # краски, которые идут в полупрозра
 WARM = set()     # краски с тёплой тенью (сироп, кожа): затенение уходит в красное
 NOAO = set()     # части без затенения (рисунок лица)
 SW = {}          # мелкие заливки: имя → (плитка, номер клетки 110 px)
+ZONE = None      # функция имя части → (дальность затенения, низ, верх): несколько моделей в одном файле
 GLV = {}         # светящиеся краски в цвете вершин (материал glowv): имя → (r,g,b) как на экране
 
 
@@ -283,6 +284,7 @@ def finish(out, rdir=None, views=(('34', 35, 12), ('front', 0, 4), ('side', 90, 
     zmin, zmax = min(v.z for v in allv), max(v.z for v in allv); order = ('pal', 'decal', 'glow1', 'glow2', 'syr', 'glowv')
     for name, P in X.PARTS.items():
         bm = P['bm']; L = bm.faces.layers.int['c']; E = bm.faces.layers.int['e']; ul = bm.loops.layers.uv['UVMap']; bm.normal_update(); cl = bm.loops.layers.float_color.new('Col')
+        if ZONE: aoD, zmin, zmax = ZONE(name)
         bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4 and f[L] >= np])
         for f in bm.faces:
             ci = f[L]; dec = ci < 0; gl = ci >= np; kn = None if dec or gl else ids[ci]; f.material_index = 1 if dec else 2 + ci - np if gl else 5 if kn in GLV else 4 if kn in SYR else 0; nn = (W[name].to_3x3() @ f.normal).normalized()
@@ -318,6 +320,7 @@ def finish(out, rdir=None, views=(('34', 35, 12), ('front', 0, 4), ('side', 90, 
         if pa: ob.parent = objs[pa]; ob.matrix_parent_inverse.identity()
     bpy.context.view_layer.update(); tri = {k: sum(len(p.vertices) - 2 for p in o.data.polygons) for k, o in objs.items()}
     bpy.ops.object.select_all(action='SELECT'); bpy.ops.export_scene.gltf(filepath=out, export_format='GLB', use_selection=True, export_image_format='AUTO', export_vertex_color='MATERIAL', export_all_vertex_colors=False)
+    if ZONE: zmin, zmax = min(v.z for v in allv), max(v.z for v in allv)
     print('RESULT', os.path.basename(out), 'tris', sum(tri.values()), 'z', round(zmin, 3), round(zmax, 3), 'x', round(min(v.x for v in allv), 2), round(max(v.x for v in allv), 2), 'y', round(min(v.y for v in allv), 2), round(max(v.y for v in allv), 2), tri, 'КБ', os.path.getsize(out) // 1024)
     bpy.ops.wm.save_as_mainfile(filepath=out[:-4] + '.blend')
     if not rdir: return objs

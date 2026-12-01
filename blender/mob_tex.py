@@ -416,3 +416,43 @@ atlas('l2kit', dict(cop=(metal, '#b4562c', '#ec9c5c', '#5c2020', '#8c4028', .45,
 atlas('l3kit', dict(wht=(paint, '#d8d0cc', '#fff6e8', '#8884a8', '#a8a0b0', 0, .5, .3), nav=(paint, '#1c3468', '#4c78b8', '#0a1430', '#142850', 0, .5, .4), red=(paint, '#c01828', '#ff6c58', '#680a24', '#901020', 0, .5, .4), org=(paint, '#e86420', '#ffa860', '#94300c', '#b84814', 0, .6, .4), grn=(paint, '#2c8438', '#78c84c', '#0c4030', '#1c5c30', 0, .7, .5), grn2=(paint, '#1c6048', '#4ca880', '#0a3028', '#144838', 0, .6, .4),
     brs=(metal, '#d89c28', '#fff0a0', '#7c480c', '#a87418', .6, .3, .3), chr=(metal, '#a8b4c0', '#f4fafc', '#54607c', '#78869c', .5, .3, .2), stl=(metal, '#78828c', '#c4ccd0', '#3c4454', '#545c68', .5, .42, .4), drk=(metal, '#2c3444', '#6c7c90', '#121824', '#1c2230', .4, .5, .4), cop=(metal, '#bc5c2c', '#f4a45c', '#602020', '#944028', .45, .4, .4), 
     wd=(wood, '#b08450', '#e8c48c', '#5c3c2c', '#80582c', 0, .7, .4), mah=(wood, '#7c3424', '#c87048', '#341014', '#542018', 0, .5, .3), lth=(paint, '#a8583c', '#e8a070', '#5c2420', '#7c3c2c', 0, .6, .5), tan=(paint, '#f0dcb0', '#fff8e0', '#b08c5c', '#d0b080', 0, .6, .2), rope=(wood, '#c8a468', '#f0d8a0', '#7c5c34', '#a08050', 0, .9, .4)), {})
+
+
+# ---------- Пепсштейн (лист pipeline/pep/ref/sheet-03.png): рецепты тех же мобов — краска автомата, кожа Бамбуна, сталь, золото биржи
+PEP_SW = ('#17161a', '#0f2470', '#15338f', '#8f8a98', '#cfcad2', '#efe2c2', '#b09a74', '#7c1c1f', '#9c5c48', '#f0b428', '#c02430', '#3c070c', '#34343c', '#f6f0e4', '#5c2c14', '#c86a34')
+
+
+def _swp(im, d, r, base, hi, dark, chip, worn=1.0):
+    for i, c in enumerate(PEP_SW): d.rectangle((i % 4 * 110, i // 4 * 110, i % 4 * 110 + 109, i // 4 * 110 + 109), fill=c)
+
+
+def _pinstripe(im, d, r, base, hi, dark, chip, worn=1.0):
+    cloth(im, d, r, base, hi, dark, chip, worn)
+    for x in range(18, T, 58): d.line((x, 0, x, FACE), fill=mix(base, hi, .55), width=4)
+
+
+def _pbar(d, w, h, r, im):
+    d.rectangle((0, 0, w, h), fill=hx('#b02427') + (255,)); d.rectangle((0, 0, 9, h), fill=hx('#e8b040') + (255,)); d.rectangle((w - 10, 0, w, h), fill=hx('#e8b040') + (255,)); d.rectangle((18, 12, w - 19, h), outline=hx('#6a1a1c') + (255,), width=5)
+    for i, k in enumerate((.20, .34, .52, .78)): x = w * (.20 + i * .165); d.rectangle((x, h * (.66 - k * .62), x + w * .115, h * .66), fill=hx('#ffc04a') + (255,))
+    d.rectangle((w * .16, h * .70, w * .86, h * .73), fill=hx('#ffc04a') + (255,)); d.text((w / 2, h * .86), 'МОЁ', font=font('impact.ttf', int(h * .18)), fill=hx('#ffc04a') + (255,), anchor='mm')
+    for _ in range(26): d.polygon(blob(r, r.uniform(0, w), r.uniform(0, h), r.uniform(2, 8), 6), fill=hx('#7c1c1f') + (255,))
+
+
+def _pscr(txt, up):
+    def go(d, w, h, r, im):
+        c = (255, 176, 32, 255) if up else (255, 48, 32, 255); d.rectangle((0, 0, w, h), fill=(28, 7, 9, 255))
+        for x in range(0, w, 24): d.rectangle((x, 0, x + 1, h), fill=(58, 14, 14, 255))
+        if txt: t = h * .17; d.text((w * .60, h * .5), txt, font=font('impact.ttf', int(h * .52)), fill=c, anchor='mm'); d.polygon([(w * .16 - t, h * .5 + (t if up else -t)), (w * .16 + t, h * .5 + (t if up else -t)), (w * .16, h * .5 + (-t if up else t))], fill=c)
+        else:
+            y = h * (.75 if up else .25)
+            for x in range(10, w - 16, 18): y2 = min(h - 20, max(20, y + (r.uniform(-18, 8) if up else r.uniform(-8, 18)))); d.rectangle((x, min(y, y2), x + 11, max(y, y2) + 6), fill=c); d.rectangle((x + 4, min(y, y2) - 10, x + 6, max(y, y2) + 14), fill=c); y = y2
+    return go
+
+
+_pap = lambda d, w, h, r, im: (d.rectangle((0, 0, w, h), fill=(240, 228, 200, 255)), d.rectangle((6, 6, w - 7, h - 7), outline=(168, 126, 60, 255), width=5), d.text((w / 2, h * .22), 'АКЦИЯ', font=font('impact.ttf', int(h * .24)), fill=(40, 30, 40, 255), anchor='mm'), [d.rectangle((w * .14, h * (.42 + k * .11), w * r.uniform(.5, .86), h * (.42 + k * .11) + 7), fill=(90, 74, 64, 255)) for k in range(5)])
+_pcr = shapes([('#1d1d22', [(0, 0), (1, 0), (1, 1), (0, 1)])] + [('#f0b41c', [(.06 + k, .92), (.22 + k, .92), (.46 + k, .08), (.30 + k, .08)]) for k in (0, .26, .5)])
+atlas('pep', dict(
+    blue=(metal, '#1c48b8', '#6c9cff', '#0c2468', '#16306e', .2, .42, 1.0), ivo=(metal, '#e6d9ba', '#fff8e4', '#a8946c', '#8c7858', .1, .42, .9), red=(metal, '#b82228', '#f0604c', '#6a1a1c', '#54383a', .15, .42, 1.0), stl=STEEL,
+    drk=DARK, gold=(metal, '#c8982e', '#ffe08a', '#74500f', '#6a4a14', .6, .32, .8), haz=HAZ, skin=(paint, '#d8a684', '#f6ccaa', '#9c644c', '#b4765c', 0, .6, 1),
+    clo=(_pinstripe, '#2448ac', '#5c84e8', '#122a6c', '#1c3888', 0, .85, 1), lea=(rubber, '#ae1a26', '#f05a56', '#5c0c14', '#6c1016', 0, .38, .6), hair=(fur, '#b9b4c0', '#eeeaf2', '#716c7c', '#8a8494', 0, .8, 1), misc=(_swp, '#ffffff', '#ffffff', '#ffffff', '#ffffff', 0, .55, 0)),
+    dict(banner=(240, 320, _pbar), paper=(170, 200, _pap), gauge=(200, 200, gauge), crate=(150, 150, _pcr), tup=(360, 140, _pscr('+4.27%', 1)), tdn=(360, 140, _pscr('-6.83%', 0)), cup=(360, 140, _pscr('', 1)), cdn=(360, 140, _pscr('', 0)), n1=(240, 100, worn_text(['№ 1'], '#f4ead2', chips=14)), deal=(420, 100, worn_text(['НЕ ПРОДАЁТСЯ'], '#f4ead2', chips=18)), pct=(330, 100, plate('#1d1d22', '#f0b41c', ['100% АКЦИЙ']))))
