@@ -10,6 +10,7 @@
 - `blender/mob_*.py` — базовые враги и снаряды без Tripo: `python blender/mob_build.py [vend|drone|golem|can|jelly|keto|banan|bambun|shots|broker|ticker|collector]` (рисованный атлас → Blender → `%TEMP%/ug_mob`), листы дизайна — `pipeline/mob-*`. Позы второй пачки — `dev/parts/mob_anims.json`, GIF-превью — `python blender/mob_anim.py [имя]`.
 - `blender/guns_v6.py` — оружие 2–4 в стиле Шипучки (берёт примитивы из `shipuchka_v4.py`); вид в руках без запуска игры — `blender/guns_fp.py`; заметки — `pipeline/guns/notes.md`.
 - `art/` — исходные картинки.
+- `.claude/skills/ug-model-gen/` — скилл `/ug-model-gen <описание>`, **основной способ делать модели**: лист ChatGPT → одобрение → модель и анимации кодом в Blender (`mob_lib`, `mob_tex`) → blender-asset-qa → одобрение → игра. Tripo не использовать, если пользователь прямо не попросит.
 - `.claude/skills/gen-model/` — скилл `/gen-model <описание>`: новая модель через ChatGPT (общий лист → виды по частям) → Tripo Multiview HD → `dev/tools/glb_check.py` (отчёт/чистка/рендер в Blender) → `dev/tools/glb_import.py` (в `models/`).
 - `pipeline/<модель>/` — рабочие файлы конвейера моделей (референсы ChatGPT, 4 вида, сырые модели Tripo, заметки). Код на эту папку НЕ ссылается и не должен: итог копируется в `models/`. Сырые модели (*.glb и т.п.) — в .gitignore. См. `pipeline/README.md`.
 - `dev/parts/` — исходники крупных подсистем и патч-скрипты, которыми они вклеиваются в `index.html`:
