@@ -60,6 +60,7 @@ def p2(ac, at, t, sp, w):
         for h in hs: f = min(f, (h - at) / .14) if h - .14 < at <= h else min(f, cl((at - h) / .30) * .85) if h < at <= h + .30 else f
         f = max(0, f) if at < 1.95 else 0; dn = 1 - f if at > .7 else 0; dn *= 1 - cl((at - 2.15) / .35)
         P.update(shL=-2.7 * f - 1.20 * dn, shR=-2.7 * f - 1.20 * dn, elL=-.55 * f - .05 * dn, elR=-.55 * f - .05 * dn, abL=.02 + .20 * f, abR=.02 + .20 * f, lean=-.17 * f + .86 * dn, pel=-1.20 * dn, thL=-1.08 * dn, thR=-.60 * dn, knL=1.75 * dn, knR=1.5 * dn)
+    if ac == 36: u = E(cl(at / .45)) * (1 - cl((at - .62) / .10)); d = cl((at - .62) / .10) * (1 - E(cl((at - 1.1) / .5))); P.update(shR=-2.85 * u - 1.0 * d, elR=-.35 * u - .1 * d, abR=.1 + .15 * u, tw=-.22 * u + .28 * d, lean=-.12 * u + .40 * d, pel=-.45 * d, thL=-.65 * d, knL=1.0 * d, thR=-.1 * d, knR=.6 * d, shL=.35 * u + .3 * d, elL=-.5 * u)
     if ac == 37: k = E(cl(at / .35)); P.update(pel=-1.15 * k, thL=-1.30 * k, knL=1.55 * k, thR=.22 * k, knR=1.70 * k, lean=(.34 + .05 * S(t * 2.1)) * k, tw=.10 * S(t * 1.4) * k, shL=.14, shR=-.55 * k, elL=-.1, elR=-.5 * k, abL=.06, abR=.10)
     return P
 
@@ -68,8 +69,8 @@ def p2(ac, at, t, sp, w):
 SC = dict(
     HOST=[('дремлет на троне', dict(sleep=1)), ('торгуется', dict(talk=1)), ('чаевые: бросок монеты', 'coin'), ('привилегия и крик', 'raise'), ('семенит к игроку', 'walk'), ('вымаливает пощаду', 'beg')],
     P1=[('покой', 10, 2.6, 0), ('ходьба', 10, 2.6, 2.6), ('дивиденды: гатлинги', 11, 2.6, 0), ('пакет акций: ракеты', 12, 2.6, 0), ('топот', 13, 1.9, 0), ('чаевые', 14, 1.3, 0), ('капитализация: таран', 17, 2.6, 0), ('привилегия: щит', 15, 2.6, 0), ('оглушён', 16, 2.6, 0)],
-    P2=[('покой', 30, 2.6, 0), ('ходьба', 30, 2.6, 1), ('кулак рынка', 31, 2.2, 0), ('ракетный кулак', 33, 2.6, 0), ('прыжок', 34, 2.5, 0), ('ценовой сговор: луч', 35, 2.7, 0), ('скупка: три удара', 38, 2.6, 0), ('оглушён', 37, 2.6, 0), ],
-    P3=[('покой', 50, 2.6, 0), ('ходьба', 50, 2.6, 2.4), ('обвал рынка', 51, 2.6, 0), ('ликвидация: пушки', 52, 2.6, 0), ('ракетный ливень', 53, 2.6, 0), ('прокол ногой', 54, 1.9, 0), ('поглощение: пасть', 57, 2.6, 0), ('перегрузка ядра', 55, 2.6, 0), ('ядро подавлено', 56, 2.6, 0)])
+    P2=[('покой', 30, 2.6, 0), ('ходьба', 30, 2.6, 1), ('кулак рынка', 31, 2.2, 0), ('ракетный кулак', 33, 2.6, 0), ('прыжок', 34, 2.5, 0), ('ценовой сговор: луч', 35, 2.7, 0), ('скупка: три удара', 38, 2.6, 0), ('франшиза: призыв', 36, 2.2, 0), ('оглушён', 37, 2.6, 0)],
+    P3=[('покой', 50, 2.6, 0), ('ходьба', 50, 2.6, 2.4), ('обвал рынка', 51, 2.6, 0), ('ликвидация: пушки', 52, 2.6, 0), ('ракетный ливень', 53, 2.6, 0), ('прокол ногой', 54, 1.9, 0), ('поглощение: пасть', 57, 2.6, 0), ('делистинг: залп экранов', 58, 2.6, 0), ('дочерние компании: дроны', 59, 2.6, 0), ('перегрузка ядра', 55, 2.6, 0), ('ядро подавлено', 56, 2.6, 0)])
 
 
 def main_blender():
@@ -187,7 +188,7 @@ def main_blender():
                     if at < .77:
                         for i in (0, 2): f_ = LG[i]['rest'] * (.92 + .12 * up); LG[i]['ov'] = V((f_.x, f_.y - .5 * up, 2.3 * max(0, up)))
                 if ac == 14: c = at % 1.3; o.update(wind=E(cl(c / .36)) * (1 - cl((c - .36) / .1)), flick=back(cl((c - .36) / .14)) * (1 - E(cl((c - .75) / .4))) if c > .36 else 0, talk=c > .5); fx['coin'].hide_render = not .45 < c < 1.15; u = (c - .45) / .7; p = O['H_handR'].matrix_world.translation; fx['coin'].location = (-.35, -.9 - 5 * u, 4.4 + 2.4 * u - 5 * u * u); fx['coin'].scale = (1.6,) * 3; fx['coin'].rotation_euler = (c * 26, 0, 0)
-                if ac == 17: k = E(cl(at / .7)) * (1 - E(cl((at - 2.0) / .4))); low += .55 * k; go = .75 < at < 1.9; tilt = .20 * k - (.10 * cl(at / .3) if at < .5 else 0); roll = .012 * S(t * 18) * go; v = 7.5 if go else 0; o['scream'] = go; o['lean'] = .25 * k; spread = 1.22
+                if ac == 17: k = E(cl(at / .7)) * (1 - E(cl((at - 2.0) / .4))); low += .28 * k; go = .75 < at < 1.9; tilt = .15 * k - (.10 * cl(at / .3) if at < .5 else 0); roll = .012 * S(t * 18) * go; v = 7.5 if go else 0; o['scream'] = go; o['lean'] = .25 * k; spread = 1.22
                 if ac == 15: k = E(cl(at / .4)) * (1 - cl((at - 2.2) / .25)); o['raise'] = k; o['talk'] = 1; fx['shield'].hide_render = k < .1; s_ = .2 + .8 * back(cl(k)); fx['shield'].scale = (s_, s_, s_); fx['shield'].location = (0, root.location.y - .3, 4.0); fx['shield'].rotation_euler = (0, 0, t * .6)
                 if ac == 16: k = E(cl(at / .25)); low += (.95 + .05 * S(t * 3)) * k; roll = .085 * S(t * 2.2) * k; tilt = .13 * k; spread = 1.28; o = dict(daze=1)
                 root.location.y -= v * dt; dist += v * dt; c_ = cur; kk = min(1, dt * 16)
@@ -206,7 +207,7 @@ def main_blender():
                 if A['beam']: m4 = O['P2_chest'].matrix_world; fx['beam'].location = m4 @ V((0, -1.1, 1.15)); e = m4.to_euler(); fx['beam'].rotation_euler = (e.x + .42, 0, e.z); fx['beam'].scale = (1 + .2 * S(t * 40), 1, 1 + .2 * S(t * 40))
                 vy = (A['lean'] - cur.get('pl', A['lean'])) / dt; cur['pl'] = A['lean']; tgt = max(-.95, min(0, min(A['thL'], A['thR'])) * .72 - max(0, A['lean']) * .35); cur['sf'] = cur.get('sf', tgt) + (tgt - cur.get('sf', tgt)) * min(1, dt * 14); rot('P2_skirtF', cur['sf'] + .03 * S(t * 2)); tb = max(0, max(A['thL'], A['thR'])) * .5 + max(0, A['lean']) * .3 + (.10 if wk else 0); cur['sb'] = cur.get('sb', tb) + (tb - cur.get('sb', tb)) * min(1, dt * 8); rot('P2_skirtB', cur['sb'] + .04 * S(t * 2.4))
                 bpy.context.view_layer.update(); zmin = min((O['P2_foot' + s].matrix_world @ V((0, dy, -.98))).z for s in 'LR' for dy in (-.9, .4)) - A['py']; root.location.z -= zmin
-                hostpose(t, dict(scream=ac in (31, 38, 34) and .3 < at < 2.2, daze=ac == 37, talk=ac == 35, look=0, lean=.0, **{'raise': .5 if ac == 38 and at < 2 else 0}), dt); look(root.location.y, A['py'] * .45 + (.5 if ac in (31, 38) else 0), d=1.55 if ac == 34 else 1.1)
+                hostpose(t, dict(scream=ac in (31, 38, 34, 36) and .3 < at < 1.9, daze=ac == 37, talk=ac == 35, look=0, lean=.0, **{'raise': .5 if ac == 38 and at < 2 else 0}), dt); look(root.location.y, A['py'] * .45 + (.5 if ac in (31, 38) else 0), d=1.55 if ac == 34 else 1.1)
             else:
                 ac, v = scn[1], scn[3]; low = .06 * S(t * 1.1); tilt = roll = 0.; spread = 1.; wing = 0.; cs = 1.; open_ = .12 + .10 * S(t * 1.7); o = dict(look=0); hs = .5
                 for L in LG: L['ov'] = None
@@ -225,7 +226,13 @@ def main_blender():
                     for i, s in enumerate('LR'): loc('P3_pod' + s, 0, 0, -sum(kick(at, tt, .35, .25) for j, tt in enumerate(sh_) if j % 2 == i))
                 rot('P3_podL', -.55 * pod); rot('P3_podR', -.55 * pod)
                 if ac == 54:
-                    c = at % 1.3; L = LG[0]; y = E(cl(c / .55)) * 4.6 if c < .55 else 4.6 * (1 - cl((c - .55) / .10)) if c < .65 else 0; k = E(cl(c / .45)) * (1 - E(cl((c - 1.0) / .28))); f_ = L['rest']; L['ov'] = V((f_.x * (1 - .04 * k), f_.y - 2.0 * k, y if c < 1.0 else 1.2 * S(PI * cl((c - 1.0) / .28)))); roll = -.05 * E(cl(c / .5)) * (1 - cl((c - .55) / .1)) + .04 * kick(c, .65, .5); tilt = .04 * k; o['scream'] = .5 < c < .9
+                    c = at % 1.3; L = LG[0]; y = E(cl(c / .55)) * 4.6 if c < .55 else 4.6 * (1 - cl((c - .55) / .10)) if c < .65 else 0; k = E(cl(c / .45)) * (1 - E(cl((c - 1.0) / .28))); f_ = L['rest']; L['ov'] = V((f_.x * (1 + .07 * k), f_.y - 2.0 * k, y if c < 1.0 else 1.2 * S(PI * cl((c - 1.0) / .28)))); roll = -.05 * E(cl(c / .5)) * (1 - cl((c - .55) / .1)) + .04 * kick(c, .65, .5); tilt = .04 * k; o['scream'] = .5 < c < .9
+                if ac == 58:
+                    k = E(cl(at / .4)) * (1 - E(cl((at - 2.2) / .35))); sh_ = (.7, 1.25, 1.8); wing = .46 * k + .04 * S(t * 22) * k - .30 * sum(kick(at, tt, .4) for tt in sh_); tilt = -.10 * k + .10 * sum(kick(at, tt, .35) for tt in sh_); low += .3 * k; o['scream'] = k > .5; o['raise'] = k
+                    for i in range(4): a = O['P3_wing%d' % (0, 2, 3, 5)[i]].matrix_world; u = min([at - tt for tt in sh_ if at >= tt] or [9]); r_ = fx['rk%d' % i]; r_.hide_render = u > .45; r_.location = a @ V(((-3 if i < 2 else 3), -.4 - 26 * u, 0)); r_.rotation_euler = (.12, 0, 0); r_.scale = (2.2, 1.6, 2.2)
+                if ac == 59:
+                    k = E(cl(at / .4)) * (1 - E(cl((at - 2.0) / .4))); low += .45 * k; roll = .03 * S(t * 24) * cl((at - .2) / .2) * (1 - cl((at - .9) / .2)); tilt = -.05 * k; o['scream'] = .5 < at < 1.5; o['raise'] = .6 * k
+                    for i in range(3): u = at - .75 - i * .16; r_ = fx['rk%d' % i]; r_.hide_render = not 0 < u < 1.5; an = (i - 1) * 1.1; r_.location = (S(an) * 5 * cl(u / .7), root.location.y - C(an) * 6 * cl(u / .7), 1.6 + 3.2 * E(cl(u / .9)) + .2 * S(t * 7 + i)); r_.scale = (3.2, .9, 3.2); r_.rotation_euler = (0, 0, t * 3)
                 if ac == 57: k = E(cl(at / .5)) * (1 - E(cl((at - 2.2) / .35))); low += .6 * k; tilt = .12 * k; cs = 1 + .25 * k + .05 * S(t * 22) * k; open_ = 1.15 * k; wing = .42 * k + .04 * S(t * 19) * k; o['scream'] = k > .4; roll = .012 * S(t * 31) * k
                 if ac == 55: k = E(cl(at / .7)); low += 1.8 * k; cs = 1 + .18 * k * at; open_ = .55 * k + .1 * S(t * 18) * k; hs = 3; roll = .006 * S(t * 40) * at; o['scream'] = 1; wing = -.15 * k
                 if ac == 56: k = E(cl(at / .3)); low += 2.7 * k; roll = .05 * S(t * 2.3) * k; spread = 1 + .13 * k; wing = -.45 * k; open_ = .9 * k; cs = .8 + .12 * abs(S(t * 9)); o = dict(daze=1); tilt = .05 * k

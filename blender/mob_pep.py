@@ -120,7 +120,7 @@ for f in ('host', '1', '2', '3'):
     for k in X.PARTS:
         if k not in before: shift(k, (OFF[z], 0, 0))
 
-def declash(name, eps=.0012):
+def declash(name, eps=.0022):
     """совпавшие грани одного направления у разных островов: меньший остров отодвигается по нормали"""
     from mathutils.geometry import intersect_point_tri_2d, intersect_line_line_2d
     bm = X.PARTS[name]['bm']; L = bm.faces.layers.int['c']; isl = {}; n = 0; size = []
@@ -137,13 +137,13 @@ def declash(name, eps=.0012):
     for f in bm.faces:
         if f[L] < 0 or f.calc_area() < 1e-6: continue
         q = f.normal; d = q.dot(f.verts[0].co); key = (round(q.x * 4 + .13), round(q.y * 4 + .13), round(q.z * 4 + .13))
-        for dd in (int(math.floor(d / .004)), int(math.floor(d / .004)) + 1): G.setdefault((key, dd), []).append((f, d))
+        for dd in (int(math.floor(d / .006)), int(math.floor(d / .006)) + 1): G.setdefault((key, dd), []).append((f, d))
     mv = {}
     for L_ in G.values():
         for i in range(len(L_)):
             for j in range(i + 1, len(L_)):
                 (a, da), (b, db) = L_[i], L_[j]
-                if isl[a] == isl[b] or abs(da - db) > eps or a.normal.dot(b.normal) < .9995: continue
+                if isl[a] == isl[b] or abs(da - db) > eps or a.normal.dot(b.normal) < .992: continue
                 q = a.normal; u = q.orthogonal().normalized(); w = q.cross(u); A = [(v.co.dot(u), v.co.dot(w)) for v in a.verts]; B = [(v.co.dot(u), v.co.dot(w)) for v in b.verts]
                 if max(x for x, _ in A) < min(x for x, _ in B) + 1e-4 or max(x for x, _ in B) < min(x for x, _ in A) + 1e-4 or max(y for _, y in A) < min(y for _, y in B) + 1e-4 or max(y for _, y in B) < min(y for _, y in A) + 1e-4: continue
                 t = isl[a] if size[isl[a]] <= size[isl[b]] else isl[b]; mv.setdefault(t, {})[tuple(round(c, 2) for c in q)] = q.copy()
@@ -159,6 +159,6 @@ def declash(name, eps=.0012):
 
 
 for k_ in X.PARTS:
-    for _ in range(3):
+    for _ in range(6):
         if not declash(k_): break
 finish(os.path.join(OUT, 'pep.glb'), None)

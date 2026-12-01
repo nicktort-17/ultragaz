@@ -61,7 +61,7 @@ for nm, s in (('L', 1), ('R', -1)):
     cx, cy, cz = s * 2.28, -1.17, 6.62; part('P3_can' + nm, (cx, cy, cz), 'P3_body'); OC = lambda r, y: [(cx + C(i / 8 * TAU + PI / 8) * r, cy + y, cz + S(i / 8 * TAU + PI / 8) * r) for i in range(8)]
     hull('stl', OC(.52, -.50) + OC(.52, .60), .05); hull('blue', OC(.59, .05) + OC(.59, .48), .04); hull('drk', OC(.42, -.75) + OC(.48, -.45), .04); cyl('drk', (cx - s * .9, cy, cz), (cx, cy, cz), .30, .30, 10); ring('gold', (cx, cy - .84, cz), (0, 1, 0), .24, .42, .22, 12); cyl('drk', (cx, cy - .7, cz), (cx, cy - 4.2, cz), .32, .27, 12)
     for y in (-1.7, -2.7): ring('stl', (cx, cy + y, cz), (0, 1, 0), .24, .38, .24, 12)
-    ring('drk', (cx, cy - 4.25, cz), (0, 1, 0), .22, .42, .62, 12); ring('lamp', (cx, cy - 4.58, cz), (0, 1, 0), .24, .40, .08, 12); cyl('hot', (cx, cy - 4.1, cz), (cx, cy - 4.35, cz), .22, .22, 10); piston((cx + s * .36, cy - .4, cz - .22), (cx + s * .28, cy - 2.6, cz - .20), .09, 'red'); box('haz', (cx + s * .56, cy + .25, cz), (.10, .46, .42), bev=.03); hose([(cx, cy + .6, cz), (cx - s * .1, cy + 1.2, cz - .2), (cx - s * .7, cy + 1.3, cz - .4)], .14)
+    ring('drk', (cx, cy - 4.25, cz), (0, 1, 0), .215, .44, .62, 12); ring('lamp', (cx, cy - 4.58, cz), (0, 1, 0), .24, .40, .08, 12); cyl('hot', (cx, cy - 4.1, cz), (cx, cy - 4.35, cz), .22, .22, 10); piston((cx + s * .36, cy - .4, cz - .22), (cx + s * .28, cy - 2.6, cz - .20), .09, 'red'); box('haz', (cx + s * .56, cy + .25, cz), (.10, .46, .42), bev=.03); hose([(cx, cy + .6, cz), (cx - s * .1, cy + 1.2, cz - .2), (cx - s * .7, cy + 1.3, cz - .4)], .14)
     empty('P3_cm' + nm, (cx, cy - 4.75, cz), 'P3_can' + nm)
 # --- ракетные кассеты
 for nm, s in (('L', 1), ('R', -1)):
