@@ -1,6 +1,6 @@
 /*PEP-BEGIN*/
 /* ===== ПЕПСШТЕЙН — «ПОСЛЕДНИЙ АКЦИОНЕР»: финальный босс 4-го уровня (площадь храма) =====
- Модель models/pep.json (blender/pepsstein.py): HOST — старик, PH1 трон-паук, PH2 гуманоид, PH3 паук-гигант.
+ Модель models/mob_pep.json (blender/mob_pep.py, сборка и позы — parts/pep2.js, вклеивается сюда); запасная — models/pep.json (blender/pepsstein.py). HOST — старик, PH1 трон-паук, PH2 гуманоид, PH3 паук-гигант.
  e.ac уходит клиентам: 5 пробуждение · 10 ходьба 11 «Дивиденды» 12 «Пакет акций» 13 «Топот» 14 «Чаевые» 15 «Привилегия» 16 оглушён 17 «Капитализация» (таран)
  20/21 переход в фазу II · 30 ходьба 31 «Кулак рынка» 32/33 «Ракетный кулак» L/R 34/39 «Поглощение» (прыжок, 39 — повторный) 35 «Ценовой сговор» 36 «Франшиза» 37 оглушён 38 «Скупка» (три удара)
  40/41 переход в фазу III · 50 ходьба 51 «Обвал рынка» 52 «Ликвидация» 53 «Ракетный ливень» 54 «Прокол» 55 «Перегрузка ядра» 56 ядро подавлено
@@ -16,7 +16,8 @@ const PEP_LINES=['КТО ПУСТИЛ НИЩЕБРОДА НА МОЙ ОСТРО�
  'ДАВАЙ ДОГОВОРИМСЯ!','Я ВСЁ ВЕРНУ... ПОЧТИ!','ВОЗЬМИ АКЦИИ! ВСЕ!','ЧАЕВЫЕ... ВОЗЬМИ ЧАЕВЫЕ!','ТЫ НЕ ПОСМЕЕШЬ! Я — РЫНОК!'];
 const PEP_PH={1:'ПЕПСШТЕЙН — ПРИВИЛЕГИЯ',2:'ПЕПСШТЕЙН — МОНОПОЛИЯ',3:'ПЕПСШТЕЙН — ВРАЖДЕБНОЕ ПОГЛОЩЕНИЕ',4:'ПЕПСШТЕЙН — ПОСЛЕДНИЙ ВЗНОС'};
 const PEP_EPI='<b>ЭПИЛОГ</b>Империя Пепсштейна рухнула за одну торговую сессию: котировки — в ноль, острова — чайкам, контрольный пакет — уборщицам храма. От «последнего акционера» остались только золотые очки на площади. Говорят, по ночам из-под обломков ещё доносится: «...покупай на падении...». <i>Газ свободен. Почти.</i>';
-let PEP_T=null;const PEP={fx:[],prop:null,say:null,tick:null};
+const PEP_NEW=true;  // новая модель Пепсштейна; false — вернуть прежнюю
+let PEP_T=null,PEP_V2=PEP_NEW;const PEP={fx:[],prop:null,say:null,tick:null};
 const _pv=new V3(),_pv2=new V3(),_pv3=new V3(),_pq=new THREE.Quaternion(),_pe=new THREE.Euler(0,0,0,'YZX'),_pa=new THREE.Euler(0,0,0,'XYZ'),PZ=new V3(0,0,1),PY=new V3(0,1,0),PX=new V3(1,0,0);
 const pepAuth=()=>!mp()||isHost;
 const pepPh=ac=>ac<20?1:ac<40?2:3,PEP_SC={1:1.3,2:1.3,3:1.12};
@@ -36,7 +37,7 @@ function pepSnd(k,v=1){if(!ac||muted)return;try{
  else if(k==='zap'){nz(.15,'highpass',3000,.5*v);tone(.12,'square',900,300,.1*v)}}catch(_){}}
 
 /* ---------- модель ---------- */
-function loadPep(){if(PEP_T||!THREE.GLTFLoader)return;PEP_T='load';ugModel('models/pep.json',gl=>{gl.scene.updateMatrixWorld(true);PEP_T=gl.scene;pepOnLoad()},undefined,()=>{PEP_T=null})}
+function loadPep(){if(PEP_T||!THREE.GLTFLoader)return;PEP_T='load';ugModel(PEP_V2?'models/mob_pep.json':'models/pep.json',gl=>{gl.scene.updateMatrixWorld(true);PEP_T=gl.scene;pepOnLoad()},undefined,()=>{PEP_T=null;PEP_V2=false})}
 function pepFacet(m){m.onBeforeCompile=sh=>{sh.vertexShader=sh.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vPO;').replace('#include <begin_vertex>','#include <begin_vertex>\nvPO=position;');
   sh.fragmentShader=sh.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vPO;').replace('#include <color_fragment>','#include <color_fragment>\n{vec3 fn=normalize(cross(dFdx(vPO),dFdy(vPO)));diffuseColor.rgb*=.86+.14*fract(sin(dot(floor(fn*23.+.5),vec3(12.9898,78.233,37.719)))*43758.5453);}')};
  m.customProgramCacheKey=()=>'pepFacet';return m}
@@ -63,7 +64,7 @@ function pepClone(n,M){const o=PEP_T.getObjectByName(n).clone(true);o.position.s
 function pepGlow(hex,s){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:softTex('rgba(255,255,255,1)','rgba(255,255,255,0)'),color:hex,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));sp.scale.set(s,s,1);return sp}
 function pepLeg(root,hip,knee,Lu,Ll){root.updateMatrixWorld(true);const f=knee.localToWorld(new V3(0,-Ll,0));root.worldToLocal(f);f.y=0;
  return{hip,knee,Lu,Ll,rest:f,foot:new V3(),from:new V3(),want:new V3(),up:false,st:0,ov:null,init:false,hq:hip.quaternion.clone(),kq:knee.quaternion.clone()}}
-function pepAssemble(g){const M=pepMats(),R={M,g};const F=(r,n)=>r.getObjectByName(n);
+function pepAssemble(g){if(PEP_V2)return pep2Assemble(g);const M=pepMats(),R={M,g};const F=(r,n)=>r.getObjectByName(n);
  R.host=pepClone('HOST',M);R.p1=pepClone('PH1',M);R.p2=pepClone('PH2',M);R.p3=pepClone('PH3',M);g.add(R.p1,R.p2,R.p3);R.p1.scale.setScalar(PEP_SC[1]);R.p2.scale.setScalar(PEP_SC[2]);R.p3.scale.setScalar(PEP_SC[3]);
  R.b1=F(R.p1,'P1_body');R.b1y=R.b1.position.y;R.seat1=F(R.p1,'P1_seat');R.ban1=F(R.p1,'P1_banner');
  R.gun={L:F(R.p1,'P1_gunL'),R:F(R.p1,'P1_gunR')};R.bar={L:F(R.p1,'P1_barL'),R:F(R.p1,'P1_barR')};R.mz={L:F(R.p1,'P1_mzL'),R:F(R.p1,'P1_mzR')};
@@ -99,9 +100,9 @@ function pepAssemble(g){const M=pepMats(),R={M,g};const F=(r,n)=>r.getObjectByNa
  R.ventG=pepGlow(0xff3020,2.8);R.chest.add(R.ventG);R.ventG.position.set(0,1.07,.86);R.ventG.visible=false;
  R.hostAt=0;pepHostTo(R,1);return R}
 function pepHostTo(R,ph){if(R.hostAt===ph||R.wreck)return;R.hostAt=ph;const H=R.hdHome;
- if(R.hd.parent!==H.par){H.par.add(R.hd);R.hd.position.copy(H.pos);R.hd.scale.copy(H.s);R.hd.quaternion.copy(R.hdq)}R.hdBase=R.hdq;R.eyeG.scale.setScalar(.55);
+ if(R.hd.parent!==H.par){H.par.add(R.hd);R.hd.position.copy(H.pos);R.hd.scale.copy(H.s);R.hd.quaternion.copy(R.hdq)}R.hdBase=R.hdq;R.eyeG.scale.setScalar(R.v2?.3:.55);
  // фаза II: старик того же размера, что в I, просто залезает в «кабину» в груди робота (ноги внутри — скрыты)
- const seat=ph===1?R.seat1:ph===2?R.seat2:R.seat3;seat.add(R.host);R.host.position.set(0,0,0);R.host.quaternion.identity();R.host.scale.setScalar(ph===3?1.9:1.5);R.host.visible=true;R.hips.visible=ph!==2}
+ const seat=ph===1?R.seat1:ph===2?R.seat2:R.seat3;seat.add(R.host);R.host.position.set(0,0,0);R.host.quaternion.identity();R.host.scale.setScalar(R.v2?1/PEP_SC[ph]:ph===3?1.9:1.5);R.host.visible=true;if(R.v2)pep2Legs(R,ph!==2);else R.hips.visible=ph!==2}
 function pepDispose(R){if(!R)return;for(const m of[R.beam2,...R.beams3,...R.aim3,R.cable])if(m&&m.parent)m.parent.remove(m);
  if(!R.final){if(R.host&&R.host.parent===scene)scene.remove(R.host);if(R.wreck&&R.wreck.parent===scene)scene.remove(R.wreck)}}
 
@@ -218,10 +219,10 @@ function pepSpawnInit(e){e.pos.set(0,PEP_Y,-129);e.g.rotation.y=0;e.vel.set(0,0,
 function pepKillGuard(e,quiet){if(e.pepDone||quiet||e.remote)return false;if(e.st!=='death'){e.hp=.5;e.inv=true;pepSet(e,'death',60)}return true}
 /* спящий босс у портика до начала боя */
 function pepProp(){if(PEP.prop||!PEP_T||PEP_T==='load'||!L4)return;if(enemies.some(x=>x.type==='pep'))return;const g=new THREE.Group();g.position.set(0,PEP_Y,-129);mapGroup.add(g);
- const R=pepAssemble(g);g.userData.pep=R;R.p2.visible=R.p3.visible=false;PEP.prop={g,R,t:0,zt:0};if(PEP.warm!==L4){PEP.warm=L4;pepPrewarm()}pepPoseP1(R,{h:1.05,tilt:.12},0)}
+ const R=pepAssemble(g);g.userData.pep=R;R.p2.visible=R.p3.visible=false;PEP.prop={g,R,t:0,zt:0};if(PEP.warm!==L4){PEP.warm=L4;pepPrewarm()}if(R.v2)pep2Sleep(PEP.prop,0);else pepPoseP1(R,{h:1.05,tilt:.12},0)}
 function pepPropUpd(dt){const pr=PEP.prop;if(!pr)return;if(!L4||pr.g.parent!==mapGroup||enemies.some(x=>x.type==='pep')){if(pr.g.parent)pr.g.parent.remove(pr.g);pepDispose(pr.R);PEP.prop=null;return}
- pr.t+=dt;const R=pr.R;R.b1.position.y=R.b1y-1.55+Math.sin(pr.t*1.3)*.04;R.hd.quaternion.copy(R.hdq).multiply(_pq.setFromAxisAngle(PX,.55+Math.sin(pr.t*1.3)*.05));R.jaw.quaternion.setFromAxisAngle(PX,.05);
- pr.g.updateMatrixWorld(true);for(const L of R.l1){if(!L.init){_pv2.copy(L.rest).multiplyScalar(1.12);pr.g.localToWorld(_pv2);_pv2.y=PEP_Y;L.foot.copy(_pv2);L.init=true}pepIK(L,L.foot)}
+ pr.t+=dt;const R=pr.R;if(R.v2)pep2Sleep(pr,dt);else{R.b1.position.y=R.b1y-1.55+Math.sin(pr.t*1.3)*.04;R.hd.quaternion.copy(R.hdq).multiply(_pq.setFromAxisAngle(PX,.55+Math.sin(pr.t*1.3)*.05));R.jaw.quaternion.setFromAxisAngle(PX,.05);
+ pr.g.updateMatrixWorld(true);for(const L of R.l1){if(!L.init){_pv2.copy(L.rest).multiplyScalar(1.12);pr.g.localToWorld(_pv2);_pv2.y=PEP_Y;L.foot.copy(_pv2);L.init=true}pepIK(L,L.foot)}}
  pr.zt-=dt;if(pr.zt<=0&&camera.position.distanceTo(pr.g.position)<60){pr.zt=1.1;const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d');x.font='900 52px "Russo One",Arial';x.fillStyle='#fff1d0';x.strokeStyle='#23338a';x.lineWidth=6;x.strokeText('Z',14,50);x.fillText('Z',14,50);
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false}));R.hd.getWorldPosition(s.position);s.position.y+=.7;s.scale.setScalar(.7);scene.add(s);PEP.fx.push({k:'z',m:s,t:0})}}
 
@@ -329,7 +330,7 @@ function pepAI(e,t,to,dist,dt,tg){if(!e.g.userData.pep){pepTryBuild(e);if(!e.g.u
  case'tr12':{e.inv=true;e.vel.multiplyScalar(.8);const ck=e.ac===21;
   if(tt>.05&&!e.d1){e.d1=1;pepSayN(e,ck?6:5,ck?2.2:3)}
   if(!ck&&tt>3.7&&!e.d3){e.d3=1;pepSayN(e,6,2)}
-  if(!ck&&tt>4.2&&!e.d2){e.d2=1;pepRing(e.pos.x,e.pos.z,10,16,20,0xffa030);shake=Math.max(shake,.6);sfx('slam',1)}
+  if(!ck&&tt>(R.v2?3.57:4.2)&&!e.d2){e.d2=1;pepRing(e.pos.x,e.pos.z,10,16,20,0xffa030);shake=Math.max(shake,.6);sfx('slam',1)}
   if(tt>(ck?2.4:5.6)){e.d1=e.d2=e.d3=0;e.inv=false;if(story)story.pepPh=Math.max(story.pepPh||1,2);pepSet(e,'walk2',30);e.cdA=1}break}
  /* --- ФАЗА II --- */
  case'walk2':{pepTurn(e,want,2,dt);const dd=dist>8?1:dist<5?-.6:0;pepMove(e,e.pos.x+(tp.x-e.pos.x)/(dist||1)*dd*5,e.pos.z+(tp.z-e.pos.z)/(dist||1)*dd*5,e.rage?6.9:5.6,dt,1.6);
@@ -366,7 +367,7 @@ function pepAI(e,t,to,dist,dt,tg){if(!e.g.userData.pep){pepTryBuild(e);if(!e.g.u
  /* --- переход II→III --- */
  case'tr23':{e.inv=true;e.vel.multiplyScalar(.8);const ck=e.ac===41,land=ck?2:3;{const b=pepBox({ac:50});if(!e.lz){e.lz=new V3(pepC(e.pos.x,b[0],b[1]),PEP_Y,pepC(e.pos.z,b[2],b[3]))}e.pos.x+=(e.lz.x-e.pos.x)*Math.min(1,dt*1.5);e.pos.z+=(e.lz.z-e.pos.z)*Math.min(1,dt*1.5)}
   if(!ck&&tt>.05&&!e.d1){e.d1=1;pepSayN(e,10,2.6)}
-  if(tt>land&&!e.d2){e.d2=1;pepRing(e.pos.x,e.pos.z,10,18,26,0xff3a1a);shake=1;sfx('slam',1.2);sfx('boom',1)}
+  if(R.v2&&!ck&&tt<.8)pepTurn(e,want,1.5,dt);if(tt>land&&!e.d2){e.d2=1;const c_=R.v2?R.p3.getWorldPosition(_pv):e.pos;pepRing(c_.x,c_.z,10,18,26,0xff3a1a);shake=1;sfx('slam',1.2);sfx('boom',1)}
   if(tt>(ck?2.6:5.2)&&!e.d3){e.d3=1;pepSayN(e,11,2.6)}
   if(tt>(ck?5:8)){e.d1=e.d2=e.d3=0;e.lz=null;e.inv=false;if(story)story.pepPh=3;pepSet(e,'walk3',50);e.cdA=1.5;e.cdC=16}break}
  /* --- ФАЗА III --- */
@@ -422,7 +423,7 @@ function pepAI(e,t,to,dist,dt,tg){if(!e.g.userData.pep){pepTryBuild(e);if(!e.g.u
  if(st!=='leap')e.pos.y=PEP_Y}
 /* ракетный кулак: снаряд с копией кулака на тросе; его можно отбить ударом */
 function pepFist(e,R,side,from,dir,nid,spd){const fistM=R.fist[side];const m=new THREE.Mesh(new THREE.BoxGeometry(.9,.9,.9),new THREE.MeshBasicMaterial({color:0xffffff,visible:false}));
- const cp=fistM.clone(true);cp.visible=true;cp.position.set(0,0,0);cp.quaternion.setFromAxisAngle(PX,-Math.PI/2);cp.scale.setScalar(PEP_SC[2]);cp.position.set(0,0,-.62);m.add(cp);const fl=pepGlow(0xffa040,1.8);fl.position.set(0,0,-.5);m.add(fl);
+ const cp=fistM.clone(true);cp.visible=true;cp.position.set(0,0,0);cp.quaternion.setFromAxisAngle(PX,-Math.PI/2);cp.scale.setScalar(PEP_SC[2]);cp.position.set(0,0,-.62);if(R.v2){cp.scale.setScalar(PEP_SC[2]);cp.quaternion.setFromUnitVectors(_pv2.set(side==='L'?.48:-.48,-1.08,.72).normalize(),PZ);cp.position.set(0,0,-.4)}m.add(cp);const fl=pepGlow(0xffa040,1.8);fl.position.set(0,0,-.5);m.add(fl);
  m.position.copy(from);m.lookAt(from.clone().add(dir));scene.add(m);
  const p={m,vel:dir.clone().multiplyScalar(spd||34),owner:'enemy',dmg:24,pdmg:40,r:.95,t:2.6,kind:'pfist',netId:nid||++pnid,side,e,onDie:pp=>{blast(pp.m.position,2,0xffa040);pepPuff(pp.m.position,24,0xd8c8b0,6,.6,6);sfx('boom',.5*Math.max(.25,sndV(pp.m.position.x,pp.m.position.y,pp.m.position.z)))}};
  proj.push(p);sfx('rocket',.9);pepSnd('zap',.6);return p}
@@ -440,17 +441,17 @@ function pepBeamHit(R,b,rad,dmg,tg){if(!b.visible)return;const a=b.position,dir=
 /* ---------- финал: старик рассыпается золотой пылью, очки падают; ядро обломков — отсчёт и взрыв ---------- */
 function pepFinal(e){const R=e.g.userData.pep;if(!R||R.final)return;R.final=true;if(story)story.pepWin=true;
  R.g.updateMatrixWorld(true);const hp=R.tor.getWorldPosition(new V3()),hd=R.hd.getWorldPosition(new V3());
- if(R.host.visible){puff(hp,170,0xffd060,5,1.8,-1.2);puff(hd,80,0xfff0b0,4,1.5,-.8);puff(hp,40,0x8a7c60,3,2,-.5);blast(hp,3.2,0xffd060);pepGlasses(hd,R.g.rotation.y)}
+ if(R.host.visible){puff(hp,170,0xffd060,5,1.8,-1.2);puff(hd,80,0xfff0b0,4,1.5,-.8);puff(hp,40,0x8a7c60,3,2,-.5);blast(hp,3.2,0xffd060);pepGlasses(hd,R.g.rotation.y,R.v2?1:1.9)}
  R.host.visible=false;sfx('frag',1);sfx('boom',.6);pepSnd('coin',1);shake=Math.max(shake,.4);freeze=Math.max(freeze,.2);
  if(pepAuth()){for(let i=0;i<14;i++)orbs.push(makeOrb(hp.clone().add(new V3(rnd(-2,2),1,rnd(-2,2)))));
   // «дочерние компании» банкротятся вместе с владельцем
   setTimeout(()=>{for(const x of enemies.slice())if(x.type!=='pep'&&!x.dead&&!x.remote)damage(x,1e6,99,'x')},350)}
  banner('ПЕПСШТЕЙН ОБАНКРОЧЕН!');addStyle('ПЕПСШТЕЙН ОБАНКРОЧЕН',1200);if(PEP.say&&PEP.say.parent)PEP.say.parent.remove(PEP.say);PEP.say=null;
  if(R.wreck&&R.wreck.parent)PEP.fx.push({k:'wreck',m:R.wreck,R,t:-2.2,T:9,n:-1});else pepBoom(R,R.b3.getWorldPosition(new V3()))}
-function pepGlasses(p,yaw){const g=new THREE.Group(),M=new THREE.MeshStandardMaterial({color:0xe0ac40,metalness:.95,roughness:.25,envMap:ENV});
+function pepGlasses(p,yaw,sc){const g=new THREE.Group(),M=new THREE.MeshStandardMaterial({color:0xe0ac40,metalness:.95,roughness:.25,envMap:ENV});
  for(const s of[-1,1]){for(const [x,y,w,h] of[[0,.05,.16,.018],[0,-.05,.16,.018],[-.08,0,.018,.12],[.08,0,.018,.12]]){const b=new THREE.Mesh(new THREE.BoxGeometry(w,h,.018),M);b.position.set(s*.1+x,y,0);g.add(b)}
   const tm=new THREE.Mesh(new THREE.BoxGeometry(.018,.018,.2),M);tm.position.set(s*.18,.04,-.1);g.add(tm)}
- const br=new THREE.Mesh(new THREE.BoxGeometry(.05,.018,.018),M);br.position.set(0,.04,0);g.add(br);g.scale.setScalar(1.9);g.position.copy(p);g.rotation.y=yaw||0;scene.add(g);
+ const br=new THREE.Mesh(new THREE.BoxGeometry(.05,.018,.018),M);br.position.set(0,.04,0);g.add(br);g.scale.setScalar(sc);g.position.copy(p);g.rotation.y=yaw||0;scene.add(g);
  PEP.fx.push({k:'gl',m:g,vel:new V3(rnd(-1,1),5,rnd(-1,1)),spin:new V3(rnd(-6,6),0,rnd(-6,6)),t:0})}
 function pepBoom(R,c){blast(c,16,0xfff0d0);blast(c,9,0xff3a1a);puff(c,240,0xffd060,26,1.5,5);puff(c,140,0x2a2020,12,2.2,-3);sfx('boom',1.4);sfx('frag',1);shake=1.3;freeze=Math.max(freeze,.2);const fl=$('vig');if(fl)fl.style.opacity=1;
  const parts=[...R.wing.map(w=>w.w),R.pod3.L,R.pod3.R,R.can.L,R.can.R,R.halo,...R.l3.map(L=>L.knee),R.dome];
@@ -469,14 +470,16 @@ function pepAnim(e,dt){const g=e.g;if(!g.userData.pep){pepTryBuild(e);if(!g.user
  // скорость для походки (клиент — из смещения позиции)
  const pp=e.pp||(e.pp=e.pos.clone()),vx=(e.pos.x-pp.x)/Math.max(dt,1e-3),vz=(e.pos.z-pp.z)/Math.max(dt,1e-3);pp.copy(e.pos);e.spd=(e.spd||0)+(Math.hypot(vx,vz)-(e.spd||0))*Math.min(1,dt*6);
  // какие модели видны
- let v1=ph===1,v2=ph===2,v3=ph===3;if(ac===20)v1=at<1.6,v2=at>=1.6;if(ac===21)v1=false;if(ac===40){v2=at<5;v3=at>=1}if(ac===41){v2=false;v3=true}
- R.p1.visible=v1;R.p2.visible=v2;R.p3.visible=v3;pepHostTo(R,ac===20?(at<1.6?1:2):ac===40?(at<5?2:3):ph);
+ let v1=ph===1,v2=ph===2,v3=ph===3;if(ac===20)v1=at<1.6,v2=at>=1.6;if(ac===21)v1=false;if(ac===40){v2=at<5;v3=at>=1}if(ac===41){v2=false;v3=true}if(R.v2&&ac===20)v2=at>=1.02;if(R.v2&&ac===40){v2=at<4.62;v3=at>=.95}
+ R.p1.visible=v1;R.p2.visible=v2;R.p3.visible=v3;if(!(R.v2&&(ac===20||ac===40||ac===61)))pepHostTo(R,ac===20?(at<1.6?1:2):ac===40?(at<5?2:3):ph);
  R.shield.visible=ac===15&&at>.4;R.beam2.visible=false;R.beams3.forEach(b=>b.visible=false);R.aim3.forEach(b=>b.visible=false);R.cable.visible=false;R.ventG.visible=false;
  e.cy=ph===1?3.8:ph===2?6.2:6;e.r=ph===1?3:ph===2?3:3.6;if(ac===61){e.cy=1.3;e.r=1.4}
  const rg=!e.inv&&ac!==60&&ac!==61&&pepRageK(e)<.35;
  g.updateMatrixWorld(true);
  const gy=(x,z)=>pepGround(x,z);
  R.rg=rg;
+ if(R.v2)pep2Anim(e,R,ac,at,t,dt,{v1,v2,v3,look,vx,vz,gy});
+ else{
  /* ===== ФАЗА I ===== */
  if(v1){const o={low:0,bob:0,tilt:0,roll:0};let spread=1;
   if(ac===5){const k=pepE(pepC((at-.4)/1.4));o.low=1.55*(1-k);o.tilt=.12*(1-k)}
@@ -502,11 +505,12 @@ function pepAnim(e,dt){const g=e.g;if(!g.userData.pep){pepTryBuild(e);if(!g.user
   pepHostAnim(e,R,dt,{look,daze:ac===37,scream:(ac===20&&at>3.6&&at<4.6)||(ac===31&&at>.5&&at<1.2)||(ac===40&&at<2.5),lean:0,raise:ac===36&&at<.6?1:0})}
  /* ===== ФАЗА III ===== */
  if(v3)pepP3Pose(e,R,ac,at,t,dt,look,vx,vz,gy);
+ }
  // тряска при шагах тяжёлых фаз
  R.p1.visible=v1;
  // хит-сферы и выталкивание игрока
- g.updateMatrixWorld(true);R.hph=ac===61?61:ac===20?(at<1.6?1:2):ac===40?(at<3?2:3):ac===21?2:ph;pepPush(e,R,ph,ac,at);
- const hf=T-(e.lastHit||-9)<.07;if(hf!==R.hf){R.hf=hf;for(const k of['navy','cream','red','gun'])R.M[k].emissive.setHex(hf?0x3a0c08:0)}
+ g.updateMatrixWorld(true);R.hph=ac===61?61:ac===20?(at<1.6?1:2):ac===40?(at<(R.v2?4.62:3)?2:3):ac===21?2:ph;pepPush(e,R,ph,ac,at);
+ const hf=T-(e.lastHit||-9)<.07;if(hf!==R.hf){R.hf=hf;for(const k of R.v2?['pal','decal']:['navy','cream','red','gun'])R.M[k].emissive.setHex(hf?0x3a0c08:0)}
  if(ac===15){const s=3.1+Math.sin(t*6)*.08;R.shield.scale.setScalar(s);R.shield.material.opacity=.18+.06*Math.sin(t*9);R.shieldW.rotation.y+=dt*.6}
  // тикеры и оттенок неба в фазе III
  if(PEP.tick){PEP.tick.tx.offset.x+=dt*(ac===51||ac===58||rg?.45:.12);pepTickDraw(ac===60||ac===61?'dead':ac===51||ac===58||rg?'crash':'norm')}
@@ -609,8 +613,8 @@ function pepLand(e){const yaw=e.g.rotation.y;let x=pepC(e.pos.x+Math.sin(yaw)*8.
  for(const o of PEP_OBS){const ox=x-o[0],oz=z-o[1],od=Math.hypot(ox,oz)||.01,m=o[2]+1.6;if(od<m){x=o[0]+ox/od*m;z=o[1]+oz/od*m}}return new V3(x,PEP_Y,z)}
 function pepEject(e,R,instant){if(R.wreck)return;R.g.updateMatrixWorld(true);const w=new V3(),q=new THREE.Quaternion(),s=new V3();
  R.p3.matrixWorld.decompose(w,q,s);scene.add(R.p3);R.p3.position.copy(w);R.p3.quaternion.copy(q);R.p3.scale.copy(s);R.wreck=R.p3;R.p3.updateMatrixWorld(true);
- R.host.matrixWorld.decompose(w,q,s);scene.add(R.host);R.host.position.copy(w);R.host.quaternion.copy(q);R.host.scale.setScalar(1.9);R.host.visible=true;
- const to=pepLand(e);to.y=PEP_Y+.32;R.ej={from:w.clone(),to,t:instant?1:0};if(instant){R.host.position.copy(to)}else{sfx('crack',.8);puff(w,40,0xff8080,8,.6,6)}}
+ R.host.matrixWorld.decompose(w,q,s);scene.add(R.host);R.host.position.copy(w);R.host.quaternion.copy(q);R.host.scale.setScalar(R.v2?1:1.9);R.host.visible=true;
+ const to=pepLand(e);to.y=PEP_Y+(R.v2?.64:.32);R.ej={from:w.clone(),to,t:instant?1:0};if(instant){R.host.position.copy(to)}else{sfx('crack',.8);puff(w,40,0xff8080,8,.6,6)}}
 /* игрок не проходит сквозь корпус и ноги */
 function pepPush(e,R,ph,ac,at){if(!P.alive)return;const p=P.pos;
  const cyl=(x,z,r,y0,y1)=>{if(p.y+1.7<y0||p.y>y1)return;const dx=p.x-x,dz=p.z-z,d=Math.hypot(dx,dz);if(d<r&&d>.001){p.x=x+dx/d*r;p.z=z+dz/d*r}};
@@ -619,6 +623,7 @@ function pepPush(e,R,ph,ac,at){if(!P.alive)return;const p=P.pos;
  if(e.ac===61)cyl(e.pos.x,e.pos.z,1.1,PEP_Y-1,PEP_Y+2.4);
  if(R.p3.visible){R.b3.getWorldPosition(_pv);cyl(_pv.x,_pv.z,3.3,_pv.y-2,_pv.y+2.8);
   for(const L of R.l3){L.knee.localToWorld(_pv.set(0,-L.Ll*.8,0));const fx=L.foot.x,fz=L.foot.z;cyl((fx+_pv.x)/2,(fz+_pv.z)/2,.65,PEP_Y-1,PEP_Y+3)}}}
+/*PEP_V2*/
 /* ---------- кадр модуля ---------- */
 function pepFrame(dt){if(!story||story.lv.id!=='l4'){if(PEP.fx.length)pepReset();return}loadPep();pepFxUpd(dt);pepFistUpd(dt);pepSayUpd(dt);pepPropUpd(dt);
  if(!PEP.prop&&PEP_T&&PEP_T!=='load'&&L4&&!enemies.some(x=>x.type==='pep')&&story.room<3&&!PEP.noProp)pepProp()}

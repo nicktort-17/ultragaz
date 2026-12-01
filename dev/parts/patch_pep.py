@@ -4,6 +4,7 @@ import os,sys;sys.path.insert(0,os.path.join(os.path.dirname(os.path.abspath(__f
 import os,sys
 H=INDEX
 s=open(H).read();mod=open(os.path.join(os.path.dirname(__file__),'pep.js')).read().strip()
+mod=mod.replace('/*PEP_V2*/',open(os.path.join(os.path.dirname(__file__),'pep2.js')).read().strip())  # модель 2: сборка и анимации
 if '/*PEP-BEGIN*/' in s:
     a=s.index('/*PEP-BEGIN*/');b=s.index('/*PEP-END*/')+len('/*PEP-END*/');s=s[:a]+mod+s[b:]
 else:
