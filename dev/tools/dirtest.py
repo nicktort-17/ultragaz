@@ -5,7 +5,7 @@ def F(pg,n=30):pg.evaluate("()=>new Promise(r=>{let n=0;const f=()=>{if(++n>%d)r
 with sync_playwright() as p:
     b,pg,errs=open_page(p,960,540)
     J(pg,"()=>__ug.begin('solo','l1')");pg.wait_for_timeout(2500)
-    J(pg,"()=>{window.__dt=1/30;const R=__ug.story.lv.rooms[2];__ug.P.iT=1e9;__ug.P.pos.set(R.cp[0],R.cp[1]+.05,R.cp[2]-14);document.getElementById('lvCard').hidden=true;__eval('roomStart(2)')}")
+    J(pg,"()=>{window.__dt=1/30;const R=__ug.story.lv.rooms.at(-1);__ug.P.iT=1e9;__ug.P.pos.set(R.cp[0],R.cp[1]+.05,R.cp[2]-14);document.getElementById('lvCard').hidden=true;__eval('roomStart(story.lv.rooms.length-1)')}")
     for k in range(5):F(pg,15)
     J(pg,"()=>__eval(`const b=enemies.find(e=>e.type==='boss');b.hp=b.maxHp*.45;enemies.forEach(e=>{if(e.type!=='boss')e.dead=1})`)")
     F(pg,10);pg.screenshot(path=OUT+'/d_alert.png')

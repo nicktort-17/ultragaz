@@ -575,6 +575,35 @@ for x in range(0, 256, 32): t.rect(x, 0, 3, 256, .10, k_)
 for y in range(0, 256, 36): t.rect(0, y, 256, 3, .10, k_)
 t.put((np.abs(rr - 46) < 1.6) | (np.abs(rr - 92) < 1.4), .10, k_).rect(0, 0, 256, 6, .2, k_).rect(0, 250, 256, 6, .2, k_).rect(0, 0, 6, 256, .2, k_).rect(250, 0, 6, 256, .2, k_).save(dith=.35)
 
+# ---------- завод заново (уровень 1, 12.12.2026): двор, склад, лаборатория, приёмная
+# асфальт двора: тёмный сине-серый, крупные пятна щебня, редкие трещины, заплатка
+t = T('asph', ramp('#141826', '#262c3c', '#3c4456', '#6c7488'), 128, .36)
+for _ in range(70): x, y = t.R.integers(0, 128, 2); t.rect(int(x), int(y), int(t.R.integers(1, 3)), 1, .62 + t.R.random() * .2)
+for _ in range(5):
+    x, y = t.R.integers(0, 128, 2)
+    for _k in range(int(t.R.integers(14, 34))): t.rect(int(x), int(y), 1, 1, .12); x += int(t.R.integers(0, 2)); y += int(t.R.integers(-1, 2))
+t.rect(70, 18, 36, 28, .30).bev(70, 18, 36, 28, .08, -.1).strokes(t.v > .2, 10, (8, 24), (2, 4), .04).save(dith=.25)
+# наливной пол склада: зелёная эпоксидка, швы плит, жёлтые полосы проходов не тянем (их дают кромки)
+slab('epox', ramp('#062418', '#145034', '#2c8454', '#8cd49c'), STEEL, 64, .12, .025, cor=False, ring=False).save(dith=.2)
+slab('epoxB', ramp('#0c1430', '#1c3460', '#3c6094', '#a8c8e8'), STEEL, 64, .12, .025, cor=False, ring=False).save(dith=.2)
+# кафель лаборатории: белая плитка 0,5 м, серые швы, редкие плитки цвета мяты
+t = T('labt', WHITE, 128, .1); q = t.pal(ramp('#1c6c5c', '#3cb49c', '#8ce8d0', '#e8fff8'))
+for j in range(8):
+    for i in range(8):
+        x, y = i * 16, j * 16; t.rect(x + 1, y + 1, 15, 15, .55 + (t.R.random() - .5) * .06, q if (i * 5 + j * 3) % 11 == 0 else 0).bev(x + 1, y + 1, 15, 15, .2, -.16)
+t.save(dith=.15)
+# ковёр приёмной: бордо, золотая рамка, ромбы
+t = T('carp1', ramp('#200410', '#4c0c20', '#801830', '#d05060'), 128, .42); g = t.pal(GOLD)
+for c in ((32, 32), (96, 96), (96, 32), (32, 96)): t.dia(c[0], c[1], 22, .55, 0).dia(c[0], c[1], 22, .62, g, t=2).dia(c[0], c[1], 8, .7, g).dia(c[0], c[1], 4, .3, 0)
+t.rect(0, 0, 128, 3, .55, g).rect(0, 0, 3, 128, .55, g).save(dith=.2)
+# деревянные панели: вертикальные доски, тёмный плинтус под ними — отдельный материал oakD
+planks('oakp', ramp('#3c1418', '#7c3c20', '#b87038', '#f0c078'), 32, vert=True, gap=.05, jit=.08).save(dith=.2)
+# профлист: вертикальные гофры через 8 px, светлые грани, тёмные впадины (красится цветом материала)
+t = T('corr', ramp('#30343c', '#6c7280', '#a8b0bc', '#eef2f4'), 128, .5)
+for x in range(0, 128, 8): t.rect(x, 0, 2, 128, .82).rect(x + 2, 0, 2, 128, .6).rect(x + 4, 0, 2, 128, .38).rect(x + 6, 0, 2, 128, .22)
+t.rect(0, 0, 128, 2, .9).rect(0, 2, 128, 1, .1); [t.bolt(x, 6) for x in range(2, 128, 16)]; t.strokes(t.r == 0, 10, (4, 12), (20, 60), .06).save(dith=.15)
+
+
 # ---------- сборка
 tot = sum(len(b) for b, _ in OUT.values()); js = '/* текстуры окружения: генерирует dev/tools/tex_juicy.py, руками не править */\nwindow.__UGT=' + json.dumps({k: 'data:image/png;base64,' + base64.b64encode(b).decode() for k, (b, _) in OUT.items()}, separators=(',', ':')) + ';\n'
 open(os.path.join(MODELS, 'textures.js'), 'w', newline='\n').write(js); print(len(OUT), 'текстур', tot // 1024, 'КБ')

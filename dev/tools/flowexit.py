@@ -7,7 +7,7 @@ with sync_playwright() as p:
     b,pg,errs=open_page(p,480,270)
     for lv in ['l1','l2','l3']:
         J(pg,"()=>__ug.begin('solo','%s')"%lv);pg.wait_for_timeout(1000)
-        J(pg,"()=>{__ug.P.iT=1e9;window.__norender=1;const S=__ug.story;S.room=1;S.phase='clear';const R=S.lv.rooms[2];__ug.P.pos.set(R.cp[0],R.cp[1]+.05,(R.trig[2]+R.trig[3])/2)}")
+        J(pg,"()=>{__ug.P.iT=1e9;window.__norender=1;const S=__ug.story;S.room=S.lv.rooms.length-2;S.phase='clear';const R=S.lv.rooms.at(-1);__ug.P.pos.set(R.cp[0],R.cp[1]+.05,(R.trig[2]+R.trig[3])/2)}")
         for k in range(40):
             F(pg,30);s=J(pg,st)
             if s['ph']!='fight' and k>2:break

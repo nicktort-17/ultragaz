@@ -11,7 +11,7 @@ with sync_playwright() as p:
     for i in range(60):
         if E(pg,"!!(DIR_T&&DIR_T!=='load')"):break
         pg.wait_for_timeout(500)
-    E(pg,"(()=>{window.__dt=1/30;P.iT=1e9;gunScene.visible=false;const S=story;S.room=1;S.phase='clear';const R=S.lv.rooms[2];P.pos.set(R.cp[0],R.cp[1]+.05,(R.trig[2]+R.trig[3])/2)})()")
+    E(pg,"(()=>{window.__dt=1/30;P.iT=1e9;gunScene.visible=false;const S=story;S.room=1;S.phase='clear';const R=S.lv.rooms.at(-1);P.pos.set(R.cp[0],R.cp[1]+.05,(R.trig[2]+R.trig[3])/2)})()")
     boss=None
     for k in range(40):
         F(pg,30);E(pg,"(()=>{P.iT=1e9;P.hp=100})()")

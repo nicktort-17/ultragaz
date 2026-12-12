@@ -5,7 +5,7 @@ const doors=[],belts=[],presses=[],pools=[],valves=[],beacons=[];
 let goo=[],quakes=[],wrings=[],mapB={x0:-34,x1:34,z0:-34,z1:34};
 let prog={};try{prog=JSON.parse(localStorage.getItem('ug-story')||'{}')||{}}catch(e){prog={}}
 const saveProg=()=>save('ug-story',JSON.stringify(prog));
-function resetMapExtras(){for(const a of[doors,belts,presses,pools,valves,beacons])a.length=0;vLights=[];carousel=null;mapB={x0:-34,x1:34,z0:-34,z1:34};if(L3)clearL3();L3=null;if(typeof L4!=='undefined'&&L4)clearL4();L4=null;if(typeof exClear==='function')exClear();if(typeof L2!=='undefined')L2=null}
+function resetMapExtras(){for(const a of[doors,belts,presses,pools,valves,beacons])a.length=0;vLights=[];carousel=null;mapB={x0:-34,x1:34,z0:-34,z1:34};if(L3)clearL3();L3=null;if(typeof L4!=='undefined'&&L4)clearL4();L4=null;if(typeof L1X!=='undefined')L1X=null;if(typeof exClear==='function')exClear();if(typeof L2!=='undefined')L2=null}
 const inR=(p,r)=>p.x>r[0]&&p.x<r[1]&&p.z>r[2]&&p.z<r[3];
 const smk=k=>k*k*(3-2*k);
 /*TERR*/let TERR=null;const terrH=(x,z)=>TERR?TERR.h(x,z):-1e9;
@@ -497,72 +497,20 @@ function weakHit(e,o,dir){if(e.type==='bull'||e.type==='bear')return exWeak(e,o,
 
 /* ================= уровни ================= */
 const LEVELS=[
- {id:'l1',n:1,name:'ЛИНИЯ РОЗЛИВА',sub:'Конвейеры везут всех. Прессы бьют по ритму — заманивай врагов под удар.',desc:'Конвейеры и гидропрессы. Финал — на карусели розлива.',boss:'Генеральный директор',diff:3,par:330,build:buildL1,start:[0,0,30],open:[0],exitTrig:[-3.4,3.4,-146.5,-139,0],
-  rooms:[{name:'ПРИЁМКА',trig:[-20,20,-18,15.5],bounds:[-20.5,20.5,-18.5,22.5],cp:[0,0,19],entry:0,exit:1,
-    sp:[[-16.5,4.5,-10],[16.5,4.5,-10],[-16.5,4.5,6],[16.5,4.5,6],[-12,0,-9.5],[12,0,-14],[0,0,-14],[-14,0,1],[14,0,1]],waves:[{vend:5},{vend:3,drone:3}]},
-   {name:'ПРЕСС-ЦЕХ',trig:[-14,14,-76,-36],bounds:[-14.5,14.5,-76.5,-29.5],cp:[-8,0,-33],entry:1,exit:2,
-    sp:[[-12,4.5,-68],[12,4.5,-68],[-12,4.5,-56],[12,4.5,-56],[-9,0,-72],[9,0,-72],[0,.5,-73],[-9,0,-61],[9,0,-61]],waves:[{golem:1,vend:3,drone:1},{golem:2,vend:3,drone:2},{golem:3,vend:2,drone:3}]},
-   {name:'КАРУСЕЛЬ РОЗЛИВА',trig:[-24,24,-136,-93],bounds:[-24.5,24.5,-136.5,-87.5],cp:[0,0,-91],entry:2,exit:3,bossAt:[0,0,-128],
-    sp:[[-21.5,6,-120],[21.5,6,-120],[-21.5,6,-104],[21.5,6,-104],[-14,0,-131],[14,0,-131],[0,0,-132],[-15,0,-97],[15,0,-97]],waves:[{boss:1,vend:2,drone:2}],
-    rein:[{at:.6,w:{vend:3,drone:2}},{at:.3,w:{golem:1,vend:2,drone:2}}]}]},
+ {id:'l1',n:1,name:'ЛИНИЯ РОЗЛИВА',sub:'Завод «Газ-Ад» от проходной до кабинета директора. Баллоны CO₂ взрываются от выстрела, ленты везут всех, прессы бьют по ритму.',desc:'Двор с фурами, склад, лаборатория, мойка, прессы, цех этикеток. Финал — на карусели розлива.',boss:'Генеральный директор',diff:3,par:720,build:buildL1,rooms:[]},
  {id:'l2',n:2,name:'СИРОПНЫЕ ЦИСТЕРНЫ',sub:'Сироп поднимается и опускается. Стреляй в красные вентили, чтобы слить его.',desc:'Плоты на сиропе, вентили слива, паровые клапаны. Финал — в сиропном озере.',boss:'Карамельная Царица',diff:5,par:420,build:buildL2,rooms:[]}];
 const lvIdx=id=>LEVELS.findIndex(l=>l.id===id);
 const lvUnlocked=i=>i===0||dbgWho(nick)||!!(prog[LEVELS[i-1].id]&&prog[LEVELS[i-1].id].done);
 
-/* ---------- Уровень 1: ЛИНИЯ РОЗЛИВА ---------- */
-/* стены цеха: красная эмаль с белой полосой до 2 м, неоновая трубка над ней, стальные колонны через 8 м и трубопроводы под потолком */
-function l1Walls(x0,x1,z0,z1,H){const m=SM,PZ=[-12,10,12,-8,-44,-62,-40,-104,-120,-124],cz=(z0+z1)/2,L=z1-z0;
- for(const s of[-1,1]){const x=s<0?x0:x1,i=-s;decoW(x+i*.05,0,cz,.1,2,L,m.dado);decoW(x+i*.12,2.08,cz,.07,.07,L-1,mats.neon);decoW(x+i*.07,2.02,cz,.06,.2,L,m.dark);
-  for(let z=z0+4;z<z1-1;z+=8)if(!PZ.some(p=>Math.abs(p-z)<1.9)){decoW(x+i*.16,0,z,.3,H,.5,m.frame,2);decoW(x+i*.2,0,z,.42,.5,.62,m.hz,1);decoW(x+i*.2,H-.5,z,.5,.5,.9,m.frame,2)}
-  for(let z=z0+8;z<z1-3;z+=8)l1Win(x+i*.04,H>15?9.3:7.4,z,i*Math.PI/2)}
- for(const [z,i] of[[z0,1],[z1,-1]])for(const s of[-1,1]){const w=(x1-x0)/2-3;l1Win(s*((x1-x0)/4+3.2),H>15?9.3:7.4,z+i*.04,i>0?0:Math.PI);decoW(s*(3+w/2),0,z+i*.05,w,2,.1,m.dado);decoW(s*(3.2+w/2),2.08,z+i*.12,w-.6,.07,.07,mats.neon)}}
-/* заводское окно 5×3,6 м: закат за стеклом, стальная рама, подоконник */
-function l1Win(x,y,z,ry){const Q=l1Mats(),p=deco(new THREE.PlaneGeometry(5,3.6),Q.win,x,y,z,ry),s=Math.sin(ry),c=Math.cos(ry),b=(u,v,w,h,t)=>{const m=deco(wbox(w,h,t,2),SM.frame,x+c*u+s*t*.45,y+v,z-s*u+c*t*.45,ry);m.castShadow=false};p.castShadow=false;b(0,1.88,5.3,.2,.16);b(-2.58,0,.2,3.6,.16);b(2.58,0,.2,3.6,.16);b(0,-1.92,5.5,.24,.4)}
-/* наклейка на пол: номер цеха, стрелка, слив */
+/* ---------- Уровень 1: ЛИНИЯ РОЗЛИВА — карта, предметы и механики в l1.js (регион L1, собирает patch_l1.py) ---------- */
+/* наклейка на пол: номер цеха, стрелка, слив (её зовёт и L3) */
 const L1D={};function l1Mark(n,x,z,w,ry=0){const m=L1D[n]||(L1D[n]=M(0xffffff,{map:ugtTex(n,'#000'),roughness:.8,alphaTest:.5,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2})),p=deco(new THREE.PlaneGeometry(w,w),m,x,.014,z);p.rotation.set(-Math.PI/2,0,ry);p.castShadow=false}
-function buildL1(){const m=storyMats(),Q=l1Mats();for(const [n,x,z,w,r] of[['d_1',0,2,5.5],['d_arr',0,14.6,2.4],['d_arr',0,-11.6,2.4],['d_arr',0,27,2.4],['d_drain',-11.5,6,1.5],['d_drain',11.5,-2,1.5],['d_haz',-10.5,16.5,3.4],['d_haz',10.5,16.5,3.4],['d_haz',-10.5,-12.5,3.4],['d_haz',10.5,-12.5,3.4],['d_arr',0,-24,2.4],['d_2',-8.5,-46,3.6],['d_2',8.5,-64,3.6],['d_haz',-8.5,-34.5,3.4],['d_haz',8.5,-34.5,3.4],['d_arr',6,-40,1.9],['d_arr',-6,-58,1.9],['d_arr',6,-70,1.9],['d_drain',6.2,-52,1.3],['d_drain',-6.2,-66,1.3],['d_arr',0,-82,2.4],['d_3',0,-93.5,5.5],['d_drain',-16.5,-121,1.8],['d_drain',16.5,-103,1.8],['d_haz',-15,-112,3.4],['d_haz',15,-112,3.4],['d_arr',0,-131,2.4],['d_arr',0,-142,2.4]])l1Mark(n,x,z,w,r||0);scene.background=new THREE.Color(0x1d1714);scene.fog=new THREE.Fog(0x2c231c,30,120);
- const hemi=new THREE.HemisphereLight(0xffe6cc,0x3a2c22,.66),sun=shadowLight(new THREE.DirectionalLight(0xffe2c4,.5),38,90);addLights([hemi,sun]);followSun(sun,9,40,7);
- mapB={x0:-24,x1:24,z0:-148,z1:34};const R={floor:m.conc,wall:m.ribs,ceil:m.ceilL},D={c:0,w:6,h:5};
- corridorZ(0,23,34,8,0,7,R,'s');wsign('ЛИНИЯ РОЗЛИВА',0,6.05,23.04,0,5.6,1.05,'#f6eee2','#8a0f1f');
- roomBox(-20,20,-18,22,13,R,{s:[D],n:[D]});addDoor(0,0,22.5,6,5,true);addDoor(0,0,-18.5,6,5,false);
- corridorZ(0,-29,-19,7,0,7,R);
- roomBox(-14,14,-76,-30,14,R,{s:[D],n:[D]});addDoor(0,0,-76.5,6,5,false);
- corridorZ(0,-87,-77,7,0,7,R);
- roomBox(-24,24,-136,-88,16,R,{s:[D],n:[D]});addDoor(0,0,-136.5,6,5,false);corridorZ(0,-147,-137,7,0,7,R,'n');wsign('ВЫХОД',0,5.4,-136.95,Math.PI,3.6,.8,'#f6eee2','#2a7a4a');
- for(let i=0;i<4;i++)addBeacon(i);
- for(const [x0,x1,z0,z1] of[[-20,20,-18,22],[-14,14,-76,-30],[-24,24,-136,-88]])l1Walls(x0,x1,z0,z1,x0===-14?14:x0===-20?13:16);
- // --- ПРИЁМКА ---
- wsign('ПРИЁМКА',0,8.6,-17.95,0,7,1.3);wsign('ЦЕХ №2 · ПРЕССЫ →',0,6,-17.94,0,5,.6,'#2b0a0e','#f2b84b');
- addBelt(0,9,30,3.4,4,0,true);addBelt(0,-5,30,3.4,-4,0,true);
- for(const s of[-1,1]){addBoxW(s*16.5,4.1,2,5,.4,32,m.grate,2);for(const z of[-12,-4,4,12])addBoxW(s*14.4,0,z,.5,4.1,.5,m.frame,2);rails(s*14.15,4.5,2,32,false);
-  addPad(s*10.5,0,16.5,s*4.4,17.5,0);addPad(s*10.5,0,-12.5,s*4.4,17.5,0)}
- for(const [x,y,z] of[[-7,0,17.5],[-4.8,0,17.8],[-6,2,17.6],[8,0,-14],[10.2,0,-14.3],[9,2,-14.1],[-9,0,1.6],[9,0,1.6],[9,2,1.6],[-8.5,0,-15.6]])addBox(x,y,z,2,2,2,mats.crate);
- for(const [x,z] of[[3.5,16.5],[-12,-14]]){addBoxW(x,0,z,2.4,1,1.6,Q.cas,2);const bl=[];for(let i=0;i<12;i++)bl.push([x-.9+(i%4)*.6,1,z-.5+Math.floor(i/4)*.5,0,0,0,1.6]);inst(bottleGeo,m.bottle,bl)}
- decoW(0,11,2,40,.7,.9,Q.machy,2);decoW(-4,10.3,2,2.2,.7,1.6,m.dark);deco(new THREE.CylinderGeometry(.04,.04,5,4),m.steel,-4,7.8,2);
- {const hk=deco(new THREE.TorusGeometry(.4,.1,8,16,Math.PI*1.4),m.steel,-4,5.1,2);hk.rotation.z=2}
- plight(-16,8,2,0xffb070,.35,22);plight(16,8,2,0xffb070,.35,22);trusses(-20,20,-18,22,13);skylights(-20,20,-18,22,13);for(const [x,z] of[[-8,14],[8,14],[-8,-10],[8,-10],[0,2]])hangLamp(x,z,13,0);
- poster(0,-19.94,3.25,-12,Math.PI/2);poster(1,19.94,3.25,10,-Math.PI/2);poster(2,-19.94,3.25,12,Math.PI/2);poster(3,19.94,3.25,-8,-Math.PI/2);
- // --- ПРЕСС-ЦЕХ ---
- wsign('ПРЕСС-ЦЕХ',0,8.8,-75.95,0,7,1.3);wsign('ПРЕСС-ЦЕХ',0,8.8,-30.05,Math.PI,7,1.3);
- addBelt(0,-53,7.2,42,0,-3.2,false);
- addPress(0,-42,6.8,5.2,8.6,.5,0);addPress(0,-54,6.8,5.2,8.6,.5,1.45);addPress(0,-66,6.8,5.2,8.6,.5,2.9);
- for(const [x,z] of[[-8,-40],[8,-46],[-8,-52],[8,-58],[-8,-64],[8,-70]]){addBoxW(x,0,z,1.6,2.4,1.2,Q.cab,2.4);deco(new THREE.BoxGeometry(1,.5,.05),new THREE.MeshBasicMaterial({color:0x7ee08a}),x,1.7,z+(z%12?.62:-.62))}
- for(const s of[-1,1]){addBoxW(s*12,4.1,-53,4,.4,40,m.grate,2);for(const z of[-38,-48,-58,-68])addBoxW(s*10.2,0,z,.5,4.1,.5,m.frame,2);rails(s*9.95,4.5,-53,40,false);addPad(s*8.5,0,-34.5,s*4.4,17.5,0)}
- for(const x of[-10,10])decoW(x,12.4,-53,.5,.5,44,Q.frm,2);
- trusses(-14,14,-76,-30,14);skylights(-14,14,-76,-30,14);for(const z of[-36,-48,-60,-72])hangLamp(z%24?-6:6,z,14,0);poster(0,-13.94,3.25,-44,Math.PI/2);poster(0,13.94,3.25,-62,-Math.PI/2);poster(2,13.94,3.25,-40,-Math.PI/2);
- // --- КАРУСЕЛЬ ---
- wsign('КАРУСЕЛЬ РОЗЛИВА',0,9.5,-135.95,0,10,1.4);
- buildCarousel(0,-112,11);
- for(const [sx,sz] of[[-1,-1],[1,-1],[-1,1],[1,1]]){const x=sx*20.5,z=-112+sz*20.5;solid(x,0,z,6,10,6);const t=deco(new THREE.CylinderGeometry(3,3,10,32),Q.cyl(Q.tank,5,2.5),x,5,z);level.push(t);
-  for(const y of[2,8])deco(new THREE.CylinderGeometry(3.08,3.08,.4,32),m.red,x,y,z);deco(new THREE.SphereGeometry(3,24,12,0,Math.PI*2,0,Math.PI/2),m.steel,x,10,z)}
- for(const s of[-1,1]){addBoxW(s*21.5,5.6,-112,5,.4,30,m.grate,2);rails(s*19.15,6,-112,30,false);addPad(s*15,0,-112,s*4.6,20,0)}
- plight(-14,9,-124,0xff9a60,.35,26);plight(14,9,-100,0xff9a60,.35,26);trusses(-24,24,-136,-88,16,8);skylights(-24,24,-136,-88,16);for(const [x,z] of[[-13,-98],[13,-98],[-13,-126],[13,-126],[0,-112]])hangLamp(x,z,16,x?0:.5);
- poster(3,-23.94,3.25,-104,Math.PI/2);poster(1,23.94,3.25,-120,-Math.PI/2);poster(2,-23.94,3.25,-124,Math.PI/2);dust([[-18,18,-16,20,1,10],[-12,12,-74,-32,1,11],[-22,22,-134,-90,1,12]],700)}
+function buildL1(){l1Build()}
 
 /* ================= ход уровня ================= */
 function newStory(id){const lv=LEVELS[Math.max(0,lvIdx(id))];return{lv,room:-1,phase:'idle',wi:0,wt:0,cp:new V3(...lv.start),cpYaw:0,t0:0,endT:0,maxR:0,doneT:0,rein:new Set(),wipe:false,tries:0}}
 function storyReset(){const S=story,LV=S.lv;wave=LV.diff;lvT=0;drainT=0;surgeT=0;tideK=0;wetK=1;surgeK=0;S.room=-1;S.phase='idle';S.wi=0;S.cp=new V3(...LV.start);S.cpYaw=0;S.t0=T;S.maxR=0;S.doneT=0;S.endT=0;S.rein=new Set();S.tries=0;
- doors.forEach((d,i)=>{setDoor(d,LV.open.includes(i),true);d.k=d.open?1:0;doorPose(d)});if(L3)resetL3();if(typeof exReset==='function')exReset();if(typeof l2Reset==='function')l2Reset();spawns=LV.rooms[0].sp.map(a=>new V3(...a));placePlayer();$('wave').textContent=LV.name;$('left').textContent='▶ ВПЕРЁД'}
+ doors.forEach((d,i)=>{setDoor(d,LV.open.includes(i),true);d.k=d.open?1:0;doorPose(d)});if(L3)resetL3();if(typeof exReset==='function')exReset();if(typeof l2Reset==='function')l2Reset();if(typeof l1Reset==='function')l1Reset();spawns=LV.rooms[0].sp.map(a=>new V3(...a));placePlayer();$('wave').textContent=LV.name;$('left').textContent='▶ ВПЕРЁД'}
 function expandWave(spec){const out=[],s=mode==='coop'?1+.5*remotes.size:1;for(const [t,n] of Object.entries(spec)){if(t==='boss'||t==='queen'||t==='alt'||t==='pep'||t==='bull'||t==='bear')continue;for(let i=0;i<Math.max(1,Math.round(n*s));i++)out.push(t==='vend'&&story&&story.lv.id==='l3'&&Math.random()<.3?'keto':t)}return out.sort(()=>Math.random()-.5)}
 function pullIn(R){if(P.alive&&!inR(P.pos,R.bounds)){P.pos.set(R.cp[0]+rnd(-1.2,1.2),R.cp[1]+.05,R.cp[2]+rnd(-.8,.8));P.vel.set(0,0,0);P.yaw=R.yaw||0;banner('ПОДТЯНУЛСЯ К КОМАНДЕ')}}
 function roomStart(i){const S=story,R=S.lv.rooms[i];S.room=i;S.phase='fight';S.wt=0;S.rein=new Set();S.wipe=false;S.tries=0;
@@ -656,7 +604,7 @@ function showResults(){const S=story,LV=S.lv;state='res';fireHeld=altHeld=false;
  const old=prog[LV.id]||{},nb=!old.done||tm<old.t;prog[LV.id]={done:1,t:old.done?Math.min(old.t,tm):tm,g:(!old.g||GRADES.indexOf(g)>GRADES.indexOf(old.g))?g:old.g,s:Math.max(old.s||0,score)};saveProg();
  save('ug-sp',Math.round(bank));const i=lvIdx(LV.id),nx=LEVELS[i+1];
  $('resLv').textContent='УРОВЕНЬ '+LV.n+' · '+LV.name;$('resG').textContent=g;$('resG').dataset.g=g;
- $('resRows').innerHTML=[['Время',fmtT(tm)+(tm<=LV.par?' · в норме':' · норма '+fmtT(LV.par))],['Убийств',kills],['Смертей',deaths],['Высший ранг',RANKS[S.maxR][0]+' · '+RANKS[S.maxR][1]],['Счёт',score.toLocaleString('ru')]].concat(LV.id==='l3'?[['Грязнулька',L3&&L3.q&&(L3.q.st===3||L3.q.st===4)?'спасена ✓':'не спасена']]:LV.id==='l2'&&L2?[['Тайники',L2.got+' / '+L2.sec.length]]:LV.id==='l4'&&L4&&L4.sec?[['Тайники',L4.got+' / '+L4.sec.length]]:LV.id==='l5'&&L5&&L5.bonds?[['Облигации',L5.bonds.filter(b=>b.got).length+' / '+L5.bonds.length]]:[]).map(r=>'<div><span>'+r[0]+'</span><b>'+esc(String(r[1]))+'</b></div>').join('');
+ $('resRows').innerHTML=[['Время',fmtT(tm)+(tm<=LV.par?' · в норме':' · норма '+fmtT(LV.par))],['Убийств',kills],['Смертей',deaths],['Высший ранг',RANKS[S.maxR][0]+' · '+RANKS[S.maxR][1]],['Счёт',score.toLocaleString('ru')]].concat(LV.id==='l3'?[['Грязнулька',L3&&L3.q&&(L3.q.st===3||L3.q.st===4)?'спасена ✓':'не спасена']]:LV.id==='l1'&&typeof L1X!=='undefined'&&L1X?[['Тайники',L1X.got+' / '+L1X.sec.length]]:LV.id==='l2'&&L2?[['Тайники',L2.got+' / '+L2.sec.length]]:LV.id==='l4'&&L4&&L4.sec?[['Тайники',L4.got+' / '+L4.sec.length]]:LV.id==='l5'&&L5&&L5.bonds?[['Облигации',L5.bonds.filter(b=>b.got).length+' / '+L5.bonds.length]]:[]).map(r=>'<div><span>'+r[0]+'</span><b>'+esc(String(r[1]))+'</b></div>').join('');
  $('resBest').textContent=nb?'Новый рекорд времени!':'Рекорд: '+fmtT(prog[LV.id].t)+' · оценка '+prog[LV.id].g;
  {const ep=$('resEpi');if(ep){const on=LV.id==='l4'&&!!S.pepWin&&typeof PEP_EPI!=='undefined',o5=LV.id==='l5';ep.hidden=!(on||o5);if(on)ep.innerHTML=PEP_EPI;else if(o5)ep.innerHTML=EX_EPI}}
  $('resNext').hidden=!nx;if(nx)$('resNext').innerHTML='<i>01</i>ДАЛЬШЕ: '+nx.name;$('resAgain').innerHTML='<i>'+(nx?'02':'01')+'</i>ПЕРЕИГРАТЬ';$('resMenu').innerHTML='<i>'+(nx?'03':'02')+'</i>В МЕНЮ';
